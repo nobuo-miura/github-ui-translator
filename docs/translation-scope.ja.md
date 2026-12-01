@@ -53,6 +53,10 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | イシューテンプレートの名前・説明（`name:` / `description:`） | `/issues/new/choose` ページはテンプレートリンクのURLパターン、一覧等から開く選択ダイアログは `[data-testid="template-list"]` 配下の項目タイトル・説明を除外 |
 | イシューフォーム（YAMLで定義したラベル・説明・Markdown） | `[class*="formElementsContainer__"]` を除外（`/issues/new` ページ・作成ダイアログ共通） |
 | ブランチ／タグ選択ポップアップの候補行 | `[data-testid="overlay-content"][aria-labelledby^="ref-picker-"] [role="menuitemradio"]` を除外（ダイアログの `aria-label` は拡張自身が翻訳するため使わない） |
+| Pull requestのベース／ヘッドブランチ名（PR詳細ヘッダー、PRホバーカード等） | `.commit-ref` と、同じブランチ名を複製する `tool-tip[for^="base-ref-"]` / `tool-tip[for^="head-ref-"]` を除外 |
+| リポジトリSettings > Pagesの公開元ブランチ選択（候補行・選択中のブランチ名） | `#pages_select_branch-list [role="option"]` と `#pages_select_branch-button` を除外 |
+| Actions一覧（`/actions`、`/actions/workflows/<ファイル>`）の絞り込みパネルの候補行（ワークフロー名・ブランチ名・実行者名） | `[data-testid="filtered-action-list"] [role="option"]` をこのパスに限って除外（Status・Eventの固定値も英語のまま） |
+| Discussionのカスタムカテゴリ名（一覧・カテゴリ別ページの見出し・詳細画面の「カテゴリ」変更メニュー等） | GitHub標準の6カテゴリ（Announcements / General / Ideas / Polls / Q&A / Show and tell）以外を `isCustomDiscussionCategory` で除外。リンクはURLのスラッグ、変更メニューはボタン内のカテゴリ名で判定する |
 | サイドバーのマイルストーン／プロジェクト選択メニューの候補行 | `#milestone-select-menu .select-menu-item:not(.select-menu-new-item-form)`、`#projects-select-menu [role="menuitemcheckbox"]` を除外 |
 | Organizationのチーム作成・編集画面の親チーム選択メニュー（候補のチーム名、選択後のボタン表示） | `#team-search-results [role="menuitemradio"]` と、候補が選択済み（`aria-checked="true"`）のときの `#team-search-button-text` を除外 |
 | Organizationのチーム名（チーム一覧の各行、チーム画面のパンくず等） | `/orgs/<org>/teams/<slug>` へのリンク（クエリなし）をURLパターンで除外。チームのタブ（`/teams/<slug>/members` 等）とロール絞り込み（`?query=role:…`）は翻訳する |
