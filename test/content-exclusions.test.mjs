@@ -600,6 +600,92 @@ describe('画面固有の除外', () => {
     assert.equal(page.text('#custom'), 'General');
   });
 
+  it('Discussion詳細のカテゴリ変更メニューは標準カテゴリだけ翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/discussions/7',
+      dict: { ...DICT, Star: 'スター' },
+      body: `<details id="change-discussion-category" open>
+        <summary>Category</summary>
+        <div>
+          <button id="standard" role="menuitemcheckbox" type="submit"><g-emoji>💬</g-emoji> <span>General</span></button>
+          <button id="custom" role="menuitemcheckbox" type="submit"><g-emoji>⭐</g-emoji> <span>Star</span></button>
+        </div>
+      </details>`
+    });
+    assert.equal(page.text('#standard span'), '一般');
+    assert.equal(page.text('#custom span'), 'Star');
+  });
+
+  it('カテゴリ別Discussion一覧の見出しはカスタムカテゴリなら翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/discussions/categories/star',
+      dict: { ...DICT, Star: 'スター' },
+      body: '<main><h2 class="Subhead-heading" id="discussions-list">Star</h2></main>'
+    });
+    assert.equal(page.text('#discussions-list'), 'Star');
+  });
+
+  it('カテゴリ別Discussion一覧の見出しは標準カテゴリなら翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/discussions/categories/general',
+      dict: DICT,
+      body: '<main><h2 class="Subhead-heading" id="discussions-list">General</h2></main>'
+    });
+    assert.equal(page.text('#discussions-list'), '一般');
+  });
+
+  it('Actions一覧の絞り込みパネルの候補（ワークフロー名・ブランチ名）は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/actions',
+      dict: { ...DICT, Star: 'スター' },
+      body: `<div role="dialog" data-component="AnchoredOverlay">
+        <h2 id="heading">Code</h2>
+        <div data-testid="filtered-action-list">
+          <ul role="listbox"><li role="option"><span id="workflow">Star</span></li></ul>
+        </div>
+      </div>`
+    });
+    assert.equal(page.text('#workflow'), 'Star');
+    assert.equal(page.text('#heading'), 'コード');
+  });
+
+  it('Pages設定の公開元ブランチ選択の候補と選択中ブランチ名は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/settings/pages',
+      dict: { ...DICT, Star: 'スター' },
+      body: `<main>
+        <button id="pages_select_branch-button" type="button"><span id="selected">Star</span></button>
+        <div role="dialog">
+          <h2 id="heading">Code</h2>
+          <ul id="pages_select_branch-list" role="listbox">
+            <li role="none"><button role="option"><span id="option">Star</span></button></li>
+          </ul>
+        </div>
+      </main>`
+    });
+    assert.equal(page.text('#selected'), 'Star');
+    assert.equal(page.text('#option'), 'Star');
+    assert.equal(page.text('#heading'), 'コード');
+  });
+
+  it('PRホバーカードのベース／ヘッドブランチ名は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo',
+      dict: { ...DICT, Star: 'スター' },
+      body: `<div role="region" aria-label="Pull Request Hovercard"><div>
+        <tool-tip id="t-base" for="base-ref-1">Code</tool-tip><span id="base-ref-1" class="commit-ref">Code</span>
+        <span>←</span>
+        <tool-tip id="t-head" for="head-ref-1">Star</tool-tip><span id="head-ref-1" class="commit-ref">Star</span>
+        <span id="ok">Code</span>
+      </div></div>`
+    });
+    assert.equal(page.text('#base-ref-1'), 'Code');
+    assert.equal(page.text('#head-ref-1'), 'Star');
+    assert.equal(page.text('#t-base'), 'Code');
+    assert.equal(page.text('#t-head'), 'Star');
+    assert.equal(page.text('#ok'), 'コード');
+  });
+
   it('リリース作成画面のTargetボタンは固定ラベルだけ訳し、ブランチ名は保持する', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo/releases/new',

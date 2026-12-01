@@ -193,6 +193,19 @@
     // リポジトリ画面で現在選択されているブランチ。aria-labelは「<ブランチ名> branch」
     // で、内部の表示テキストはユーザーが付けたブランチ名そのものになる
     'button[aria-label$=" branch"]',
+    // Pull requestのベース／ヘッドブランチ名。PR詳細のヘッダーだけでなく、
+    // プロフィールのアクティビティ等で開くPRホバーカード（role="region"で
+    // 全体が走査対象になる）にも出る。.commit-refはGitHubがブランチ参照の表示に
+    // 使う専用クラスで、中身は常にユーザーが付けたブランチ名。スクリーンリーダー
+    // 向けに同じブランチ名を複製するtool-tipは、for属性の参照先IDで特定する
+    '.commit-ref',
+    'tool-tip[for^="base-ref-"]',
+    'tool-tip[for^="head-ref-"]',
+    // リポジトリSettings > Pagesの公開元ブランチ選択。候補行はブランチ名で、
+    // 選択後はボタンにも選んだブランチ名が表示される。どちらもGitHubが付けた
+    // 用途別のidで特定する（未選択時のボタン表示「None」も訳さなくなる）
+    '#pages_select_branch-list [role="option"]',
+    '#pages_select_branch-button',
     // ブランチ／タグ選択ポップアップの候補行（リポジトリのコード画面上部の
     // ブランチ切替、リリース作成・編集画面のタグ選択などで共通のReact SelectPanel）。
     // ブランチ名・タグ名はいずれもユーザーが付けた識別子なので、固定UIのタブ
@@ -466,6 +479,14 @@
     {
       pattern: /^\/organizations\/[^/]+\/settings\/custom-property\/[^/]+$/,
       selectors: ['h1[data-component="PH_Title"]', '[data-component="Breadcrumbs.Item"]:not([href])']
+    },
+    // リポジトリのActions一覧（/actions、/actions/workflows/<ファイル>）上部の絞り込み。
+    // Workflow・Branch・Actorの候補はワークフロー名・ブランチ名・ユーザー名で、
+    // ユーザーが付けた名前。各SelectPanelを言語に依存せず見分ける目印がないため、
+    // 固定値のStatus・Eventの候補も含めて候補行をまとめて除外する
+    {
+      pattern: /^\/[^/]+\/[^/]+\/actions(\/workflows\/[^/]+)?$/,
+      selectors: ['[data-testid="filtered-action-list"] [role="option"]']
     },
     // カスタムプロパティの作成・編集フォーム。選択式（Single select等）の選択肢一覧（li）、
     // 既定値の選択ボタン（選んだ選択肢の名前が表示される）と、その候補を出すSelectPanelの
@@ -826,6 +847,29 @@
   // 6カテゴリは辞書で意図的に翻訳しているため、標準スラッグ以外だけを保護する。
   // 一覧のカテゴリリンク、新規Discussionのカテゴリカード、検索リンクに対応する
   function isCustomDiscussionCategory(el) {
+    // Discussion詳細の右サイドバーで「カテゴリ」の歯車から開く変更メニュー。
+    // 候補ボタンはフォームのhidden inputに数値IDしか持たないため、絵文字（g-emoji）を
+    // 除いたボタン内のカテゴリ名テキストで標準カテゴリかを判定する
+    const categoryOption = el.closest('#change-discussion-category [role="menuitemcheckbox"]');
+    if (categoryOption) {
+      const walker = document.createTreeWalker(categoryOption, NodeFilter.SHOW_TEXT);
+      let node;
+      let name = '';
+      while ((node = walker.nextNode())) {
+        if (node.parentElement.closest('g-emoji')) continue;
+        name += node.textContent;
+      }
+      name = name.trim().toLowerCase().replaceAll(' ', '-');
+      return Boolean(name) && !STANDARD_DISCUSSION_CATEGORIES.has(name);
+    }
+
+    // カテゴリ別のDiscussion一覧（/discussions/categories/<スラッグ>）の見出し。
+    // 見出しはカテゴリ名そのものなので、URLのスラッグで標準カテゴリかを判定する
+    const categoryPage = location.pathname.match(/^\/[^/]+\/[^/]+\/discussions\/categories\/([^/]+)$/);
+    if (categoryPage && el.closest('h2#discussions-list')) {
+      return !STANDARD_DISCUSSION_CATEGORIES.has(decodeURIComponent(categoryPage[1]).toLowerCase());
+    }
+
     // セクション作成・編集画面のカテゴリチェック項目。数値IDしか持たないため、
     // labelの先頭テキストノードにあるカテゴリ名で標準カテゴリかを判定する
     if (/^\/[^/]+\/[^/]+\/discussions\/sections\/(new|\d+\/edit)$/.test(location.pathname)) {
