@@ -82,6 +82,7 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | グローバル検索UI | 検索起動ボタン、`qbsearch-input`、`modal-dialog#search-suggestions-dialog` を除外（初期化処理との競合防止、およびユーザー名・Organization名・リポジトリ名の保護） |
 | インラインコード・コードブロック | `pre`、`code` タグを除外 |
 | 編集中の入力欄（bio、コメント本文等） | `[contenteditable="true"]` を除外。`<textarea>` の子テキスト（初期値）は、textarea自身を起点にした場合も親要素から走査した場合も書き換えない |
+| `value` 属性のない `<option>`（表示テキストがそのまま選択値・フォームの送信値になる） | `option:not([value])` を全画面で除外 |
 
 ## 実装上の詳細
 
@@ -130,7 +131,15 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 - `[data-component="FormControl.Caption"]` / `[data-component="RadioGroup.Caption"]`（ルールセット作成・編集画面、Agent suggestions for issues（`/settings/suggestions`）。Primerの公開コンポーネント仕様の一部として、内部実装用の`data-testid`より変更されにくいと判断）
 - `[class*="Description-module__Box__"]` / `.descriptionBox`（リポジトリSettings > Copilot（`/settings/copilot/…`）。各機能設定の説明文がこのコンテナに入っている。CSS Modulesのクラス名の形式が変わり、現在はハッシュの付かない`descriptionBox`で一致させている）
 - `p`（`/settings/suggestions`、`/settings/copilot/…`）／`span`（`/settings/copilot/features` のみ。機能名・バッジ・説明文がすべて素の`<span>`のため、この1画面に限定して許可）
-- いずれの画面でも、リンクを含む説明文はテキストノードが分割されるため翻訳されない
+- `.FormControl-caption`（リポジトリSettings > Actions（`/settings/actions`）。Actions permissions等のラジオボタン・チェックボックスの説明文）
+- `#settings-frame .f5` / `#settings-frame .f6` / `.FormControl-caption`（ユーザー設定 > Accessibility（`/settings/accessibility`）。各設定の説明文と選択肢の説明）
+- `.note` / `#labels .Label` / `#toggle_visibility_label`（ユーザー設定 > Emails（`/settings/emails`）。各項目の説明文、メールアドレス横のバッジ、「Keep my email addresses private」の見出し。メールアドレスを文中に含む`<p>`があるため、`p`全体は許可しない。ページごとに許可したセレクターに一致する`<p>`は、既定の`p`の除外から外れる）
+- `.error` / `.note` / `.FormControl-caption`（個人のScheduled reminders作成画面（`/settings/reminders/<org>`）。入力エラー、各項目の説明文、チーム指定欄の説明文。組織名のリンクとチームslugの入力欄は対象に入らない）
+- `p` / `#settings-frame`（ユーザー設定 > Appearance（`/settings/appearance`）。テーマ・コントラスト・絵文字・タブ幅などの固定の選択肢と説明文だけで、ユーザーが入力した内容は出ないため、設定本体全体を許可する。固定の選択肢のうち `value` 属性がある `<option>` は、送信値を保ったまま表示文言を訳す）
+- `p` / `.note` / `.Label` / `.Overlay-titleWrap` / `.webauthn-sorry` / `.webauthn-request-interaction` / `.js-webauthn-message`（ユーザー設定 > Password and authentication（`/settings/security`）。各認証方式の説明文、状態のバッジ、二要素認証の説明、無効化確認ダイアログの見出し、セキュリティキー登録時のメッセージ。登録済みのセキュリティキーの一覧（`.js-u2f-registrations`）はニックネームが並ぶため除外する）
+- `p`（パッケージ設定（`/users/<user>/packages/<type>/<name>/settings`、`/orgs/<org>/…` も同様）。ソースリポジトリ、アクセス管理、公開範囲、削除の説明文）
+- `p` / `[class*="ProjectSettingsCard__"]` / `[class*="FormControl-Caption"]` / `.Overlay-body li:not([role]):not(:has(> :not(svg, label)))`（Projectsの設定画面（`/users/<user>/projects/<n>/settings`、`/orgs/<org>/…` も同様）。設定カード（コピー、公開範囲、クローズ、削除。固定の文言だけが並ぶ）、フォームの説明文、「Make a copy」ダイアログの本文。箇条書きは、直下の子要素がアイコンの `svg` とチェックボックスの `label` だけの `li` にある既知の説明文だけを訳す。ダイアログ本体のリストボックス、メニュー、選択肢、および `role` やそれ以外の子要素を持つ `li` は、オーナー候補を保護するため除外する）
+- リンクを含む説明文は、タグ付きの辞書キーに一致し、既存のテキストノードに訳を配置できる場合に文全体を訳す。改行を挟む本文を一つの訳文から安全に分割できないときは、文全体の置換を見送る
 - `[data-testid="mini-status"] p`（新しいPR詳細画面のマージボックスの各カード。「No approvals required」等の固定文言だけを`<p>`で表示するため、画面を限定せず`p`の除外から外している）
 - `[data-component="Label"]`（Issue/PR詳細画面のみ。会話の「Resolved」やコメントの「Owner」等の状態バッジ。ユーザーが付けるラベルは別部品の`prc-Token-IssueLabel`で、除外される）
 
