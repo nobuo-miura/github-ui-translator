@@ -63,6 +63,8 @@
     'code',
     'bdi',
     '[contenteditable="true"]',
+    // valueのないoptionは表示テキスト自体が選択値・フォーム送信値になる
+    'option:not([value])',
     '[data-hovercard-type="repository"]',
     '[data-hovercard-type="user"]',
     // グローバルパンくず内のリポジトリ名。repoPickerCrumbはGitHubのReactヘッダーで
@@ -282,15 +284,31 @@
   const EXACT_PATH_EXTRA_SELECTOR = {
     // チェックボックス下の説明（span.note）も固定文言。自己紹介等のユーザー入力は
     // input/textareaの値なので対象にならない
-    '/settings/profile': ['p', '.form-checkbox .note'],
+    // 「Your name may appear …」等のフォーム項目の説明文は<div class="note">で表示される
+    '/settings/profile': ['p', '.form-checkbox .note', '.form-group-body > .note'],
+    // テーマ・コントラスト・絵文字・タブ幅などの固定の選択肢と説明文だけで、ユーザーが入力した内容は出ない。
+    // 説明文がp・span・div・バッジにばらばらに入っているため、設定本体（#settings-frame）全体を許可する
+    '/settings/appearance': ['p', '#settings-frame'],
     // ユーザー名変更ダイアログ（<dialog>にroleが付かず許可リスト外）の注意事項リスト
     '/settings/admin': ['p', '.Overlay-body li'],
+    // 各設定の説明文が#settings-frame内の<div class="f5/f6">（Hovercardsだけ1段深い）、
+    // 選択肢の説明が.FormControl-captionで表示される。ユーザーが入力した内容は表示されない
+    '/settings/accessibility': ['#settings-frame .f5', '#settings-frame .f6', '.FormControl-caption'],
     // React製のシステム通知設定の各行の説明。クラス名は「Row-module__rowSubtitle__<hash>」
     // から「rowSubtitle__<hash>」に変わったため、共通部分で新旧どちらにも一致させる
     '/settings/notifications': ['p', '[class*="rowSubtitle__"]'],
     // 以下は検証用アカウント（ブロック・アプリ一覧が空の状態）で<p>が固定文言だけで
     // あることを確認済みの画面。ブロックしたユーザー名はhovercard付きリンクで除外される
     '/settings/blocked_users': ['p'],
+    // 各認証方式の説明文（.note）、状態のバッジ（.Label）、二要素認証の説明（p）、無効化確認ダイアログの
+    // 見出し（roleのない<dialog>内）、セキュリティキー登録時のメッセージ。登録済みキーの一覧は除外する
+    '/settings/security': [
+      'p', '.note', '.Label', '.Overlay-titleWrap',
+      '.webauthn-sorry', '.webauthn-request-interaction', '.js-webauthn-message'
+    ],
+    // 各項目の説明文（.note）、メールアドレス横のバッジ、「Keep my email addresses private」の見出し。
+    // メールアドレスを文中に含む<p>があるため、p全体は許可しない
+    '/settings/emails': ['.note', '#labels .Label', '#toggle_visibility_label'],
     '/settings/interaction_limits': ['p'],
     '/settings/copilot/coding_agent': ['p'],
     '/settings/apps': ['p'],
@@ -300,6 +318,8 @@
     '/settings/applications/new': ['p', '.Subhead-description'],
     '/settings/security_analysis': ['p'],
     '/settings/keys': ['p'],
+    // ページの説明文だけがpで表示される（各カードの件数は<span>で、ユーザーが入力した内容は出ない）
+    '/settings/credentials': ['p'],
     '/settings/repositories': ['p'],
     // Codespacesのシークレット欄の説明はReact製の素の<span>（末尾はハッシュ）
     '/settings/codespaces': ['p', '[class*="descriptionText__"]'],
@@ -318,10 +338,23 @@
 
   // owner/repoのように可変のパスセグメントを含むため完全一致では表現できない
   // 画面向け。末尾を$で固定し、確認済みのサブページ以外へ意図せず広がらないようにする。
+  const PROJECT_SETTINGS_PATH = /^\/(users|orgs)\/[^/]+\/projects\/\d+\/settings$/;
+  // 「Make a copy」ダイアログの箇条書き。実際の<li>はアイコンの<svg>や、チェックボックスの<label>を直下に持つ。
+  // それ以外の要素を直下に持つliや、roleを持つliはオーナー候補の可能性があるため対象にしない
+  const PROJECT_COPY_LIST_ITEM = '.Overlay-body li:not([role]):not(:has(> :not(svg, label)))';
+  const PROJECT_COPY_LIST_TEXT = new Set([
+    'Views, custom fields, insights, and workflows will be copied.',
+    'Issues and pull requests will not be copied.',
+    'Draft issues will be copied if selected'
+  ]);
+
   const PATTERN_EXTRA_SELECTOR = [
     // Organizationのチーム作成画面（/orgs/<org>/new-team）。各項目の説明文が<p>に入る。
     // チーム名・説明は入力欄の値で、<p>には固定文言だけが出ることを確認済み
     { pattern: /^\/orgs\/[^/]+\/new-team$/, selectors: ['p'] },
+    // 個人のScheduled reminders作成画面（/settings/reminders/<org>）。入力エラー、各項目の説明文（p.note）、
+    // チーム指定欄の説明文。ユーザーコンテンツは組織名（リンク）とチームslugの入力欄だけで、どれも対象に入らない
+    { pattern: /^\/settings\/reminders\/[^/]+$/, selectors: ['.error', '.note', '.FormControl-caption'] },
     // Organization Settings > カスタムプロパティ。<p>は画面の説明文と、GitHubが用意した
     // 候補プロパティの説明だけ。ユーザーが定義したプロパティの説明は<div>で、除外リスト側で保護する
     { pattern: /^\/organizations\/[^/]+\/settings\/custom-properties$/, selectors: ['p'] },
@@ -357,7 +390,19 @@
     // リポジトリSettings > Actions（一般設定）。フォーク許可等の一部説明文には
     // オーナー名が埋め込まれるが、それらは辞書キーと衝突しない完全な単語単位では
     // ないため許可する
-    { pattern: /^\/[^/]+\/[^/]+\/settings\/actions$/, selectors: ['p'] },
+    // Actions permissions等のラジオボタン・チェックボックスの説明文は<span class="FormControl-caption">
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/actions$/, selectors: ['p', '.FormControl-caption'] },
+    // パッケージ設定（/users/<user>/packages/<type>/<name>/settings）。ソースリポジトリや
+    // アクセス管理・削除の説明文がpで表示される
+    { pattern: /^\/(users|orgs)\/[^/]+\/packages\/[^/]+\/[^/]+\/settings$/, selectors: ['p'] },
+    // Projectsの設定画面。設定カード（コピー・公開範囲・クローズ・削除。固定の文言だけが並ぶ）・
+    // フォームの説明文・「Make a copy」ダイアログの本文。
+    // ダイアログ内のオーナー選択にはユーザー名が並ぶため、固定の説明に使う素のliに限る
+    // （pは既定の除外リストに入っているため、pを許可するにはセレクター'p'そのものを指定する）
+    {
+      pattern: PROJECT_SETTINGS_PATH,
+      selectors: ['p', '[class*="ProjectSettingsCard__"]', '[class*="FormControl-Caption"]', PROJECT_COPY_LIST_ITEM]
+    },
     // リポジトリSettings > Pages
     { pattern: /^\/[^/]+\/[^/]+\/settings\/pages$/, selectors: ['p'] },
     // リポジトリSettings > Webhook（作成・編集画面。同じパスの?tab=deliveriesも含む）。
@@ -464,10 +509,22 @@
     // 「リソースの所有者」選択ボタンのラベルは選択中のユーザー/Organization名
     // そのものであり、select-panel（GitHub共通の選択パネル用カスタム要素）の
     // ボタンラベルとして表示される
-    '/settings/personal-access-tokens/new': ['select-panel .Button-label']
+    '/settings/personal-access-tokens/new': ['select-panel .Button-label'],
+    // 登録済みのセキュリティキーの一覧。ユーザーが付けたニックネームが並ぶ
+    '/settings/security': ['.js-u2f-registrations']
   };
 
   const PATTERN_EXTRA_EXCLUDE_SELECTOR = [
+    // プロジェクトコピーのオーナー候補は、許可リストにあるbutton等で描画されても翻訳しない
+    {
+      pattern: PROJECT_SETTINGS_PATH,
+      selectors: [
+        '.Overlay-body [role="listbox"]',
+        '.Overlay-body [role="option"]',
+        '.Overlay-body [role="menu"]',
+        '.Overlay-body li:is([role], :has(> :not(svg, label)))'
+      ]
+    },
     // Organizationのチーム画面（メンバー・子チーム・リポジトリ等のタブ）。左サイドバーの
     // チーム名（h2）と説明はユーザーが付けた内容。「About」の見出しは別要素なので翻訳する
     {
@@ -710,7 +767,10 @@
     // このページでpを許可リスト側に回した場合のみ、除外リストからは外す。
     // 新しいPR画面のマージボックスの各カード（data-testid="mini-status"）は
     // 「No approvals required」等の固定文言だけを<p>で表示するため、どの画面でも除外しない
-    if (!pathExtra.includes('p')) exclude.push('p:not([data-testid="mini-status"] p)');
+    // このページで個別に許可したセレクター（p.note等）に一致するpも除外しない
+    if (!pathExtra.includes('p')) {
+      exclude.push(['p:not([data-testid="mini-status"] p)', ...pathExtra.map((selector) => `:not(${selector})`)].join(''));
+    }
     return exclude.join(',');
   });
 
@@ -928,8 +988,18 @@
     return false;
   }
 
+  // 「Make a copy」ダイアログの箇条書きの形をしたliでも、オーナー候補と区別できる固定の説明文だけを許可する。
+  // li内の<label>等から判定されることもあるため、li自身ではなく最も近い箇条書きのliで文言を確かめる
+  function isUnlistedProjectCopyItem(el) {
+    if (!PROJECT_SETTINGS_PATH.test(location.pathname)) return false;
+    const item = el.closest(PROJECT_COPY_LIST_ITEM);
+    return Boolean(item) && !PROJECT_COPY_LIST_TEXT.has(normalizeText(item.textContent));
+  }
+
   function isExcludedElement(el) {
-    return !el || Boolean(el.closest(getExcludeSelector())) || isUserContentLink(el) || isSavedViewsLink(el) || isWorkflowUserStep(el) || isRepositorySwitcherOption(el) || isCustomDiscussionCategory(el);
+    return !el || Boolean(el.closest(getExcludeSelector())) ||
+      isUnlistedProjectCopyItem(el) ||
+      isUserContentLink(el) || isSavedViewsLink(el) || isWorkflowUserStep(el) || isRepositorySwitcherOption(el) || isCustomDiscussionCategory(el);
   }
 
   // 拡張自身が書き換えたテキストノード。書き込みはcharacterDataミューテーションとして
@@ -1422,14 +1492,15 @@
       for (let node = walker.nextNode(); node; node = walker.nextNode()) writtenTexts.set(node, node.nodeValue);
       return;
     }
-    // gaps[i]はi番目のインライン要素の直前にあるテキストノード群（末尾は最後の要素の後）
-    const gaps = [[]];
+    // gaps[i]は各インライン要素の直前（末尾は最後の要素の後）にあるテキストノード群。
+    // <br>の前後でグループを分け、訳文を書き込むときに改行をまたがないようにする
+    const gaps = [[[]]];
     const inlines = [];
     let key = '';
     let hasText = false;
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
-        gaps[gaps.length - 1].push(child);
+        gaps.at(-1).at(-1).push(child);
         key += child.nodeValue;
         if (child.nodeValue.trim()) hasText = true;
       } else if (child.nodeType === Node.ELEMENT_NODE && INLINE_TAGS.has(child.tagName)) {
@@ -1445,9 +1516,13 @@
         const raw = textNodes[0].nodeValue;
         const text = raw.trim();
         inlines.push({ tag, node: textNodes[0], text });
-        gaps.push([]);
+        gaps.push([[]]);
         // 要素内側の前後空白は表示上タグの外側の空白と同じなので、キーではタグの外に出す
         key += `${raw.match(/^\s*/)[0]}<${tag}>${text}</${tag}>${raw.match(/\s*$/)[0]}`;
+      } else if (child.nodeType === Node.ELEMENT_NODE && child.tagName === 'BR') {
+        // キーでは改行を空白として扱い、書き込み先は改行の前後で分ける
+        gaps.at(-1).push([]);
+        key += ' ';
       } else if (child.nodeType !== Node.COMMENT_NODE) {
         return;
       }
@@ -1455,7 +1530,8 @@
     if (inlines.length === 0 || !hasText) return;
 
     // 大半の要素は辞書に載らないため、重い除外判定より先に辞書を引く
-    const translated = dict[key.trim().replace(/\s+/g, ' ')];
+    const dictKey = normalizeText(key);
+    const translated = dict[dictKey];
     if (!translated || isExcludedElement(el)) return;
 
     const parts = [];
@@ -1476,19 +1552,26 @@
       // ためのもので、固定文を含む文全体の完全一致では不要（FUNDING.ymlへのblobリンク等）
       if (inlines[i].node.parentElement.closest(getExcludeSelector()) && pieces[i].text !== inlines[i].text) return;
     }
-    // 訳文の文言を置く既存テキストノードがない位置があれば、書き換え前に諦める
-    if (parts.some((part, i) => part.trim() && gaps[i].length === 0)) return;
-
     const before = el.textContent;
-    gaps.forEach((nodes, i) => nodes.forEach((node, j) => setNodeValue(node, j === 0 ? parts[i] : '')));
-    inlines.forEach(({ node, text }, i) => setNodeValue(node, node.nodeValue.replace(text, () => pieces[i].text)));
+    if (translated !== dictKey) {
+      const targets = [];
+      for (const [i, groups] of gaps.entries()) {
+        const textGroups = groups.filter((nodes) => nodes.some((node) => node.nodeValue.trim()));
+        // 同じ区間の改行の両側に原文がある場合、単一の訳文を安全に分割できない
+        if (textGroups.length > 1) return;
+        const target = textGroups[0] || (groups.length === 1 ? groups[0] : []);
+        if (parts[i].trim() && target.length === 0) return;
+        targets.push(target);
+      }
+      targets.forEach((nodes, i) => nodes.forEach((node, j) => setNodeValue(node, j === 0 ? parts[i] : '')));
+      inlines.forEach(({ node, text }, i) => setNodeValue(node, node.nodeValue.replace(text, () => pieces[i].text)));
+    }
     // 文全体として処理した子テキストノードは、あとの個別のテキストノードの翻訳から外す。
     // 表示が変わらない（「英語のまま表示」・自己マッピングの）文でも外さないと、
     // "… <a>Learn more</a>." の "Learn more" だけが単独のキーとして翻訳されてしまう
-    gaps.flat().concat(inlines.map(({ node }) => node))
+    gaps.flat(2).concat(inlines.map(({ node }) => node))
       .forEach((node) => writtenTexts.set(node, node.nodeValue));
     const written = el.textContent;
-    const dictKey = normalizeText(key);
     const isCurrent = () => el.textContent === written;
     // 表示が変わらない（「英語のまま表示」にした文など）ときは、ツールチップは出さず、
     // Alt+クリックで編集できるようキーだけを記録する
@@ -1741,7 +1824,10 @@
       const hydrationObserver = new MutationObserver(() => {
         if (!partial.classList.contains('loaded')) return;
         hydrationObserver.disconnect();
-        translateAndFlush([partial]);
+        // パーシャル自体が許可リスト要素の内側にある場合（Appearanceの#settings-frame等）、
+        // パーシャル内の素のspan等は祖先を起点にしないと拾えない。addPendingRootと同じく
+        // 最も近い許可リスト祖先を起点にする
+        translateAndFlush([partial.closest(getAllowlistSelector()) || partial]);
       });
       hydrationObserver.observe(partial, { attributes: true, attributeFilter: ['class'] });
     }

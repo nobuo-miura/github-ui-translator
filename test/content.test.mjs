@@ -184,6 +184,109 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#p'), 'Name');
   });
 
+  it('個人のScheduled reminders作成画面では入力エラーとフォームの説明文を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/reminders/acme',
+      dict: DICT,
+      body: '<div id="e" class="error">Name</div><dd id="dd" class="error">Name</dd>' +
+        '<span id="cap" class="FormControl-caption">Name</span><p id="note" class="note">Name</p>' +
+        '<p id="pcap" class="FormControl-caption">Name</p><span id="plain">Name</span><p id="p">Name</p>'
+    });
+    assert.equal(page.text('#note'), '名前');
+    assert.equal(page.text('#pcap'), '名前');
+    assert.equal(page.text('#p'), 'Name');
+    assert.equal(page.text('#e'), '名前');
+    assert.equal(page.text('#dd'), '名前');
+    assert.equal(page.text('#cap'), '名前');
+    assert.equal(page.text('#plain'), 'Name');
+    page.close();
+
+    page = await loadPage({ url: 'https://github.com/settings/reminders', dict: DICT, body: '<div id="e" class="error">Name</div>' });
+    assert.equal(page.text('#e'), 'Name');
+  });
+
+  it('Appearanceでは設定本体と送信値を明示した選択肢を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/appearance',
+      dict: DICT,
+      body: '<turbo-frame id="settings-frame"><p id="p">Name</p><div><span id="s">Name</span></div>' +
+        '<form id="form"><select name="preference"><option id="explicit" value="fixed">Name</option>' +
+        '<option id="implicit">Name</option></select></form></turbo-frame><span id="outside">Name</span>'
+    });
+    assert.equal(page.text('#p'), '名前');
+    assert.equal(page.text('#s'), '名前');
+    assert.equal(page.text('#explicit'), '名前');
+    assert.equal(page.text('#implicit'), 'Name');
+    const form = page.document.querySelector('#form');
+    const select = form.elements.namedItem('preference');
+    assert.equal(new page.window.FormData(form).get('preference'), 'fixed');
+    select.selectedIndex = 1;
+    assert.equal(new page.window.FormData(form).get('preference'), 'Name');
+    assert.equal(page.text('#outside'), 'Name');
+  });
+
+  it('Password and authenticationでは説明文・バッジを翻訳し、登録済みセキュリティキーの一覧は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/security',
+      dict: DICT,
+      body: '<p id="p">Name</p><div id="n" class="note">Name</div><span id="l" class="Label">Name</span>' +
+        '<dialog><div id="t" class="Overlay-titleWrap">Name</div></dialog>' +
+        '<span id="w" class="webauthn-sorry">Name</span>' +
+        '<div class="js-u2f-registrations"><p id="key">Name</p><span id="keylabel" class="Label">Name</span><strong id="keyname">Name</strong></div>'
+    });
+    for (const id of ['p', 'n', 'l', 't', 'w']) assert.equal(page.text(`#${id}`), '名前');
+    assert.equal(page.text('#key'), 'Name');
+    assert.equal(page.text('#keylabel'), 'Name');
+    assert.equal(page.text('#keyname'), 'Name');
+  });
+
+  it('Credentialsではページの説明文（p）を翻訳する', async () => {
+    page = await loadPage({ url: 'https://github.com/settings/credentials', dict: DICT, body: '<p id="p">Name</p>' });
+    assert.equal(page.text('#p'), '名前');
+  });
+
+  it('Emailsでは説明文（.note）・バッジ・非公開設定の見出しを翻訳し、ほかのpは翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/emails',
+      dict: DICT,
+      body: '<p id="pn" class="note">Name</p><div id="dn" class="note">Name</div>' +
+        '<span id="labels"><span id="l" class="Label">Name</span></span>' +
+        '<p id="t" class="text-bold" data-x="toggle">Name</p><p id="toggle_visibility_label">Name</p>' +
+        '<span id="other" class="Label">Name</span>'
+    });
+    assert.equal(page.text('#pn'), '名前');
+    assert.equal(page.text('#dn'), '名前');
+    assert.equal(page.text('#l'), '名前');
+    assert.equal(page.text('#toggle_visibility_label'), '名前');
+    assert.equal(page.text('#t'), 'Name');
+    assert.equal(page.text('#other'), 'Name');
+  });
+
+  it('Accessibilityでは設定の説明文と選択肢の説明を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/accessibility',
+      dict: DICT,
+      body: '<turbo-frame id="settings-frame"><div id="d6" class="f6">Name</div><div id="d5" class="f5">Name</div>' +
+        '<span id="cap" class="FormControl-caption">Name</span><div><div id="nested" class="f6">Name</div></div></turbo-frame>' +
+        '<div id="outside" class="f6">Name</div>'
+    });
+    assert.equal(page.text('#d6'), '名前');
+    assert.equal(page.text('#d5'), '名前');
+    assert.equal(page.text('#cap'), '名前');
+    assert.equal(page.text('#nested'), '名前');
+    assert.equal(page.text('#outside'), 'Name');
+  });
+
+  it('Public profileではフォーム項目直下の説明文（.note）を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/profile',
+      dict: DICT,
+      body: '<div class="form-group-body"><div id="n" class="note">Name</div><div><div id="nested" class="note">Name</div></div></div>'
+    });
+    assert.equal(page.text('#n'), '名前');
+    assert.equal(page.text('#nested'), 'Name');
+  });
+
   it('パターン指定のページ（リポジトリSettings > General）でpを翻訳する', async () => {
     page = await loadPage({ url: 'https://github.com/octo/repo/settings', dict: DICT, body: '<p id="p">Name</p>' });
     assert.equal(page.text('#p'), '名前');
@@ -217,6 +320,69 @@ describe('ページごとの翻訳スコープ', () => {
   it('Organizationのカスタムプロパティ画面では説明文（p）を翻訳する', async () => {
     page = await loadPage({ url: 'https://github.com/organizations/acme/settings/custom-properties', dict: DICT, body: '<p id="p">Name</p>' });
     assert.equal(page.text('#p'), '名前');
+  });
+
+  it('リポジトリのActions設定ではFormControl-captionの説明文を翻訳する', async () => {
+    page = await loadPage({ url: 'https://github.com/octo/repo/settings/actions', dict: DICT, body: '<span id="c" class="FormControl-caption">Name</span><span id="plain">Name</span>' });
+    assert.equal(page.text('#c'), '名前');
+    assert.equal(page.text('#plain'), 'Name');
+  });
+
+  it('パッケージ設定では説明文（p）を翻訳し、パッケージ一覧では翻訳しない', async () => {
+    page = await loadPage({ url: 'https://github.com/users/octo/packages/container/app/settings', dict: DICT, body: '<p id="p">Name</p>' });
+    assert.equal(page.text('#p'), '名前');
+    page.close();
+
+    page = await loadPage({ url: 'https://github.com/users/octo/packages/container/package/app', dict: DICT, body: '<p id="p">Name</p>' });
+    assert.equal(page.text('#p'), 'Name');
+  });
+
+  it('パッケージ設定では直後にテキストノードがないリンクを含む説明文も同梱辞書で翻訳する', async () => {
+    const raw = readRepoFile('dictionaries/ja.json');
+    const dict = JSON.parse(raw.replace(/^\s*\/\/.*$/gm, '')).translations;
+    page = await loadPage({
+      url: 'https://github.com/users/octo/packages/container/app/settings',
+      dict,
+      body: '<p id="p">Pick the repositories that can access this package using ' +
+        '<a href="https://docs.github.com/">GitHub Actions.</a></p>'
+    });
+    const key = 'Pick the repositories that can access this package using <a>GitHub Actions.</a>';
+    assert.equal(page.text('#p'), dict[key].replace(/<\/?a>/g, ''));
+    const link = page.document.querySelector('#p a');
+    assert.equal(link.nextSibling, null);
+    assert.equal(link.getAttribute('href'), 'https://docs.github.com/');
+  });
+
+  it('Projectsの設定画面ではカード・フォームの説明文とコピーダイアログの本文を翻訳する', async () => {
+    const description = 'Issues and pull requests will not be copied.';
+    const translatedDescription = 'イシューとプルリクエストはコピーされません。';
+    const draft = 'Draft issues will be copied if selected';
+    const translatedDraft = '選択した場合は、ドラフトイシューもコピーされます';
+    page = await loadPage({
+      url: 'https://github.com/users/octo/projects/1/settings',
+      dict: { ...DICT, [description]: translatedDescription, [draft]: translatedDraft },
+      body: '<div class="ProjectSettingsCard__72pBux"><span id="card" class="Text_4__B0Uz-u">Name</span></div>' +
+        '<span id="cap" class="prc-FormControl-Caption-GNJPU">Name</span>' +
+        // 実際の箇条書きはアイコンの<svg>や、チェックボックスの<label>を直下に持つ
+        '<div class="Overlay-body"><p id="op">Name</p><ul><li id="li"> <svg aria-hidden="true"></svg> ' + description + ' </li>' +
+        '<li> <label id="draft">' + draft + '</label> </li>' +
+        '<li id="owner-plain">Name</li><li><span id="owner">Name</span></li>' +
+        '<li> <svg aria-hidden="true"></svg> <label id="owner-label">Name</label></li>' +
+        '<li><button id="owner-button">Name</button></li></ul>' +
+        '<ul role="listbox"><li role="option" id="owner-option">Name</li></ul></div>' +
+        '<span id="plain">Name</span>'
+    });
+    assert.equal(page.text('#card'), '名前');
+    assert.equal(page.text('#cap'), '名前');
+    assert.equal(page.text('#op'), '名前');
+    assert.equal(page.text('#li').trim(), translatedDescription);
+    assert.equal(page.text('#draft'), translatedDraft);
+    assert.equal(page.text('#owner-label'), 'Name');
+    assert.equal(page.text('#owner-plain'), 'Name');
+    assert.equal(page.text('#owner'), 'Name');
+    assert.equal(page.text('#owner-button'), 'Name');
+    assert.equal(page.text('#owner-option'), 'Name');
+    assert.equal(page.text('#plain'), 'Name');
   });
 
   it('Issue/PR詳細画面ではPrimer Label（状態バッジ）を翻訳し、ほかの画面では翻訳しない', async () => {
@@ -553,6 +719,19 @@ describe('動的なDOM変更への追従', () => {
     await page.settle();
     assert.equal(page.text('#b'), 'コード');
   });
+
+  it('許可リスト要素の内側にあるreact-partialは、loaded付与後に内側の素のspanも翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/appearance',
+      dict: DICT,
+      body: '<turbo-frame id="settings-frame"><react-partial id="rp"><div><span id="s">Code</span></div></react-partial></turbo-frame>'
+    });
+    assert.equal(page.text('#s'), 'Code');
+
+    page.document.querySelector('#rp').classList.add('loaded');
+    await page.settle();
+    assert.equal(page.text('#s'), 'コード');
+  });
 });
 
 describe('インライン要素で分割された文の翻訳', () => {
@@ -576,6 +755,49 @@ describe('インライン要素で分割された文の翻訳', () => {
     assert.equal(link.getAttribute('href'), 'https://docs.github.com/x');
     assert.equal(page.document.querySelector('#p a'), link);
   });
+
+  it('文とリンクの間の<br>は空白として扱い、<br>を残したまま翻訳する', async () => {
+    page = await loadPage({
+      url: SETTINGS_URL,
+      dict: MIXED_DICT,
+      body: '<p id="p">\n  Template repositories let users generate new repositories. <br>\n  <a id="a" href="https://docs.github.com/x">Learn more</a>.\n</p>'
+    });
+    const p = page.document.querySelector('#p');
+    const br = p.querySelector('br');
+    assert.ok(br);
+    assert.equal(br.previousSibling.nodeValue, 'テンプレートリポジトリで新しいリポジトリを生成できます。');
+    assert.equal(br.nextSibling.nodeValue, '\n  ');
+    assert.equal(page.text('#p a'), '詳しく見る');
+    assert.equal(p.lastChild.nodeValue, '。');
+    assert.equal(p.querySelector('a'), page.document.querySelector('#a'));
+  });
+
+  it('リンクと文の間に<br>がある場合は改行の後ろに訳文を置く', async () => {
+    const key = '<a>Learn more</a> about templates.';
+    page = await loadPage({
+      url: SETTINGS_URL,
+      dict: { [key]: '<a>詳しく見る</a>（テンプレートについて）' },
+      body: '<p id="p"><a href="https://docs.github.com/x">Learn more</a> <br>about templates.</p>'
+    });
+    const br = page.document.querySelector('#p br');
+    assert.equal(br.previousSibling.nodeValue, ' ');
+    assert.equal(br.nextSibling.nodeValue, '（テンプレートについて）');
+  });
+
+  for (const keepEnglish of [false, true]) {
+    it(`改行の両側に本文がある場合はテキストを移動しない（英語のまま表示: ${keepEnglish}）`, async () => {
+      const key = 'First sentence. Second sentence. <a>Learn more</a>';
+      page = await loadPage({
+        url: SETTINGS_URL,
+        dict: { [key]: keepEnglish ? key : '最初の文。2つ目の文。<a>詳しく見る</a>', 'Learn more': '詳しく見る' },
+        body: '<p id="p">First sentence.<br>Second sentence. <a href="https://docs.github.com/x">Learn more</a></p>'
+      });
+      const br = page.document.querySelector('#p br');
+      assert.equal(br.previousSibling.nodeValue, 'First sentence.');
+      assert.equal(br.nextSibling.nodeValue, 'Second sentence. ');
+      if (keepEnglish) assert.equal(page.text('#p a'), 'Learn more');
+    });
+  }
 
   it('code等の除外要素は原文のまま残して文を翻訳する', async () => {
     page = await loadPage({
