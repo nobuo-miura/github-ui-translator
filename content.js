@@ -418,6 +418,30 @@
     { pattern: /^\/[^/]+\/[^/]+\/settings\/hooks\/(new|\d+)$/, selectors: ['p', 'summary.btn'] },
     // リポジトリSettings > 高度なセキュリティ
     { pattern: /^\/[^/]+\/[^/]+\/settings\/security_analysis$/, selectors: ['p'] },
+    // リポジトリのSecurity概要（/<owner>/<repo>/security）。各機能の名前・状態・説明が
+    // ul.Box--responsive直下のli.Box-row内の素の<span>で表示される。同じページのアドバイザリー一覧も
+    // .Box-rowだが、重大度のラベルなどが一部だけ訳されないよう機能一覧の行に限る
+    { pattern: /^\/[^/]+\/[^/]+\/security$/, selectors: ['ul.Box--responsive > li.Box-row'] },
+    // Organization Settings > Billing > Payment information。説明文・空のときの表示が安定したクラスのない<p>で
+    // 表示されるためpを許可する。請求先の氏名・住所の一覧は除外リスト側で保護する
+    {
+      pattern: /^\/organizations\/[^/]+\/settings\/billing\/payment_information$/,
+      selectors: ['p', '.flash', '.FormControl-caption', '.Box-header .Box-title', 'span.Box-row']
+    },
+    // Security Advisoriesの一覧。ページの説明文（div.Subhead-description）だけを許可する。
+    // 一覧の各行はアドバイザリーのタイトル（ユーザーが入力）なので対象にしない
+    { pattern: /^\/[^/]+\/[^/]+\/security\/advisories$/, selectors: ['.Subhead-description'] },
+    // セキュリティアドバイザリーの作成フォーム。説明文（p・Subhead-description）、CVSSスコアの表示部、
+    // 計算機の見出し、本文のエラー、サイドバーの見出し。入力欄の値は対象にならない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/security\/advisories\/new$/,
+      selectors: [
+        'p', '.Subhead-description', 'severity-score', 'severity-selection-next summary',
+        '.comment-form-error', '.discussion-sidebar-item > .text-bold',
+        // Summary・Details等の各入力欄の固定の説明文（GitHubがdiv#description-<項目>.markdown-body.noteで表示する）
+        '.form-group-header > .markdown-body.note[id^="description-"]'
+      ]
+    },
     // リポジトリSettings > Agent suggestions for issues（/settings/suggestions）。
     // 概要文は<p>、各自動化レベルの説明はRulesと同じ[data-component="FormControl.Caption"]
     // /"RadioGroup.Caption"という素の<span>で実装されている。この画面はユーザー入力を
@@ -490,9 +514,14 @@
     // /settings/personal-access-tokens/newと同じ旧世代Primerの.FormControl-caption。
     // タイトル・キー・メールアドレスは入力欄（value）なので翻訳されない
     { pattern: /^\/[^/]+\/[^/]+\/settings\/(keys\/new|notifications\/edit)$/, selectors: ['.FormControl-caption'] },
-    // リリース作成画面。説明欄はtextarea、タグ・ブランチ・コミット候補は専用の
-    // 除外セレクターで保護済みのため、画面下部の固定ガイド文だけを許可する
-    { pattern: /^\/[^/]+\/[^/]+\/releases\/new$/, selectors: ['p'] },
+    // リリース作成・編集画面。説明欄はtextarea、タグ・ブランチ・コミット候補は専用の
+    // 除外セレクターで保護済みのため、タグの状態・添付エラー・サイドバーのガイド文（p）、
+    // チェックボックスの説明、ブランチ選択メニューの見出しと候補が空のときの表示、本文のエラーだけを許可する。
+    // アップロード済みアセットの行（ファイル名が並ぶ）は対象に入らない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/releases\/(new|edit\/[^/]+)$/,
+      selectors: ['p', '.form-checkbox .note', '.SelectMenu-title', '.SelectMenu-blankslate', '.comment-form-error']
+    },
     // GitHub Sponsorsダッシュボード。見出し・説明文・フォームのキャプションを許可。
     // リポジトリ説明・自己紹介プレビュー・スポンサー名などのユーザーコンテンツは
     // 下のPATTERN_EXTRA_EXCLUDE_SELECTORで個別に除外する
@@ -515,6 +544,17 @@
   };
 
   const PATTERN_EXTRA_EXCLUDE_SELECTOR = [
+    // Organizationの支払い情報画面で、紐づけた請求先の氏名・ユーザー名・住所を表示する一覧
+    {
+      pattern: /^\/organizations\/[^/]+\/settings\/billing\/payment_information$/,
+      selectors: ['.js-billing-information-linking-summary ul']
+    },
+    // セキュリティアドバイザリーのCVSS計算機にある各指標の説明ダイアログ。CVSS仕様書の長い定義文の
+    // 中で、値の名前（<strong>Network</strong>等）だけが辞書に一致して訳され、英語の文と混ざるため除外する
+    {
+      pattern: /^\/[^/]+\/[^/]+\/security\/advisories(\/|$)/,
+      selectors: ['severity-selection-next .Overlay-body li']
+    },
     // プロジェクトコピーのオーナー候補は、許可リストにあるbutton等で描画されても翻訳しない
     {
       pattern: PROJECT_SETTINGS_PATH,
@@ -598,10 +638,12 @@
       selectors: ['h1']
     },
     // リリース詳細のh1はGitHub固定の見出しではなくユーザーが入力したリリース名。
-    // タグ名と同じ場合も異なる場合もあるため、URLではなく見出し自体を保護する
+    // タグ名と同じ場合も異なる場合もあるため、URLではなく見出し自体を保護する。
+    // 非表示の見出し（h1.sr-only）に加え、Box-body内に表示される見出しも保護する。
+    // タグ名は storage/v1.2.3 のようにスラッシュを含むことがあるため、末尾を1区間に限らない
     {
-      pattern: /^\/[^/]+\/[^/]+\/releases\/tag\/[^/]+$/,
-      selectors: ['main .border-top > h1.sr-only']
+      pattern: /^\/[^/]+\/[^/]+\/releases\/tag\/.+$/,
+      selectors: ['main .border-top > h1.sr-only', 'main .Box-body h1']
     },
     // リリース一覧の各sectionにある非表示見出しはリリース名そのもの。
     // section全体を除外するとAssets等の固定UIまで翻訳できないため見出しだけを保護する
@@ -761,8 +803,14 @@
 
   const getExcludeSelector = memoizeByPath(() => {
     const pathExtra = getPathExtraSelector();
+    // .markdown-bodyはユーザーが書いたMarkdownを守るため全画面で除外する。ただしGitHub自身が固定の説明文を
+    // .markdown-bodyで表示する画面では、許可リスト側で.markdown-bodyを明示したセレクターに一致する要素だけ外す
+    const markdownExceptions = pathExtra.filter((selector) => selector.includes('.markdown-body'));
     const exclude = EXCLUDE_SELECTOR_BASE
       .filter((selector) => !translateGlobalHeader || selector !== GLOBAL_HEADER_SELECTOR)
+      .map((selector) => (selector === '.markdown-body' && markdownExceptions.length > 0
+        ? [selector, ...markdownExceptions.map((exception) => `:not(${exception})`)].join('')
+        : selector))
       .concat(getPathExtraExcludeSelector());
     // このページでpを許可リスト側に回した場合のみ、除外リストからは外す。
     // 新しいPR画面のマージボックスの各カード（data-testid="mini-status"）は
@@ -819,9 +867,13 @@
       // リンク先のIDはGitHubが付与し（数値のこともbase64風のこともある）、
       // リンクの表示名はユーザーが自由に設定する。「新規作成」への固定リンクは除く
       /^\/[^/]+\/[^/]+\/issues\/views\/(?!new$)[^/]+$/.test(path) ||
+      // セキュリティアドバイザリーのタイトル（アドバイザリー一覧やSecurity概要の各行）。
+      // リンク先のGHSA IDはGitHubが付与し、表示名はリポジトリのメンテナーが付けたタイトル
+      /^\/[^/]+\/[^/]+\/security\/advisories\/GHSA-[^/]+$/.test(path) ||
       // リリース一覧・詳細に表示されるリリース名。リンク先にはユーザーが付けた
       // タグ名が入るため、辞書キーと完全一致しても表示名を翻訳しない
-      /^\/[^/]+\/[^/]+\/releases\/tag\/[^/]+$/.test(path) ||
+      // タグ名は storage/v1.2.3 のようにスラッシュを含むことがあるため、末尾を1区間に限らない
+      /^\/[^/]+\/[^/]+\/releases\/tag\/.+$/.test(path) ||
       // リリースに手動アップロードされたAssetのファイル名。末尾のパス部分は
       // ユーザーが付けた名前で、一覧・詳細のダウンロードリンクにそのまま表示される
       /^\/[^/]+\/[^/]+\/releases\/download\/[^/]+\/.+$/.test(path) ||
