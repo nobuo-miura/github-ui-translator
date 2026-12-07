@@ -240,6 +240,135 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#keyname'), 'Name');
   });
 
+  for (const path of ['/octo/repo/releases/new', '/octo/repo/releases/edit/v1.0.0']) {
+    it(`リリースの作成・編集画面（${path}）では説明文・チェックボックスの説明・エラーを翻訳し、アセット名は翻訳しない`, async () => {
+      page = await loadPage({
+        url: `https://github.com${path}`,
+        dict: DICT,
+        body: '<p id="p">Name</p><div class="form-checkbox"><span id="note" class="note">Name</span></div>' +
+          '<span id="title" class="SelectMenu-title">Name</span>' +
+          '<div id="blank" class="SelectMenu-blankslate">Name</div><div id="err" class="comment-form-error">Name</div>' +
+          '<ul><li class="js-release-file"><span id="asset" class="text-mono">Name</span></li></ul>'
+      });
+      for (const id of ['p', 'note', 'title', 'blank', 'err']) assert.equal(page.text(`#${id}`), '名前');
+      assert.equal(page.text('#asset'), 'Name');
+    });
+  }
+
+  it('リポジトリのSecurity概要では機能一覧の行を翻訳し、アドバイザリー一覧の行や配下のほかの画面では翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/security',
+      dict: DICT,
+      body: '<ul class="Box Box--responsive"><li class="Box-row d-flex"><div><span id="title" class="text-bold">Name</span></div>' +
+        '<span id="desc">Name</span></li></ul>' +
+        // 同じページのアドバイザリー一覧（div.Box内のul > li.Box-row）。重大度のラベル等は対象にしない
+        '<div class="Box"><div><ul><li class="Box-row Box-row--focus-gray"><span id="severity" class="Label">Name</span></li></ul></div></div>'
+    });
+    assert.equal(page.text('#title'), '名前');
+    assert.equal(page.text('#desc'), '名前');
+    assert.equal(page.text('#severity'), 'Name');
+    page.close();
+
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/security/dependabot',
+      dict: DICT,
+      body: '<ul><li class="Box-row"><span id="desc">Name</span></li></ul>'
+    });
+    assert.equal(page.text('#desc'), 'Name');
+  });
+
+  it('セキュリティアドバイザリーの作成フォームでは説明文とCVSSスコアの表示を翻訳し、指標の説明ダイアログの値は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/security/advisories/new',
+      dict: DICT,
+      body: '<div id="sub" class="Subhead-description">Name</div><p id="p">Name</p>' +
+        '<severity-selection-next><severity-score><span id="label" class="Label">Name</span></severity-score>' +
+        '<details><summary><span id="calc" class="text-bold">Name</span></summary></details>' +
+        '<dialog class="Overlay"><div class="Overlay-body"><ul><li><strong id="def">Name</strong>: The vulnerable component …</li></ul></div></dialog>' +
+        '</severity-selection-next>' +
+        '<div class="discussion-sidebar-item"><div id="side" class="text-bold">Name</div></div><span id="plain">Name</span>' +
+        '<div class="form-group-header"><div id="description-summary" class="markdown-body note"><p id="field">Name</p></div></div>' +
+        '<div class="markdown-body"><p id="md">Name</p></div>'
+    });
+    for (const id of ['sub', 'p', 'label', 'calc', 'side', 'field']) assert.equal(page.text(`#${id}`), '名前');
+    // 例外は固定の説明文の要素だけで、ほかの.markdown-bodyは引き続き翻訳しない
+    assert.equal(page.text('#md'), 'Name');
+    assert.equal(page.text('#def'), 'Name');
+    assert.equal(page.text('#plain'), 'Name');
+  });
+
+  for (const path of ['/octo/repo/security/advisories', '/octo/repo/security']) {
+    it(`アドバイザリーのタイトルリンクは辞書キーと一致しても翻訳しない（${path}）`, async () => {
+      page = await loadPage({
+        url: `https://github.com${path}`,
+        dict: DICT,
+        body: '<ul><li class="Box-row"><div class="lh-condensed flex-auto">' +
+          '<a id="title" class="Link--primary h4" href="/octo/repo/security/advisories/GHSA-2586-8ghr-69fj">Name</a>' +
+          '</div><a id="fixed" href="/octo/repo/security/advisories/new">Name</a></li></ul>'
+      });
+      assert.equal(page.text('#title'), 'Name');
+      assert.equal(page.text('#fixed'), '名前');
+    });
+  }
+
+  it('アドバイザリー詳細のタイトル（h1.gh-header-title）は辞書キーと一致しても翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/security/advisories/GHSA-2586-8ghr-69fj',
+      dict: DICT,
+      body: '<div class="gh-header issue"><div class="gh-header-show"><h1 id="t" class="gh-header-title">Name</h1></div></div>'
+    });
+    assert.equal(page.text('#t'), 'Name');
+  });
+
+  for (const tag of ['v1.0.0', 'storage/v1.2.3']) {
+    it(`リリース詳細の表示中の見出し（リリース名）は翻訳しない（タグ: ${tag}）`, async () => {
+      page = await loadPage({
+        url: `https://github.com/octo/repo/releases/tag/${tag}`,
+        dict: DICT,
+        body: '<main><div class="Box"><div class="Box-body"><div class="flex-1"><h1 id="t" class="d-inline">Name</h1></div>' +
+          '<h2 id="fixed">Name</h2></div></div></main>'
+      });
+      assert.equal(page.text('#t'), 'Name');
+      assert.equal(page.text('#fixed'), '名前');
+    });
+  }
+
+  it('リリース一覧のタイトルリンクは、スラッシュを含むタグでも翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/releases',
+      dict: DICT,
+      body: '<span class="f1"><a id="slash" class="Link--primary" href="/octo/repo/releases/tag/storage/v1.2.3">Name</a></span>' +
+        '<span class="f1"><a id="plain" class="Link--primary" href="/octo/repo/releases/tag/v1.2.3">Name</a></span>'
+    });
+    assert.equal(page.text('#slash'), 'Name');
+    assert.equal(page.text('#plain'), 'Name');
+  });
+
+  it('Security Advisoriesの一覧ではページの説明文だけを翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/security/advisories',
+      dict: DICT,
+      body: '<div id="sub" class="Subhead-description">Name</div><p id="p">Name</p>'
+    });
+    assert.equal(page.text('#sub'), '名前');
+    assert.equal(page.text('#p'), 'Name');
+  });
+
+  it('Organizationの支払い情報では説明文を翻訳し、請求先の氏名・住所の一覧は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/billing/payment_information',
+      dict: DICT,
+      body: '<div class="flash"><span id="flash" class="text-normal">Name</span></div>' +
+        '<div class="js-billing-information-linking-summary"><p id="confirm">Name</p>' +
+        '<ul><li id="name" class="text-bold">Name</li><li id="addr" class="color-fg-muted">Name</li></ul></div>' +
+        '<span id="cap" class="FormControl-caption">Name</span><div class="Box"><p id="empty">Name</p>' +
+        '<div class="Box-header"><div class="Box-title"><div id="title">Name</div></div></div><span id="row" class="Box-row">Name</span></div>'
+    });
+    for (const id of ['flash', 'confirm', 'cap', 'empty', 'title', 'row']) assert.equal(page.text(`#${id}`), '名前');
+    assert.equal(page.text('#name'), 'Name');
+    assert.equal(page.text('#addr'), 'Name');
+  });
+
   it('Credentialsではページの説明文（p）を翻訳する', async () => {
     page = await loadPage({ url: 'https://github.com/settings/credentials', dict: DICT, body: '<p id="p">Name</p>' });
     assert.equal(page.text('#p'), '名前');

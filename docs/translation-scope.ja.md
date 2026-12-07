@@ -45,7 +45,7 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 
 | 対象 | 除外の仕組み |
 |---|---|
-| README・Issue・コメント・コードブロック等の本文 | `.markdown-body` を除外セレクタに指定 |
+| README・Issue・コメント・コードブロック等の本文 | `.markdown-body` を除外セレクタに指定。GitHub自身の固定の説明文を `.markdown-body` で表示する画面に限り、許可リスト側で `.markdown-body` を明示したセレクターに一致する要素だけを例外にする（アドバイザリーの作成フォームの各入力欄の説明文） |
 | リポジトリ名リンク | `[data-hovercard-type="repository"]` を除外 |
 | グローバルなリポジトリ一覧（`/repos`）の各行（オーナー名／リポジトリ名・説明文） | `[class*="ReposListItem-module"][class*="NwoTitle"]`、`[class*="ReposListItem-module"][class*="FormattedDescription"]` を除外（CSS Modulesのクラス名の新旧どちらの形式にも一致）。Organizationのリポジトリ一覧（`/orgs/<org>/repositories`）は `[class*="ReposListContainer"] li h4`、`[class*="ReposListContainer"] [class*="FormattedDescription"]` で除外 |
 | ユーザー名リンク | `[data-hovercard-type="user"]` を除外 |
@@ -76,6 +76,8 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | ルールセット編集画面（`/settings/rules/…`）の「対象を追加」「Add environments」等のSelectPanel候補行 | `[data-testid="filtered-action-list"] [role="option"]` を除外（Environment名・チーム名・ユーザー名等） |
 | Issue/PR/Discussion/commitへの個別ページリンク | URLパターン（`/issues/N` 等）で除外 |
 | Wikiページ名（見出し・サイドバーのページ一覧・目次） | `.gh-header-title`、`.js-wiki-sidebar-toc-container`、Wikiページ内部リンクのURLパターンで除外 |
+| セキュリティアドバイザリーのタイトル（アドバイザリー一覧・Securityの概要） | `/<owner>/<repo>/security/advisories/GHSA-…` へのリンクをURLパターンで除外 |
+| リリース名（リリース一覧のタイトルリンク・リリース詳細の見出し） | `/releases/tag/<タグ>` へのリンクをURLパターンで除外し、詳細画面（`/releases/tag/<タグ>`）では `main .border-top > h1.sr-only` と `main .Box-body h1` を除外。タグ名は `storage/v1.2.3` のようにスラッシュを含むことがあるため、タグ部分は1区間に限らない |
 | ファイル・ディレクトリ一覧の各行（ファイル名・フォルダ名） | `/tree/`・`/blob/` へのリンクをURLパターンで除外 |
 | hydration中のReactパーシャル | `react-partial:not(.loaded)` を除外。React hydration完了前にサーバーレンダリング済みHTMLを書き換えるとhydration不一致でパーシャルが壊れる（ブラウザ冷間起動時に検索ボタンが消える等）。GitHubが `loaded` クラスを付与した時点で翻訳する |
 | グローバルナビゲーションヘッダー | 既定で翻訳対象だが、`react-partial` のhydration完了後にのみ翻訳する（上記参照）。ポップアップでOFFにすると `header[role="banner"]` を丸ごと除外する |
@@ -83,6 +85,8 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | インラインコード・コードブロック | `pre`、`code` タグを除外 |
 | 編集中の入力欄（bio、コメント本文等） | `[contenteditable="true"]` を除外。`<textarea>` の子テキスト（初期値）は、textarea自身を起点にした場合も親要素から走査した場合も書き換えない |
 | `value` 属性のない `<option>`（表示テキストがそのまま選択値・フォームの送信値になる） | `option:not([value])` を全画面で除外 |
+| セキュリティアドバイザリーのCVSS計算機にある指標の説明ダイアログ（CVSS仕様書の定義文） | `/security/advisories` 配下で `severity-selection-next .Overlay-body li` を除外。定義文中の値の名前（`<strong>Network</strong>` 等）だけが訳されて英語の文と混ざるのを防ぐ |
+| Organizationの支払い情報画面で、紐づけた請求先の氏名・ユーザー名・住所 | `/organizations/<org>/settings/billing/payment_information` で `.js-billing-information-linking-summary ul` を除外 |
 
 ## 実装上の詳細
 
@@ -137,6 +141,10 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 - `.error` / `.note` / `.FormControl-caption`（個人のScheduled reminders作成画面（`/settings/reminders/<org>`）。入力エラー、各項目の説明文、チーム指定欄の説明文。組織名のリンクとチームslugの入力欄は対象に入らない）
 - `p` / `#settings-frame`（ユーザー設定 > Appearance（`/settings/appearance`）。テーマ・コントラスト・絵文字・タブ幅などの固定の選択肢と説明文だけで、ユーザーが入力した内容は出ないため、設定本体全体を許可する。固定の選択肢のうち `value` 属性がある `<option>` は、送信値を保ったまま表示文言を訳す）
 - `p` / `.note` / `.Label` / `.Overlay-titleWrap` / `.webauthn-sorry` / `.webauthn-request-interaction` / `.js-webauthn-message`（ユーザー設定 > Password and authentication（`/settings/security`）。各認証方式の説明文、状態のバッジ、二要素認証の説明、無効化確認ダイアログの見出し、セキュリティキー登録時のメッセージ。登録済みのセキュリティキーの一覧（`.js-u2f-registrations`）はニックネームが並ぶため除外する）
+- `p` / `.form-checkbox .note` / `.SelectMenu-title` / `.SelectMenu-blankslate` / `.comment-form-error`（リリースの作成・編集画面（`/releases/new`、`/releases/edit/<タグ>`）。タグの状態メッセージ、添付エラー、サイドバーのガイド文、チェックボックスの説明、ブランチ選択メニューの見出しと候補が空のときの表示、本文のエラー。リリースノートの本文、タイトルの入力欄、アップロード済みアセットの行（ファイル名）は対象に入らない）
+- `ul.Box--responsive > li.Box-row`（リポジトリのSecurityの概要（`/<owner>/<repo>/security` のみ）。各機能の名前・状態・説明の一覧。GitHubの固定の文言だけで、ユーザーの入力は出ない。同じページのアドバイザリー一覧の行（重大度のラベル等）や、アラートの一覧など配下の画面には適用しない）
+- `.Subhead-description`（Security Advisoriesの一覧（`/security/advisories`）。ページの説明文だけ。一覧の各行はアドバイザリーのタイトルなので対象にしない）／`p` / `.Subhead-description` / `severity-score` / `severity-selection-next summary` / `.comment-form-error` / `.discussion-sidebar-item > .text-bold` / `.form-group-header > .markdown-body.note[id^="description-"]`（アドバイザリーの作成フォーム（`/security/advisories/new`）。説明文、CVSSスコアの表示部、計算機の見出し、本文のエラー、サイドバーの見出し、Summary・Details等の各入力欄の固定の説明文）
+- `p` / `.flash` / `.FormControl-caption` / `.Box-header .Box-title` / `span.Box-row`（Organization Settings > Billing > Payment information（`/organizations/<org>/settings/billing/payment_information`）。説明文や空のときの表示が安定したクラスのない`<p>`で表示されるため`p`を許可する。紐づけた請求先の氏名・ユーザー名・住所の一覧（`.js-billing-information-linking-summary ul`）は除外する）
 - `p`（パッケージ設定（`/users/<user>/packages/<type>/<name>/settings`、`/orgs/<org>/…` も同様）。ソースリポジトリ、アクセス管理、公開範囲、削除の説明文）
 - `p` / `[class*="ProjectSettingsCard__"]` / `[class*="FormControl-Caption"]` / `.Overlay-body li:not([role]):not(:has(> :not(svg, label)))`（Projectsの設定画面（`/users/<user>/projects/<n>/settings`、`/orgs/<org>/…` も同様）。設定カード（コピー、公開範囲、クローズ、削除。固定の文言だけが並ぶ）、フォームの説明文、「Make a copy」ダイアログの本文。箇条書きは、直下の子要素がアイコンの `svg` とチェックボックスの `label` だけの `li` にある既知の説明文だけを訳す。ダイアログ本体のリストボックス、メニュー、選択肢、および `role` やそれ以外の子要素を持つ `li` は、オーナー候補を保護するため除外する）
 - リンクを含む説明文は、タグ付きの辞書キーに一致し、既存のテキストノードに訳を配置できる場合に文全体を訳す。改行を挟む本文を一つの訳文から安全に分割できないときは、文全体の置換を見送る
