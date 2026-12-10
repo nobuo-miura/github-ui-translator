@@ -165,6 +165,56 @@ describe('ユーザー作成コンテンツへのリンク', () => {
   });
 });
 
+describe('旧来のブランチ選択メニュー（ref-selector）', () => {
+  // リポジトリSettingsの「Switch to another branch」ダイアログと同じ構造
+  const picker = (selected) => '<div role="dialog"><h1 id="title">Code</h1><details class="select-menu details-overlay">' +
+    `<summary class="btn"><span id="selected" class="css-truncate-target" data-menu-button>${selected}</span></summary>` +
+    '<details-menu class="select-menu-modal"><ref-selector type="branch"><div class="SelectMenu-list" role="menu"><div><div>' +
+    '<label id="option" class="SelectMenu-item" role="menuitemradio" aria-checked="false">' +
+    '<input type="radio" name="branch" value="Code" hidden><span class="select-menu-item-text" data-menu-button-text title="Code">Code</span>' +
+    '</label></div></div></div></ref-selector></details-menu></details></div>';
+
+  it('候補行と選択中のブランチ名は翻訳せず、ダイアログの見出しは翻訳する', async () => {
+    page = await loadPage({ url: 'https://github.com/octo/repo/settings', dict: DICT, body: picker('Code') });
+    assert.equal(page.text('#option'), 'Code');
+    assert.equal(page.text('#selected'), 'Code');
+    assert.equal(page.text('#title'), 'コード');
+  });
+
+  it('あとから開いた候補行のブランチ名も翻訳しない', async () => {
+    page = await loadPage({ url: 'https://github.com/octo/repo/settings', dict: DICT, body: '<div id="root"></div>' });
+    page.document.querySelector('#root').insertAdjacentHTML('beforeend', picker('main'));
+    await page.settle();
+    assert.equal(page.text('#option'), 'Code');
+  });
+});
+
+describe('リリース一覧', () => {
+  // 左側の目次（On this page）はnavのaria-labelが「Releases and tags」等で変わるため、
+  // リンク先のアンカー（#release-…）で判定する
+  const toc = (id, name) => '<nav aria-label="Releases and tags"><div data-component="Sidebar.Item">' +
+    `<a id="${id}" data-turbo="false" href="#release-untagged-abc123">${name}</a></div></nav>`;
+
+  it('目次のリリース名は翻訳せず、ほかの固定UIは翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/releases',
+      dict: DICT,
+      body: toc('toc', 'Code') + '<section id="release-1"><h2 id="sr" class="sr-only">Code</h2>' +
+        '<button id="btn">Code</button></section>'
+    });
+    assert.equal(page.text('#toc'), 'Code');
+    assert.equal(page.text('#sr'), 'Code');
+    assert.equal(page.text('#btn'), 'コード');
+  });
+
+  it('あとから追加された目次のリリース名も翻訳しない', async () => {
+    page = await loadPage({ url: 'https://github.com/octo/repo/releases', dict: DICT, body: '<div id="root"></div>' });
+    page.document.querySelector('#root').insertAdjacentHTML('beforeend', toc('toc', 'Code'));
+    await page.settle();
+    assert.equal(page.text('#toc'), 'Code');
+  });
+});
+
 describe('リポジトリのコード画面', () => {
   it('タイトルのリポジトリ名は翻訳せず、隣のボタンは翻訳する', async () => {
     page = await loadPage({

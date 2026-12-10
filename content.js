@@ -145,6 +145,9 @@
     // ボタン自体のaria-labelは固定UIとして翻訳できるよう、表示値のspanだけを除外する
     '[role="listbox"][aria-label="Repository results"] [role="option"]',
     '[role="listbox"][aria-label="Branch results"] [role="option"]',
+    // ルールセット・Actionsポリシーの対象リポジトリを選ぶダイアログの候補行。リポジトリ名そのもの
+    // （「Star」等が辞書と一致する）。listboxのaria-labelは英語で訳されうるため、data-testidで指定する
+    '[data-testid="repos-picker-dialog-body"] [role="option"]',
     // Issue右サイドバーの「開発」メニューに表示されるPull request候補。
     // 候補行のタイトルはユーザー作成コンテンツで、リポジトリ名や番号も含む
     '[role="listbox"][aria-label="Pull request results"] [role="option"]',
@@ -216,6 +219,11 @@
     // 翻訳してしまうため除外条件には使えない。言語非依存なaria-labelledbyの接頭辞
     // （ref-picker-…）とrole="menuitemradio"で候補行を特定する
     '[data-testid="overlay-content"][aria-labelledby^="ref-picker-"] [role="menuitemradio"]',
+    // 旧来のRails製ブランチ選択（<ref-selector>カスタム要素。リポジトリSettingsの
+    // 「Switch to another branch」でデフォルトブランチを選ぶメニュー等）の候補行と、
+    // 選択後にsummaryの[data-menu-button]へ表示されるブランチ名。どちらもユーザーが付けた名前
+    'ref-selector [role="menuitemradio"]',
+    'details:has(> details-menu > ref-selector) > summary [data-menu-button]',
     // リリース作成・編集画面で選択中のタグ名。Tag:の固定ラベルとタグ名は別spanに
     // 分かれているため、ラベルは翻訳対象に残し、その直後の値だけを保護する
     'button[aria-label^="Tag:"] .fgColor-muted + span',
@@ -300,6 +308,9 @@
     // 以下は検証用アカウント（ブロック・アプリ一覧が空の状態）で<p>が固定文言だけで
     // あることを確認済みの画面。ブロックしたユーザー名はhovercard付きリンクで除外される
     '/settings/blocked_users': ['p'],
+    // 説明文（p）と、各セッションの状態表示（small：active・stale・Your current session等）。
+    // ログイン場所の都市名は各行のstrongで、EXACT_PATH_EXTRA_EXCLUDE_SELECTORで除外する
+    '/settings/sessions': ['p', 'small'],
     // 各認証方式の説明文（.note）、状態のバッジ（.Label）、二要素認証の説明（p）、無効化確認ダイアログの
     // 見出し（roleのない<dialog>内）、セキュリティキー登録時のメッセージ。登録済みキーの一覧は除外する
     '/settings/security': [
@@ -348,7 +359,65 @@
     'Draft issues will be copied if selected'
   ]);
 
+  // Billing（React製）の各画面は、個人（/settings/billing…）とOrganization
+  // （/organizations/<org>/settings/billing…）で同じ部品を使うため、両方に一致させる
+  const BILLING_OVERVIEW_PATH = /^(\/organizations\/[^/]+)?\/settings\/billing$/;
+  const BILLING_BUDGETS_PATH = /^(\/organizations\/[^/]+)?\/settings\/billing\/budgets$/;
+  const BILLING_NEW_BUDGET_PATH = /^(\/organizations\/[^/]+)?\/settings\/billing\/budgets\/new$/;
+
   const PATTERN_EXTRA_SELECTOR = [
+    // Billingの概要。カードと使用量の見出し・説明、表の列見出し、ツールチップを
+    // CSS Modulesのクラス名（末尾はハッシュ）の共通部分で許可する。「詳細」で開く
+    // 「Included usage and credits」ダイアログの文言はすべて<p>なのでpも許可する。
+    // 表に並ぶリポジトリ名（nameText__）はPATTERN_EXTRA_EXCLUDE_SELECTORで除外する。金額や期間入りの説明は
+    // 辞書の固定文言と一致しない
+    {
+      pattern: BILLING_OVERVIEW_PATH,
+      selectors: [
+        'p', '[class*="heading__"]', '[class*="description__"]', '[class*="usageHeading__"]', '[class*="subtitle__"]',
+        '[class*="headerText__"]', '[class*="headerAmount__"]', '[class*="TooltipV2-Tooltip"]',
+        // 無料プランで出る、金額の横の説明（consumed usage・discounts）と使用量グラフの項目名（Compute等）
+        '[class*="totalTextDescription__"]', '[class*="barTitle__"]'
+      ]
+    },
+    // Actionsポリシーの作成画面（リポジトリ・Organizationとも同じ構成。`/organizations/<org>/…` も2セグメントとして一致する）。ページ見出し、説明文（p）、各セクションの問いかけと注意
+    // （.fgColor-muted）、各ルールの説明、ツールチップ。対象ワークフローのLabelやフィルターの要約には
+    // ユーザーのワークフロー名やリポジトリ名が出るため含めない。作成済みポリシーの画面は見出しが名前なので対象外
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/actions\/rules\/new$/,
+      selectors: [
+        'p', '.fgColor-muted', '[class*="FormControl-Caption"]', '[class*="TooltipV2-Tooltip"]',
+        '[class*="PageHeader-PageHeader"] span'
+      ]
+    },
+    // 作成済みのActionsポリシーの画面（リポジトリ・Organization）。見出しはポリシー名なので、作成画面と違いページ見出しのspanは含めない。
+    // 対象リポジトリの要約（p）、各セクションの問いかけ（.fgColor-muted）、各ルールの説明、ツールチップ、
+    // 「Allowed events」の枠の見出し（div.Box-title）、見出し横の適用ステータスのバッジ（Evaluate等）。
+    // バッジはポリシー名とは別のspanなので、ポリシー名は対象外のまま
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/actions\/rules\/\d+$/,
+      selectors: [
+        'p', '.fgColor-muted', '[class*="FormControl-Caption"]', '[class*="TooltipV2-Tooltip"]', 'div.Box-title',
+        '[class*="RulesetLabel__"]'
+      ]
+    },
+    // Organizationのリポジトリポリシーの作成・編集画面。各セクションの説明（.fgColor-muted）、各ポリシーの説明、
+    // 未アップグレード時の警告（PrimerのFlash）。ポリシー名と対象リポジトリのパターンはinputとピルで表示され対象外
+    {
+      pattern: /^\/organizations\/[^/]+\/settings\/policies\/repositories\/(new|\d+)$/,
+      selectors: ['.fgColor-muted', '[class*="FormControl-Caption"]', '[class*="prc-Flash-Flash"]']
+    },
+    // Billingの予算一覧。ページの説明文とツールチップ。表は aria-label 付きで既に対象
+    { pattern: BILLING_BUDGETS_PATH, selectors: ['[class*="description__"]', '[class*="TooltipV2-Tooltip"]'] },
+    // 予算の作成フォーム。予算の種類・範囲の説明（span）、AIクレジット予算の補足（ラベル内のp）、
+    // 予算の設定ステップの説明・注意・アラートの説明。どれも固定の文言で、予算額などの入力値は対象にならない
+    {
+      pattern: BILLING_NEW_BUDGET_PATH,
+      selectors: [
+        '[class*="BudgetSubTitleBox__"]', '[class*="BundleBudgetText__"]', '[class*="FormControl-Caption"]',
+        '[class*="SubTitle__"]', '.BannerDescription', '[class*="alertText__"]'
+      ]
+    },
     // Organizationのチーム作成画面（/orgs/<org>/new-team）。各項目の説明文が<p>に入る。
     // チーム名・説明は入力欄の値で、<p>には固定文言だけが出ることを確認済み
     { pattern: /^\/orgs\/[^/]+\/new-team$/, selectors: ['p'] },
@@ -481,7 +550,14 @@
     },
     // Organization名の変更・削除ダイアログ（<dialog>にroleが付かず許可リスト外）の注意事項リストと、
     // Danger zoneの各項目の説明（Primer CSSの.listgroup-item-body）
-    { pattern: /^\/organizations\/[^/]+\/settings\/profile$/, selectors: ['.Overlay-body li', '.listgroup-item-body'] },
+    // 利用規約の種類の名前（.listgroup-item-title）と、名前の変更ダイアログの警告（.flash）も含める
+    {
+      pattern: /^\/organizations\/[^/]+\/settings\/profile$/,
+      selectors: ['.Overlay-body li', '.listgroup-item-body', '.listgroup-item-title', '.flash']
+    },
+    // Member privileges。基本の権限を変更する確認ダイアログ（roleのない<dialog>）の本文と、
+    // アプリのアクセスリクエストの選択肢の説明（Primer CSSの.FormControl-caption）
+    { pattern: /^\/organizations\/[^/]+\/settings\/member_privileges$/, selectors: ['.Overlay-body', '.FormControl-caption'] },
     // Organization Settings > Codespaces。プラン未対応時の案内（.flash）
     { pattern: /^\/organizations\/[^/]+\/settings\/codespaces$/, selectors: ['.flash'] },
     // Organization Settings > 高度なセキュリティ（security_products）の未契約バナー。
@@ -540,10 +616,23 @@
     // ボタンラベルとして表示される
     '/settings/personal-access-tokens/new': ['select-panel .Button-label'],
     // 登録済みのセキュリティキーの一覧。ユーザーが付けたニックネームが並ぶ
-    '/settings/security': ['.js-u2f-registrations']
+    '/settings/security': ['.js-u2f-registrations'],
+    // セッション一覧の各行の先頭にあるログイン場所（都市名）。「Standard」のような地名が
+    // 辞書キーと一致しうるため、行の strong.d-block を除外する（状態表示のsmallは対象のまま）
+    '/settings/sessions': ['.Box-row .flex-auto > strong.d-block'],
+    // SSH・GPGキーの一覧。各行の strong.d-block はユーザーが付けたキー名（GPGはメールアドレス等）で、
+    // 「Standard」のような名前が辞書キーと一致しうる。削除確認ダイアログの固定文言は対象のまま
+    '/settings/keys': ['li[id^="ssh-key-"] strong.d-block', 'li[id^="gpg-key-"] strong.d-block']
   };
 
   const PATTERN_EXTRA_EXCLUDE_SELECTOR = [
+    // リポジトリの保存済みIssueビューの一覧。各ビューの説明はユーザーが付けた文言
+    { pattern: /^\/[^/]+\/[^/]+\/issues\/views$/, selectors: ['[class*="viewDescription__"]'] },
+    // 予算一覧の各行の範囲名（アカウント名・Organization名・リポジトリ名）。製品名はspanのNamePartで対象のまま
+    { pattern: BILLING_BUDGETS_PATH, selectors: ['strong[class*="NamePart__"]'] },
+    // Billing概要の使用量の表に並ぶリポジトリ名。現在は許可リスト外の<span>だが、表が aria-label 付きの
+    // 要素に入るなど祖先が翻訳対象になっても名前を書き換えないよう、明示的に除外する
+    { pattern: BILLING_OVERVIEW_PATH, selectors: ['[class*="nameText__"]'] },
     // Organizationの支払い情報画面で、紐づけた請求先の氏名・ユーザー名・住所を表示する一覧
     {
       pattern: /^\/organizations\/[^/]+\/settings\/billing\/payment_information$/,
@@ -646,10 +735,12 @@
       selectors: ['main .border-top > h1.sr-only', 'main .Box-body h1']
     },
     // リリース一覧の各sectionにある非表示見出しはリリース名そのもの。
-    // section全体を除外するとAssets等の固定UIまで翻訳できないため見出しだけを保護する
+    // section全体を除外するとAssets等の固定UIまで翻訳できないため見出しだけを保護する。
+    // 左側の目次（On this page）の各リンクもリリース名で、各sectionのアンカー（#release-…）を指す。
+    // 目次のnavのaria-labelは英語で、GitHubの変更や拡張機能自身の翻訳で変わるため、リンク先で判定する
     {
       pattern: /^\/[^/]+\/[^/]+\/releases$/,
-      selectors: ['section[id^="release-"] > h2.sr-only', 'nav[aria-label="Release list navigation"] a[href^="#release-"]']
+      selectors: ['section[id^="release-"] > h2.sr-only', 'a[href^="#release-"]']
     },
     // Issue作成画面のカスタムIssue Template / Issue Formカード。名前と説明は
     // リポジトリ内の設定ファイルで自由に指定できる。Blank issueは固定UIなので残す
@@ -884,9 +975,14 @@
       // ユーザーまたはOrganization所有のProjects。プロジェクト名はパンくずリンク、
       // ビュー名は各ビューへのタブリンクとして表示され、どちらもユーザーが変更できる
       /^\/(users|orgs)\/[^/]+\/projects\/\d+(\/views\/\d+)?$/.test(path) ||
-      // リポジトリRulesets一覧に表示されるルールセット名。リンク先の数値IDは
-      // GitHubが付与し、リンクの表示名はユーザーが自由に設定する
-      /^\/[^/]+\/[^/]+\/settings\/rules\/\d+$/.test(path) ||
+      // リポジトリ・OrganizationのRulesets一覧に表示されるルールセット名と、OrganizationのActionsポリシー
+      // 一覧（/settings/actions/rules）に表示されるポリシー名。リンク先の数値IDはGitHubが付与し、
+      // リンクの表示名はユーザーが自由に設定する
+      /^\/[^/]+\/[^/]+\/settings\/(actions\/)?rules\/\d+$/.test(path) ||
+      // Organizationのリポジトリポリシー名とランナーグループ名（各一覧の行）。リンク先の数値IDは
+      // GitHubが付与し、表示名はユーザーが自由に設定する
+      /^\/organizations\/[^/]+\/settings\/policies\/repositories\/\d+$/.test(path) ||
+      /^\/organizations\/[^/]+\/settings\/actions\/runner-groups\/\d+$/.test(path) ||
       // Environment一覧に表示されるEnvironment名。リンク先の数値IDはGitHubが
       // 付与し、リンクの表示名はユーザーが自由に設定する
       /^\/[^/]+\/[^/]+\/settings\/environments\/\d+\/edit$/.test(path) ||
@@ -1069,7 +1165,6 @@
   const writtenTexts = new WeakMap(); // テキストノード -> 書き込んだ（処理済みの）値
   const writtenAttributes = new WeakMap(); // 要素 -> Map(属性名・'value' -> 書き込んだ値)
   const writtenMixed = new WeakMap(); // タグを含む文の要素 -> 書き込んだ後のtextContent
-
   function isOwnText(node) {
     return writtenTexts.has(node) && writtenTexts.get(node) === node.nodeValue;
   }
@@ -1736,6 +1831,10 @@
     // 入力内容そのものであり、翻訳すると入力中の値を書き換えてしまうため
     if (el.tagName === 'INPUT') {
       if (el.type !== 'submit' && el.type !== 'button' && el.type !== 'reset') return;
+      // nameを持つ送信ボタンは、押されるとvalueが送信値として送られる（Railsのcommit=Save等）。
+      // 送信データは submit イベントの外（クリック処理や後続のタスク）でも new FormData() で
+      // 作られうるため、どの経路でも原文を送れるよう value と data-disable-with を訳さない
+      if (el.type === 'submit' && el.name) return;
       const original = el.value;
       const replacement = isOwnAttribute(el, 'value', original) ? null : translateValue(original, el, dict);
       if (replacement !== null && replacement !== original) {
