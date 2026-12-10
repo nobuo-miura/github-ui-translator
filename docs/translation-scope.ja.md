@@ -12,6 +12,7 @@ GitHubの固定UIのみを辞書で翻訳し、ユーザーが作成したコン
 - **許可リスト方式**: `nav` / `header` / `button` / `role="tab"` などの意味を持つHTMLタグ・ARIA属性だけを走査対象にする。CSSクラス名や`data-testid`には基本的に依存しない。
 - **完全一致のみ**: 表示テキストと対応する属性値は、前後の空白を除去した文字列が辞書に完全一致した場合だけ置換する。表示テキストに限り、改行を含む連続空白も単一スペースに正規化してから照合する。`aria-label`・`placeholder`・ボタンの`value`・`data-disable-with`などの属性値は、内部の空白を維持したまま照合する。一致しなければ原文のまま表示される（翻訳失敗時のフォールバック）。
 - **ユーザー作成コンテンツは対象外**: README・Issue本文・コメント・コードブロック・ファイル名・リポジトリ名・ユーザー名・Wikiページ名などは、辞書に完全一致しても書き換えないよう積極的に除外する。
+- **送信値は原文のまま**: `<input type="submit">` は `value` が表示と送信値を兼ねる。`name` を持つ送信ボタンは押すと `value` が送られ、送信データはどの経路（`submit` イベントの外のクリック処理など）でも作られうるため、`value` と `data-disable-with` を訳さない。`name` のない送信ボタンと `type="button"` / `"reset"` は送信されないので訳す。
 
 ## 翻訳される範囲
 
@@ -53,6 +54,7 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | イシューテンプレートの名前・説明（`name:` / `description:`） | `/issues/new/choose` ページはテンプレートリンクのURLパターン、一覧等から開く選択ダイアログは `[data-testid="template-list"]` 配下の項目タイトル・説明を除外 |
 | イシューフォーム（YAMLで定義したラベル・説明・Markdown） | `[class*="formElementsContainer__"]` を除外（`/issues/new` ページ・作成ダイアログ共通） |
 | ブランチ／タグ選択ポップアップの候補行 | `[data-testid="overlay-content"][aria-labelledby^="ref-picker-"] [role="menuitemradio"]` を除外（ダイアログの `aria-label` は拡張自身が翻訳するため使わない） |
+| 旧来のブランチ選択メニュー（`<ref-selector>`。リポジトリSettingsでデフォルトブランチを切り替えるメニュー等）の候補行と選択中のブランチ名 | `ref-selector [role="menuitemradio"]` と `details:has(> details-menu > ref-selector) > summary [data-menu-button]` を除外 |
 | Pull requestのベース／ヘッドブランチ名（PR詳細ヘッダー、PRホバーカード等） | `.commit-ref` と、同じブランチ名を複製する `tool-tip[for^="base-ref-"]` / `tool-tip[for^="head-ref-"]` を除外 |
 | リポジトリSettings > Pagesの公開元ブランチ選択（候補行・選択中のブランチ名） | `#pages_select_branch-list [role="option"]` と `#pages_select_branch-button` を除外 |
 | Actions一覧（`/actions`、`/actions/workflows/<ファイル>`）の絞り込みパネルの候補行（ワークフロー名・ブランチ名・実行者名） | `[data-testid="filtered-action-list"] [role="option"]` をこのパスに限って除外（Status・Eventの固定値も英語のまま） |
@@ -77,7 +79,13 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | Issue/PR/Discussion/commitへの個別ページリンク | URLパターン（`/issues/N` 等）で除外 |
 | Wikiページ名（見出し・サイドバーのページ一覧・目次） | `.gh-header-title`、`.js-wiki-sidebar-toc-container`、Wikiページ内部リンクのURLパターンで除外 |
 | セキュリティアドバイザリーのタイトル（アドバイザリー一覧・Securityの概要） | `/<owner>/<repo>/security/advisories/GHSA-…` へのリンクをURLパターンで除外 |
-| リリース名（リリース一覧のタイトルリンク・リリース詳細の見出し） | `/releases/tag/<タグ>` へのリンクをURLパターンで除外し、詳細画面（`/releases/tag/<タグ>`）では `main .border-top > h1.sr-only` と `main .Box-body h1` を除外。タグ名は `storage/v1.2.3` のようにスラッシュを含むことがあるため、タグ部分は1区間に限らない |
+| ルールセット・Actionsポリシーで対象リポジトリを選ぶダイアログの候補行（リポジトリ名） | `[data-testid="repos-picker-dialog-body"] [role="option"]` を除外 |
+| ルールセット名・Actionsポリシー名（一覧の各行のリンク） | `/settings/rules/<id>` と `/settings/actions/rules/<id>`（リポジトリ・Organization）へのリンクをURLパターンで除外 |
+| Organizationのリポジトリポリシー名・ランナーグループ名（一覧の各行のリンク） | `/organizations/<org>/settings/policies/repositories/<id>` と `/organizations/<org>/settings/actions/runner-groups/<id>` へのリンクをURLパターンで除外 |
+| 保存済みIssueビューの一覧の各ビューの説明 | `/issues/views` で `[class*="viewDescription__"]` を除外 |
+| Sessionsの一覧のログイン場所（都市名） | `/settings/sessions` で `.Box-row .flex-auto > strong.d-block` を除外 |
+| SSH・GPGキーの一覧のキー名（GPGはメールアドレス等） | `/settings/keys` で `li[id^="ssh-key-"] strong.d-block` と `li[id^="gpg-key-"] strong.d-block` を除外 |
+| リリース名（リリース一覧のタイトルリンク・左側の目次・リリース詳細の見出し） | `/releases/tag/<タグ>` へのリンクをURLパターンで除外し、リリース一覧（`/releases`）では各sectionの非表示見出し（`section[id^="release-"] > h2.sr-only`）と、目次の各sectionへのリンク（`a[href^="#release-"]`）を除外し、詳細画面（`/releases/tag/<タグ>`）では `main .border-top > h1.sr-only` と `main .Box-body h1` を除外。タグ名は `storage/v1.2.3` のようにスラッシュを含むことがあるため、タグ部分は1区間に限らない |
 | ファイル・ディレクトリ一覧の各行（ファイル名・フォルダ名） | `/tree/`・`/blob/` へのリンクをURLパターンで除外 |
 | hydration中のReactパーシャル | `react-partial:not(.loaded)` を除外。React hydration完了前にサーバーレンダリング済みHTMLを書き換えるとhydration不一致でパーシャルが壊れる（ブラウザ冷間起動時に検索ボタンが消える等）。GitHubが `loaded` クラスを付与した時点で翻訳する |
 | グローバルナビゲーションヘッダー | 既定で翻訳対象だが、`react-partial` のhydration完了後にのみ翻訳する（上記参照）。ポップアップでOFFにすると `header[role="banner"]` を丸ごと除外する |
@@ -87,6 +95,8 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | `value` 属性のない `<option>`（表示テキストがそのまま選択値・フォームの送信値になる） | `option:not([value])` を全画面で除外 |
 | セキュリティアドバイザリーのCVSS計算機にある指標の説明ダイアログ（CVSS仕様書の定義文） | `/security/advisories` 配下で `severity-selection-next .Overlay-body li` を除外。定義文中の値の名前（`<strong>Network</strong>` 等）だけが訳されて英語の文と混ざるのを防ぐ |
 | Organizationの支払い情報画面で、紐づけた請求先の氏名・ユーザー名・住所 | `/organizations/<org>/settings/billing/payment_information` で `.js-billing-information-linking-summary ul` を除外 |
+| Billingの予算一覧の各行の範囲名（アカウント・Organization・リポジトリ名） | `/settings/billing/budgets`（Organizationも同様）で `strong[class*="NamePart__"]` を除外。製品名（`span` の `NamePart__`）は翻訳する |
+| Billingの概要の使用量の表に並ぶリポジトリ名 | `/settings/billing`（Organizationも同様）で `[class*="nameText__"]` を除外。表の祖先が翻訳対象になっても名前を書き換えないようにする |
 
 ## 実装上の詳細
 
@@ -141,6 +151,15 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 - `.error` / `.note` / `.FormControl-caption`（個人のScheduled reminders作成画面（`/settings/reminders/<org>`）。入力エラー、各項目の説明文、チーム指定欄の説明文。組織名のリンクとチームslugの入力欄は対象に入らない）
 - `p` / `#settings-frame`（ユーザー設定 > Appearance（`/settings/appearance`）。テーマ・コントラスト・絵文字・タブ幅などの固定の選択肢と説明文だけで、ユーザーが入力した内容は出ないため、設定本体全体を許可する。固定の選択肢のうち `value` 属性がある `<option>` は、送信値を保ったまま表示文言を訳す）
 - `p` / `.note` / `.Label` / `.Overlay-titleWrap` / `.webauthn-sorry` / `.webauthn-request-interaction` / `.js-webauthn-message`（ユーザー設定 > Password and authentication（`/settings/security`）。各認証方式の説明文、状態のバッジ、二要素認証の説明、無効化確認ダイアログの見出し、セキュリティキー登録時のメッセージ。登録済みのセキュリティキーの一覧（`.js-u2f-registrations`）はニックネームが並ぶため除外する）
+- `p` / `small`（ユーザー設定 > Sessions（`/settings/sessions`）。説明文と、各セッションの状態表示（active・stale・Your current session等）。各行の先頭のログイン場所（都市名、`.Box-row .flex-auto > strong.d-block`）は、地名が辞書キーと一致しうるため除外する）
+- `[class*="heading__"]` / `[class*="description__"]` / `[class*="usageHeading__"]` / `[class*="subtitle__"]` / `[class*="headerText__"]` / `[class*="headerAmount__"]` / `[class*="TooltipV2-Tooltip"]` / `[class*="totalTextDescription__"]` / `[class*="barTitle__"]` / `p`（ユーザー設定 > Billingの概要（`/settings/billing`、Organizationの `/organizations/<org>/settings/billing` も同様）。React製で、カードと使用量の見出し・説明、表の列見出し、ツールチップ、無料プランで出る金額の横の説明と使用量グラフの項目名をCSS Modulesのクラス名の共通部分で許可する。「詳細」で開く「Included usage and credits」ダイアログの文言はすべて`<p>`なので`p`も許可する。表に並ぶリポジトリ名（`nameText__`）は対象にしない）
+- `[class*="description__"]` / `[class*="TooltipV2-Tooltip"]`（ユーザー設定 > Billingの予算一覧（`/settings/billing/budgets`、Organizationも同様）。ページの説明文とツールチップ。予算の表は`aria-label`付きでもともと対象。各行の範囲名（`strong[class*="NamePart__"]`：アカウント・Organization・リポジトリ名）は除外する）
+- `[class*="BudgetSubTitleBox__"]` / `[class*="BundleBudgetText__"]` / `[class*="FormControl-Caption"]` / `[class*="SubTitle__"]` / `.BannerDescription` / `[class*="alertText__"]`（ユーザー設定 > Billingの予算の作成フォーム（`/settings/billing/budgets/new`、Organizationも同様）。予算の種類・範囲の説明、AIクレジット予算の補足、予算の設定ステップの説明・注意・アラートの説明。予算額などの入力値は対象にならない）
+- `p` / `.fgColor-muted` / `[class*="FormControl-Caption"]` / `[class*="TooltipV2-Tooltip"]` / `[class*="PageHeader-PageHeader"] span`（Actionsポリシーの作成画面（`/<owner>/<repo>/settings/actions/rules/new`、`/organizations/<org>/…` も同様）。ページ見出し、説明文、各セクションの問いかけと注意、各ルールの説明。対象ワークフローの`Label`やフィルターの要約にはワークフロー名・リポジトリ名が出るため含めない。作成済みポリシーの画面の見出しはポリシー名なので含めない）
+- `p` / `.fgColor-muted` / `[class*="FormControl-Caption"]` / `[class*="TooltipV2-Tooltip"]` / `div.Box-title` / `[class*="RulesetLabel__"]`（作成済みのActionsポリシーの画面（`/<owner>/<repo>/settings/actions/rules/<id>`、`/organizations/<org>/…` も同様）。対象リポジトリの要約、各セクションの問いかけ、各ルールの説明、ツールチップ、「Allowed events」の枠の見出し、見出し横の適用ステータスのバッジ。見出しのポリシー名とワークフローの`Label`は含めない）
+- `.fgColor-muted` / `[class*="FormControl-Caption"]` / `[class*="prc-Flash-Flash"]`（Organizationのリポジトリポリシーの作成・編集画面（`/organizations/<org>/settings/policies/repositories/new`・`<id>`）。各セクションの説明、各ポリシーの説明、未アップグレード時の警告）
+- `.Overlay-body` / `.FormControl-caption`（OrganizationのMember privileges（`/organizations/<org>/settings/member_privileges`）。基本の権限を変更する確認ダイアログの本文と、アプリのアクセスリクエストの選択肢の説明）
+- `.listgroup-item-title` / `.flash`（Organizationのプロフィール（`/organizations/<org>/settings/profile`）。利用規約の種類の名前（Standard・Corporate）と、名前の変更ダイアログの警告）
 - `p` / `.form-checkbox .note` / `.SelectMenu-title` / `.SelectMenu-blankslate` / `.comment-form-error`（リリースの作成・編集画面（`/releases/new`、`/releases/edit/<タグ>`）。タグの状態メッセージ、添付エラー、サイドバーのガイド文、チェックボックスの説明、ブランチ選択メニューの見出しと候補が空のときの表示、本文のエラー。リリースノートの本文、タイトルの入力欄、アップロード済みアセットの行（ファイル名）は対象に入らない）
 - `ul.Box--responsive > li.Box-row`（リポジトリのSecurityの概要（`/<owner>/<repo>/security` のみ）。各機能の名前・状態・説明の一覧。GitHubの固定の文言だけで、ユーザーの入力は出ない。同じページのアドバイザリー一覧の行（重大度のラベル等）や、アラートの一覧など配下の画面には適用しない）
 - `.Subhead-description`（Security Advisoriesの一覧（`/security/advisories`）。ページの説明文だけ。一覧の各行はアドバイザリーのタイトルなので対象にしない）／`p` / `.Subhead-description` / `severity-score` / `severity-selection-next summary` / `.comment-form-error` / `.discussion-sidebar-item > .text-bold` / `.form-group-header > .markdown-body.note[id^="description-"]`（アドバイザリーの作成フォーム（`/security/advisories/new`）。説明文、CVSSスコアの表示部、計算機の見出し、本文のエラー、サイドバーの見出し、Summary・Details等の各入力欄の固定の説明文）

@@ -90,6 +90,30 @@ describe('基本の翻訳', () => {
     assert.equal(input.getAttribute('data-disable-with'), '保存中…');
   });
 
+  // nameを持つ送信ボタンのvalueは送信値になる。submitイベントの外（クリック処理など）で
+  // 作られる送信データでも原文が入るよう、valueもdata-disable-withも訳さない
+  it('nameを持つ送信ボタンはvalueを翻訳せず、どの経路の送信データにも原文が入る', async () => {
+    page = await loadPage({
+      url: REPO_URL,
+      dict: DICT,
+      body: '<form id="f"><input type="text" name="commit" value="Save changes">' +
+        '<input type="submit" id="named" name="commit" value="Save changes" data-disable-with="Saving…" aria-label="Search">' +
+        '<input type="submit" id="unnamed" value="Save changes">' +
+        '<input type="button" id="button" name="b" value="Save changes"></form>'
+    });
+    const { window, document } = page;
+    const named = document.querySelector('#named');
+    assert.equal(named.value, 'Save changes');
+    assert.equal(named.getAttribute('data-disable-with'), 'Saving…');
+    // aria-labelは送信されないので翻訳する
+    assert.equal(named.getAttribute('aria-label'), '検索');
+    // nameのない送信ボタンと、送信されないtype="button"は翻訳する
+    assert.equal(document.querySelector('#unnamed').value, '変更を保存');
+    assert.equal(document.querySelector('#button').value, '変更を保存');
+    const form = document.querySelector('#f');
+    assert.deepEqual([...new window.FormData(form, named).entries()], [['commit', 'Save changes'], ['commit', 'Save changes']]);
+  });
+
   it('テキスト入力欄のvalue（ユーザー入力）は翻訳せず、aria-labelだけ翻訳する', async () => {
     page = await loadPage({
       url: REPO_URL,
@@ -367,6 +391,264 @@ describe('ページごとの翻訳スコープ', () => {
     for (const id of ['flash', 'confirm', 'cap', 'empty', 'title', 'row']) assert.equal(page.text(`#${id}`), '名前');
     assert.equal(page.text('#name'), 'Name');
     assert.equal(page.text('#addr'), 'Name');
+  });
+
+  for (const path of ['/settings/billing', '/organizations/acme/settings/billing']) {
+    it(`Billingの概要（${path}）では見出し・説明・列見出し・ツールチップ・詳細ダイアログを翻訳し、リポジトリ名は翻訳しない`, async () => {
+      page = await loadPage({
+        url: `https://github.com${path}`,
+        dict: DICT,
+        // クラス名のセレクターは、pの許可に頼らず検証できるよう<span>に付けて1つずつ確かめる
+        body: '<span id="heading" class="heading__B1GFd2">Name</span>' +
+          '<span id="description" class="description__z9v5Qa">Name</span>' +
+          '<span id="usage" class="usageHeading__9qOUm1">Name</span>' +
+          '<span id="subtitle" class="subtitle__fW1V2T">Name</span>' +
+          '<span id="col" class="headerText__CoRdKS">Name</span>' +
+          '<span id="amount" class="headerAmount__-zpVpm">Name</span>' +
+          '<span id="tip" class="prc-TooltipV2-Tooltip-abc">Name</span>' +
+          '<span id="total" class="totalTextDescription__js1">Name</span>' +
+          '<span id="bar" class="barTitle__b-582a">Name</span>' +
+          // pの許可は、クラスを持たない<p>で別に確かめる（詳細ダイアログの文言はすべて<p>）
+          '<p id="para">Name</p>' +
+          '<span id="repo" class="nameText__7V22g1">Name</span><span id="plain">Name</span>'
+      });
+      for (const id of ['heading', 'description', 'usage', 'subtitle', 'col', 'amount', 'tip', 'total', 'bar', 'para']) {
+        assert.equal(page.text(`#${id}`), '名前', `#${id}`);
+      }
+      assert.equal(page.text('#repo'), 'Name');
+      assert.equal(page.text('#plain'), 'Name');
+      page.close();
+
+      // 表全体が aria-label 付きの要素に入り、祖先が翻訳対象になってもリポジトリ名は保持する
+      page = await loadPage({
+        url: `https://github.com${path}`,
+        dict: DICT,
+        body: '<div role="table" aria-label="Usage by repository"><div role="row">' +
+          '<span id="col" class="headerText__CoRdKS">Name</span></div>' +
+          '<div role="row"><span id="repo" class="nameText__4V55g7">Name</span></div></div>'
+      });
+      assert.equal(page.text('#col'), '名前');
+      assert.equal(page.text('#repo'), 'Name');
+    });
+  }
+
+  for (const path of ['/settings/billing/budgets', '/organizations/acme/settings/billing/budgets']) {
+    it(`Billingの予算一覧（${path}）では説明文とツールチップを翻訳し、予算の範囲名（アカウント・リポジトリ名）は翻訳しない`, async () => {
+      page = await loadPage({
+        url: `https://github.com${path}`,
+        dict: DICT,
+        body: '<p id="desc" class="description__OsgvW0">Name</p><span id="tip" class="prc-TooltipV2-Tooltip-tLeu">Name</span>' +
+          '<table aria-label="Budget table"><tr><th><span class="NameLine__mMzDSb"><strong id="scope" class="NamePart__BKZdaN">Name</strong>' +
+          '<span id="product" class="NamePart__BKZdaN">Name</span></span></th></tr></table>'
+      });
+      assert.equal(page.text('#desc'), '名前');
+      assert.equal(page.text('#tip'), '名前');
+      assert.equal(page.text('#product'), '名前');
+      assert.equal(page.text('#scope'), 'Name');
+    });
+  }
+
+  for (const path of ['/settings/billing/budgets/new', '/organizations/acme/settings/billing/budgets/new']) {
+    it(`予算の作成フォーム（${path}）では種類・範囲の説明、AIクレジット予算の補足、設定ステップの説明を翻訳する`, async () => {
+      page = await loadPage({
+        url: `https://github.com${path}`,
+        dict: DICT,
+        body: '<div class="BudgetSubTitleBox__s4Joz2"><span id="sub">Name</span></div>' +
+          '<label><p id="bundle" class="BundleBudgetText__jauVRp">Name</p></label>' +
+          '<span id="caption" class="prc-FormControl-Caption-GNJP">Name</span>' +
+          '<div class="SubTitle__tP1Goa"><span id="subtitle">Name</span></div>' +
+          '<div id="banner" class="BannerDescription">Name</div>' +
+          '<div class="alertText__bSWAKF"><span id="alert">Name</span></div><p id="plain">Name</p>'
+      });
+      for (const id of ['sub', 'bundle', 'caption', 'subtitle', 'banner', 'alert']) assert.equal(page.text(`#${id}`), '名前', `#${id}`);
+      assert.equal(page.text('#plain'), 'Name');
+    });
+  }
+
+  it('OrganizationのActionsポリシー一覧のポリシー名リンクは辞書キーと一致しても翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/actions/rules',
+      dict: DICT,
+      body: '<ul><li class="Box-row"><div class="f5"><a id="name" class="color-fg-default" href="/organizations/acme/settings/actions/rules/1">Code</a></div>' +
+        '<a id="fixed" href="/organizations/acme/settings/actions/rules/new">Code</a></li></ul>'
+    });
+    assert.equal(page.text('#name'), 'Code');
+    assert.equal(page.text('#fixed'), 'コード');
+  });
+
+  for (const [path, href] of [
+    ['/organizations/acme/settings/policies/repositories', '/organizations/acme/settings/policies/repositories/2'],
+    ['/organizations/acme/settings/actions/runner-groups', '/organizations/acme/settings/actions/runner-groups/3']
+  ]) {
+    it(`Organizationの一覧（${path}）の名前リンクは辞書キーと一致しても翻訳しない`, async () => {
+      page = await loadPage({
+        url: `https://github.com${path}`,
+        dict: DICT,
+        body: `<ul><li class="Box-row"><a id="name" href="${href}">Code</a></li></ul><h2 id="h">Code</h2>`
+      });
+      assert.equal(page.text('#name'), 'Code');
+      assert.equal(page.text('#h'), 'コード');
+    });
+  }
+
+  it('Issueビューの一覧では各ビューの説明（ユーザーの文言）を翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/issues/views',
+      dict: DICT,
+      body: '<ul role="list"><li role="listitem" aria-label="x"><span id="desc" class="viewDescription__Rq1Qjj">Code</span>' +
+        '<span id="other">Code</span></li></ul>'
+    });
+    assert.equal(page.text('#desc'), 'Code');
+    assert.equal(page.text('#other'), 'コード');
+  });
+
+  it('対象リポジトリを選ぶダイアログの候補行（リポジトリ名）は辞書キーと一致しても翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/actions/rules/12',
+      dict: DICT,
+      body: '<div role="dialog"><h1 id="title">Name</h1><div data-testid="repos-picker-dialog-body">' +
+        '<ul role="listbox" aria-label="Repositories list"><li role="option"><span id="repo" class="prc-ActionList-ItemLabel">Code</span></li></ul>' +
+        '</div></div>'
+    });
+    assert.equal(page.text('#repo'), 'Code');
+    assert.equal(page.text('#title'), '名前');
+  });
+
+  it('OrganizationのActionsポリシーの作成画面では説明文を翻訳し、ワークフローのLabelは翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/actions/rules/new',
+      dict: DICT,
+      body: '<div class="prc-PageHeader-PageHeader-abc"><div><span id="title">Name</span></div></div>' +
+        '<p id="p">Name</p><span id="muted" class="fgColor-muted">Name</span>' +
+        '<span id="caption" class="prc-FormControl-Caption-GN">Name</span>' +
+        '<span id="tip" class="prc-TooltipV2-Tooltip-tLeu">Name</span>' +
+        '<span id="label" class="prc-Label-Label-qG-Zu">Name</span>'
+    });
+    for (const id of ['title', 'p', 'muted', 'caption', 'tip']) assert.equal(page.text(`#${id}`), '名前', `#${id}`);
+    assert.equal(page.text('#label'), 'Name');
+    page.close();
+
+  });
+
+  it('リポジトリのActionsポリシーの作成・編集画面でも説明文を翻訳する', async () => {
+    for (const path of ['new', '12']) {
+      page = await loadPage({
+        url: `https://github.com/octo/repo/settings/actions/rules/${path}`,
+        dict: DICT,
+        body: '<p id="p">Name</p><span id="muted" class="fgColor-muted">Name</span>' +
+          '<span id="caption" class="prc-FormControl-Caption-GN">Name</span>'
+      });
+      for (const id of ['p', 'muted', 'caption']) assert.equal(page.text(`#${id}`), '名前', `${path} #${id}`);
+      page.close();
+    }
+  });
+
+  // Reactで描画されるため、リンクの前に空白のテキストノードがない。訳文がリンクの前に冠詞などを
+  // 置くと書き込み先がなく、文全体の翻訳が中断される
+  for (const language of ['es', 'fr', 'pt-BR']) {
+    it(`Actionsポリシーの作成画面の説明文は実際の${language}辞書で文全体を翻訳する`, async () => {
+      const rawDictionary = readRepoFile(`dictionaries/${language}.json`);
+      page = await loadPage({
+        url: 'https://github.com/octo/repo/settings/actions/rules/new',
+        body: '<p id="p" class="color-fg-muted"><a href="https://docs.github.com/">Policies</a> define whether actions can run in specific contexts.</p>',
+        settings: { language },
+        fetchImpl: async () => ({ ok: true, text: async () => rawDictionary })
+      });
+      assert.doesNotMatch(page.text('#p'), /Policies|define whether/);
+    });
+  }
+
+  it('作成済みのActionsポリシーの画面では説明文を翻訳し、見出し（ポリシー名）とワークフローのLabelは翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/actions/rules/12',
+      dict: DICT,
+      body: '<div class="prc-PageHeader-PageHeader-abc"><div class="d-flex"><a href="/x">Code</a><span>/</span>' +
+        '<span id="title">Name</span><span id="status" class="RulesetLabel__pZNSDY">Name</span></div></div>' +
+        '<p id="p">Name</p><span id="muted" class="fgColor-muted">Name</span>' +
+        '<span id="caption" class="prc-FormControl-Caption-GN">Name</span>' +
+        '<span id="tip" class="prc-TooltipV2-Tooltip-tLeu">Name</span>' +
+        '<div id="box" class="Box-title">Name</div>' +
+        '<span id="label" class="prc-Label-Label-qG-Zu">Name</span>'
+    });
+    for (const id of ['p', 'muted', 'caption', 'tip', 'box', 'status']) assert.equal(page.text(`#${id}`), '名前', `#${id}`);
+    assert.equal(page.text('#title'), 'Name');
+    assert.equal(page.text('#label'), 'Name');
+  });
+
+  it('Organizationのリポジトリポリシーの画面では説明文・ポリシーの説明・警告を翻訳する', async () => {
+    for (const path of ['new', '2']) {
+      page = await loadPage({
+        url: `https://github.com/organizations/acme/settings/policies/repositories/${path}`,
+        dict: DICT,
+        body: '<span id="muted" class="fgColor-muted">Name</span>' +
+          '<span id="caption" class="prc-FormControl-Caption-GNJPU">Name</span>' +
+          '<div class="prc-Flash-Flash-q6HW0"><div class="d-flex"><div></div><span id="flash">Name</span></div></div>' +
+          '<span id="other">Name</span>'
+      });
+      for (const id of ['muted', 'caption', 'flash']) assert.equal(page.text(`#${id}`), '名前', `${path} #${id}`);
+      assert.equal(page.text('#other'), 'Name');
+      page.close();
+    }
+  });
+
+  it('Member privilegesでは確認ダイアログの本文とアプリのリクエストの説明を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/member_privileges',
+      dict: DICT,
+      body: '<dialog class="Overlay"><div class="Overlay-body"><div id="body">Name</div></div></dialog>' +
+        '<span id="caption" class="FormControl-caption">Name</span><span id="other">Name</span>'
+    });
+    for (const id of ['body', 'caption']) assert.equal(page.text(`#${id}`), '名前', `#${id}`);
+    assert.equal(page.text('#other'), 'Name');
+  });
+
+  it('Organizationのプロフィールでは利用規約の種類の名前と名前の変更ダイアログの警告を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/profile',
+      dict: DICT,
+      body: '<div id="title" class="listgroup-item-title">Name</div><div id="flash" class="flash">Name</div><span id="other">Name</span>'
+    });
+    for (const id of ['title', 'flash']) assert.equal(page.text(`#${id}`), '名前', `#${id}`);
+    assert.equal(page.text('#other'), 'Name');
+  });
+
+  it('Sessionsでは説明文（p）とセッションの状態表示（small）を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/sessions',
+      dict: DICT,
+      body: '<p id="p">Name</p><small id="s">Name</small><span id="plain">Name</span>'
+    });
+    assert.equal(page.text('#p'), '名前');
+    assert.equal(page.text('#s'), '名前');
+    assert.equal(page.text('#plain'), 'Name');
+  });
+
+  it('SSH・GPGキーの一覧ではキー名が辞書キーと一致しても翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/keys',
+      dict: DICT,
+      body: '<ul class="Box"><li class="Box-row" id="ssh-key-123"><div class="d-flex"><div class="flex-auto">' +
+        '<strong id="ssh" class="d-block">Name</strong></div></div></li></ul>' +
+        '<ul class="Box"><li class="Box-row" id="gpg-key-456"><div class="d-flex"><div class="flex-auto">' +
+        '<span class="user-key-details"><strong id="gpg" class="d-block">Name</strong><strong id="label">Name</strong></span>' +
+        '</div></div></li></ul><h2 id="h">Name</h2>'
+    });
+    assert.equal(page.text('#ssh'), 'Name');
+    assert.equal(page.text('#gpg'), 'Name');
+    assert.equal(page.text('#label'), '名前');
+    assert.equal(page.text('#h'), '名前');
+  });
+
+  it('Sessionsの一覧ではログイン場所（都市名）が辞書キーと一致しても翻訳せず、状態表示は翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/settings/sessions',
+      dict: DICT,
+      body: '<div class="Box"><div class="Box-row tmp-p-3"><div class="d-flex flex-items-center"><div class="flex-auto">' +
+        '<strong id="location" class="d-block">Name</strong><span class="session-state-indicator"></span>' +
+        '<small id="state">Name</small></div></div></div></div>'
+    });
+    assert.equal(page.text('#location'), 'Name');
+    assert.equal(page.text('#state'), '名前');
   });
 
   it('Credentialsではページの説明文（p）を翻訳する', async () => {
