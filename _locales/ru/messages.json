@@ -282,5 +282,47 @@
   },
   "importError": {
     "message": "Не удалось импортировать этот файл."
+  },
+  "excludePageLabel": {
+    "message": "Не переводить эту страницу"
+  },
+  "excludeRepositoryLabel": {
+    "message": "Не переводить этот репозиторий"
+  },
+  "exclusionUnavailableHint": {
+    "message": "Откройте страницу GitHub, чтобы отключить перевод этой страницы или репозитория."
+  },
+  "pageExcludedStatus": {
+    "message": "Эта страница не переводится"
+  },
+  "exclusionsHeading": {
+    "message": "Страницы без перевода"
+  },
+  "exclusionsDescription": {
+    "message": "Страницы и репозитории, для которых вы отключили перевод во всплывающем окне. Удалите запись, чтобы снова переводить."
+  },
+  "exclusionTypeColumn": {
+    "message": "Тип"
+  },
+  "exclusionTargetColumn": {
+    "message": "Страница или репозиторий"
+  },
+  "exclusionTypePage": {
+    "message": "Страница"
+  },
+  "exclusionTypeRepository": {
+    "message": "Репозиторий"
+  },
+  "removeExclusionButton": {
+    "message": "Удалить"
+  },
+  "exclusionsEmpty": {
+    "message": "Нет страниц или репозиториев без перевода."
+  },
+  "exclusionSaveError": {
+    "message": "Не удалось сохранить настройку. Возможно, хранилище браузера заполнено."
+  },
+  "exclusionLoadError": {
+    "message": "Не удалось загрузить список страниц без перевода."
   }
 }

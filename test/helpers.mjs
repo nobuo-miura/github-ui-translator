@@ -98,16 +98,36 @@ function tick(window) {
  * @param {object} [options]
  * @param {object} [options.settings] chrome.storage.localに保存済みの値
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
+ * @param {{ path: string, repository: string | null } | null} [options.pageInfo]
+ *   表示中のタブのcontent.jsが返すページの情報。nullならcontent.jsのないタブ
+ * @param {boolean} [options.failAllItemReads] 開いた時点から、全項目の読み込み（除外の読み込み）を失敗させる
+ * @param {boolean} [options.holdInitialPageInfo] 開いた時点から、ページの情報の問い合わせへの応答を止める
  */
-export async function loadPopup({ settings = {}, uiLanguage = 'ja' } = {}) {
+export async function loadPopup({ settings = {}, uiLanguage = 'ja', pageInfo = null, failAllItemReads = false, holdInitialPageInfo = false } = {}) {
   const dom = new JSDOM(readRepoFile('popup.html'), {
     url: 'chrome-extension://test/popup.html',
     runScripts: 'outside-only'
   });
   const { window } = dom;
   const storageCalls = [];
+  // chrome.tabs.sendMessageで表示中のタブに送ったメッセージ
+  const tabMessages = [];
   const languages = readRepoFile('languages.json');
 
+  // 書き込みはstoreにも反映し、あとの読み込みで返す。ほかの画面での変更はstoreを直接書き換えて再現する
+  const store = JSON.parse(JSON.stringify(settings));
+  // failStorageWrites()で設定する、書き込み失敗時のエラーメッセージ
+  let writeError = null;
+  // failStorageReads()で設定する、読み込み失敗時のエラーメッセージ。
+  // failAllItemReadsなら、全項目の読み込み（get(null)。除外の読み込みに使う）だけを開いた時点から失敗させる
+  let readError = failAllItemReads ? 'Storage read failed' : null;
+  let readErrorOnlyAllItems = failAllItemReads;
+  // holdStorageReads()・holdPageInfoResponses()で止めている応答。nullなら止めずにすぐ返す
+  let heldReads = null;
+  let heldPageInfo = holdInitialPageInfo ? [] : null;
+  // onTabMessage()で設定する、タブ（content.js）がメッセージを受け取ったときの動き
+  let tabMessageHandler = null;
+  const popupChangeListeners = [];
   window.chrome = {
     runtime: { getURL: (p) => `chrome-extension://test/${p}`, openOptionsPage: () => storageCalls.push({ method: 'openOptionsPage' }) },
     i18n: {
@@ -118,23 +138,119 @@ export async function loadPopup({ settings = {}, uiLanguage = 'ja' } = {}) {
     },
     storage: {
       local: {
-        get: (defaults, callback) => callback({ ...defaults, ...settings }),
+        // 実際のstorageと同じく、呼ばれた時点のstoreを返す（止めている間の読み込みも、呼ばれた時点の内容）
+        get: (defaults, callback) => {
+          if (readError && (!readErrorOnlyAllItems || defaults === null)) return failWithLastError(window, readError, callback);
+          const snapshot = { ...defaults, ...JSON.parse(JSON.stringify(store)) };
+          const respond = () => callback(snapshot);
+          if (heldReads) heldReads.push(respond);
+          else respond();
+        },
         // jsdom側で作られたオブジェクトはプロトタイプが別物でdeepEqualが通らないため詰め替える
-        set: (items) => storageCalls.push({ method: 'set', items: { ...items } }),
-        remove: (keys) => storageCalls.push({ method: 'remove', keys })
+        set: (items, callback) => {
+          if (writeError) return failWithLastError(window, writeError, callback);
+          storageCalls.push({ method: 'set', items: JSON.parse(JSON.stringify(items)) });
+          Object.assign(store, JSON.parse(JSON.stringify(items)));
+          callback?.();
+        },
+        remove: (keys, callback) => {
+          if (writeError) return failWithLastError(window, writeError, callback);
+          storageCalls.push({ method: 'remove', keys });
+          [].concat(keys).forEach((key) => delete store[key]);
+          callback?.();
+        }
+      },
+      onChanged: { addListener: (listener) => popupChangeListeners.push(listener) }
+    },
+    // 表示中のタブ（id: 1）。pageInfoがnullなら、content.jsのないタブ（GitHub以外）として
+    // sendMessageを失敗させる
+    tabs: {
+      query: async () => [{ id: 1 }],
+      sendMessage: async (tabId, message) => {
+        tabMessages.push({ tabId, message: JSON.parse(JSON.stringify(message)) });
+        tabMessageHandler?.(message);
+        // 問い合わせた時点のページの情報を返す（止めている場合は、解除されるまで待ってから返す）
+        const info = pageInfo;
+        if (message.type === 'getPageInfo' && heldPageInfo) await new Promise((resolve) => heldPageInfo.push(resolve));
+        if (!info) throw new Error('Could not establish connection. Receiving end does not exist.');
+        return message.type === 'getPageInfo' ? info : undefined;
       }
     }
   };
   window.fetch = async () => ({ ok: true, json: async () => JSON.parse(languages) });
 
   window.eval(sharedSource);
+  // popup.jsは開いている間、表示中のタブのページを一定間隔で問い合わせ直す（setInterval）。
+  // テストがinitializeの完了前にclose()しても、あとから登録されたタイマーでプロセスが
+  // 終わらなくならないよう、登録したタイマーを覚えてclose()で止め、閉じたあとは登録しない
+  let closed = false;
+  const intervals = [];
+  const originalSetInterval = window.setInterval.bind(window);
+  window.setInterval = (...args) => {
+    if (closed) return 0;
+    const id = originalSetInterval(...args);
+    intervals.push(id);
+    return id;
+  };
+
   window.eval(readRepoFile('popup.js'));
-  await tick(window);
+  // 言語一覧→保存済み設定・除外・ページの情報の順に非同期で読み込むため、数回待つ
+  for (let i = 0; i < 5; i++) await tick(window);
 
   return {
     window,
     document: window.document,
     storageCalls,
+    store,
+    tabMessages,
+    tick: () => tick(window),
+    // 以降のchrome.storage.localへの書き込みを失敗させる（容量超過など）
+    failStorageWrites(message = 'QUOTA_BYTES quota exceeded') {
+      writeError = message;
+    },
+    // 以降のchrome.storage.localからの読み込みを失敗させる（書き込みは成功する）
+    failStorageReads(message = 'Storage read failed') {
+      readError = message;
+      readErrorOnlyAllItems = false;
+    },
+    // failStorageReads()・failAllItemReadsで失敗させていた読み込みを、成功するように戻す
+    restoreStorageReads() {
+      readError = null;
+    },
+    // ポップアップを開いたまま、タブのページが変わったこと（「戻る」など）を再現する。
+    // 以降の問い合わせにはinfoを返す（nullならcontent.jsのないページ）
+    setPageInfo(info) {
+      pageInfo = info;
+    },
+    // ほかの画面でchrome.storage.localが変わったことを通知する（storeは呼び出し側で更新する）
+    fireStorageChange(changes) {
+      popupChangeListeners.forEach((listener) => listener(changes, 'local'));
+    },
+    // タブがメッセージを受け取ったときの動きを設定する（applyExclusionsでリロードを始める、など）
+    onTabMessage(handler) {
+      tabMessageHandler = handler;
+    },
+    // 以降のchrome.storage.localの読み込みを止める。戻り値の関数で解除し、止めていた読み込みに答える
+    holdStorageReads() {
+      heldReads = [];
+      return () => {
+        const pending = heldReads;
+        heldReads = null;
+        pending.forEach((respond) => respond());
+      };
+    },
+    // 以降のページの情報の問い合わせ（getPageInfo）への応答を止める。戻り値は止めている応答の配列で、
+    // 要素を呼ぶとその問い合わせに答える（順番を入れ替えて答えられる）
+    holdPageInfoResponses() {
+      heldPageInfo = [];
+      return heldPageInfo;
+    },
+    // 止めているページの情報の問い合わせにすべて答え、以降は止めない
+    releasePageInfoResponses() {
+      const pending = heldPageInfo ?? [];
+      heldPageInfo = null;
+      pending.forEach((respond) => respond());
+    },
     // <select>の値を変えてchangeイベントを発火する
     select(selector, value) {
       const el = window.document.querySelector(selector);
@@ -142,6 +258,8 @@ export async function loadPopup({ settings = {}, uiLanguage = 'ja' } = {}) {
       el.dispatchEvent(new window.Event('change', { bubbles: true }));
     },
     close() {
+      closed = true;
+      intervals.forEach((id) => window.clearInterval(id));
       window.close();
     }
   };
@@ -154,9 +272,10 @@ export async function loadPopup({ settings = {}, uiLanguage = 'ja' } = {}) {
  * @param {Record<string, string>} [options.dict] 辞書（translationsの中身）
  * @param {object} [options.settings] chrome.storage.localの値（既定値を上書き）
  * @param {() => Promise<Response>} [options.fetchImpl] fetchの差し替え
+ * @param {number} [options.failAllItemReads] 最初のこの回数だけ、全項目の読み込み（get(null)）を失敗させる
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
  */
-export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl, uiLanguage = 'ja' } = {}) {
+export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl, uiLanguage = 'ja', failAllItemReads = 0 } = {}) {
   // fetchされたURL。どの言語の辞書を読みに行ったかの確認に使う
   const fetchedUrls = [];
   // console.error()の出力（辞書読み込み失敗時など、content.jsが意図して出すもの）
@@ -190,14 +309,32 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
   // 書き込みはstoreにも反映し、あとの読み込みで返す
   const store = JSON.parse(JSON.stringify(settings));
   const changeListeners = [];
+  const messageListeners = [];
   // failStorageWrites()で設定する、書き込み失敗時のエラーメッセージ
   let writeError = null;
+  // holdAllItemReads()で止めている全項目の読み込み。nullなら止めずにすぐ返す
+  let heldAllItemReads = null;
   window.chrome = {
-    runtime: { getURL: (p) => `chrome-extension://test/${p}`, getManifest: () => ({ version: '9.9.9' }) },
+    runtime: {
+      id: 'test',
+      getURL: (p) => `chrome-extension://test/${p}`,
+      getManifest: () => ({ version: '9.9.9' }),
+      onMessage: { addListener: (listener) => messageListeners.push(listener) }
+    },
     i18n: { getMessage: () => '', getUILanguage: () => uiLanguage },
     storage: {
       local: {
-        get: (defaults, callback) => callback({ ...defaults, ...JSON.parse(JSON.stringify(store)) }),
+        get: (defaults, callback) => {
+          // 全項目の読み込み（get(null)。除外やユーザー辞書の読み込みに使う）を、最初のfailAllItemReads回だけ失敗させる
+          if (defaults === null && failAllItemReads > 0) {
+            failAllItemReads--;
+            return failWithLastError(window, 'Storage read failed', callback);
+          }
+          // 呼ばれた時点の内容を返す。holdAllItemReads()で止めている間の全項目の読み込みは、解除まで待たせる
+          const snapshot = { ...defaults, ...JSON.parse(JSON.stringify(store)) };
+          if (defaults === null && heldAllItemReads) heldAllItemReads.push(() => callback(snapshot));
+          else callback(snapshot);
+        },
         // jsdom側で作られたオブジェクトはプロトタイプが別物でdeepEqualが通らないため詰め替える
         set: (items, callback) => {
           if (writeError) return failWithLastError(window, writeError, callback);
@@ -263,6 +400,30 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
     fireStorageChange(changes) {
       changeListeners.forEach((listener) => listener(changes, 'local'));
     },
+    // 以降の全項目の読み込み（get(null)）を止める。戻り値は止めている読み込みの配列で、要素を呼ぶと
+    // その読み込みに（呼ばれた時点の内容で）答える。止めるのをやめるにはstopHoldingAllItemReads()を呼ぶ
+    holdAllItemReads() {
+      heldAllItemReads = [];
+      return heldAllItemReads;
+    },
+    stopHoldingAllItemReads() {
+      heldAllItemReads = null;
+    },
+    // 以降の全項目の読み込み（get(null)）を、count回だけ失敗させる
+    failNextAllItemReads(count) {
+      failAllItemReads = count;
+    },
+    // ポップアップからchrome.tabs.sendMessageで送られたメッセージを届け、応答を返す
+    sendMessage(message) {
+      let response;
+      messageListeners.forEach((listener) => listener(message, { id: 'test' }, (value) => { response = value; }));
+      return response;
+    },
+    // GitHubのSPA遷移と同じく、URLを変えてbodyの中身を差し替える
+    navigate(pathname, body) {
+      window.history.pushState({}, '', pathname);
+      window.document.body.innerHTML = body;
+    },
     // DOM変更後、MutationObserver→requestAnimationFrame→再翻訳が終わるまで待つ
     async settle() {
       await tick(window);
@@ -290,10 +451,12 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
  * @param {object} [options.settings] chrome.storage.localに保存済みの値
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
  * @param {boolean} [options.confirmResult] window.confirm()の戻り値
+ * @param {string} [options.hash] 開くURLのハッシュ（"#exclusions" など。開くタブが変わる）
+ * @param {number} [options.failAllItemReads] 最初のこの回数だけ、全項目の読み込み（get(null)）を失敗させる
  */
-export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja', confirmResult = true } = {}) {
+export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja', confirmResult = true, hash = '', failAllItemReads = 0 } = {}) {
   const dom = new JSDOM(readRepoFile('options.html'), {
-    url: 'chrome-extension://test/options.html',
+    url: `chrome-extension://test/options.html${hash}`,
     runScripts: 'outside-only'
   });
   const { window } = dom;
@@ -305,6 +468,14 @@ export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja'
   const changeListeners = [];
   // failStorageWrites()で設定する、書き込み失敗時のエラーメッセージ
   let writeError = null;
+  // holdAllItemReads()で止めている全項目の読み込み。nullなら止めずにすぐ返す
+  let heldAllItemReads = null;
+  // holdWriteCallbacks()で止めている、書き込み完了のコールバック。nullなら止めずにすぐ呼ぶ
+  let heldWriteCallbacks = null;
+  const completeWrite = (callback) => {
+    if (heldWriteCallbacks) heldWriteCallbacks.push(() => callback?.());
+    else callback?.();
+  };
 
   window.chrome = {
     runtime: { getURL: (p) => `chrome-extension://test/${p}`, getManifest: () => ({ version: '9.9.9' }) },
@@ -317,7 +488,18 @@ export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja'
       local: {
         // nullを渡すと、chrome.storageと同じくすべての値を返す
         get: (defaults, callback) => {
-          if (defaults === null) return callback(copy(store));
+          // 全項目の読み込み（get(null)）を、最初のfailAllItemReads回だけ失敗させる
+          if (defaults === null && failAllItemReads > 0) {
+            failAllItemReads--;
+            return failWithLastError(window, 'Storage read failed', callback);
+          }
+          if (defaults === null) {
+            // 呼ばれた時点の内容を返す。holdAllItemReads()で止めている間は、解除まで待たせる
+            const snapshot = copy(store);
+            if (heldAllItemReads) heldAllItemReads.push(() => callback(snapshot));
+            else callback(snapshot);
+            return;
+          }
           const result = { ...defaults };
           for (const key of Object.keys(defaults)) if (key in store) result[key] = copy(store[key]);
           callback(result);
@@ -326,13 +508,13 @@ export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja'
           if (writeError) return failWithLastError(window, writeError, callback);
           storageCalls.push({ method: 'set', items: copy(items) });
           Object.assign(store, copy(items));
-          callback?.();
+          completeWrite(callback);
         },
         remove: (keys, callback) => {
           if (writeError) return failWithLastError(window, writeError, callback);
           storageCalls.push({ method: 'remove', keys });
           [].concat(keys).forEach((key) => delete store[key]);
-          callback?.();
+          completeWrite(callback);
         }
       },
       onChanged: { addListener: (listener) => changeListeners.push(listener) }
@@ -372,6 +554,21 @@ export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja'
     // ほかのタブ等でchrome.storage.localが変わったことを通知する（storeは呼び出し側で更新する）
     fireStorageChange(changes) {
       changeListeners.forEach((listener) => listener(changes, 'local'));
+    },
+    // 以降の全項目の読み込み（get(null)）を止める。戻り値は止めている読み込みの配列で、要素を呼ぶと
+    // その読み込みに（呼ばれた時点の内容で）答える（順番を入れ替えて答えられる）
+    holdAllItemReads() {
+      heldAllItemReads = [];
+      return heldAllItemReads;
+    },
+    stopHoldingAllItemReads() {
+      heldAllItemReads = null;
+    },
+    // 以降の書き込みは、storeへはすぐ反映するが、完了のコールバックを止める（storage.onChangedが
+    // 完了のコールバックより先に届く順番を再現する）。戻り値は止めているコールバックの配列
+    holdWriteCallbacks() {
+      heldWriteCallbacks = [];
+      return heldWriteCallbacks;
     },
     // 以降のchrome.storage.localへの書き込みを失敗させる（容量超過など）
     failStorageWrites(message = 'QUOTA_BYTES quota exceeded') {

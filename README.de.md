@@ -87,6 +87,13 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - GitHub-Tabs, die schon vor einem Update der Erweiterung geöffnet waren, werden möglicherweise nicht automatisch neu geladen. Wird eine Einstellung nicht übernommen, lade den Tab manuell neu.
 - Auf der Optionsseite der Erweiterung (`chrome://extensions` in Chrome, `edge://extensions` in Edge oder `about:addons` in Firefox) findest du Informationen zu den enthaltenen Wörterbüchern und zur Erweiterungsversion.
 
+### Nicht übersetzte Seiten
+
+- Aktiviere im Pop-up „Diese Seite nicht übersetzen“, um die aktuelle Seite nicht mehr zu übersetzen. Mit „Dieses Repository nicht übersetzen“ werden alle Seiten dieses Repositorys (Issues, Pull Requests, Code usw.) nicht mehr übersetzt.
+- Seiten werden anhand des URL-Pfads erkannt. Abfragen wie `?tab=...` und alles nach `#` werden ignoriert.
+- Der Tab, in dem du die Einstellung änderst, übernimmt sie sofort (er wird neu geladen, wenn du die Übersetzung ausschaltest). Andere geöffnete GitHub-Tabs werden nicht neu geladen, damit nichts verloren geht, was du gerade schreibst; sie übernehmen die Änderung, sobald du zu einer anderen Seite wechselst. Schaltest du die Einstellung wieder aus, beginnen geöffnete Tabs sofort mit der Übersetzung.
+- Auf der Optionsseite findest du die ausgenommenen Seiten und Repositorys unter „Nicht übersetzte Seiten“. Entferne einen Eintrag, um ihn wieder zu übersetzen.
+
 ### Eigene Übersetzungen (Benutzerwörterbuch)
 
 ![Eigene Übersetzungen auf der Optionsseite](docs/images/user-dictionary-de.png)

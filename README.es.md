@@ -87,6 +87,13 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Es posible que las pestañas de GitHub que ya estaban abiertas antes de actualizar la extensión no se vuelvan a cargar automáticamente. Si un ajuste no se aplica, vuelve a cargar la pestaña manualmente.
 - Abre la página de opciones de la extensión (`chrome://extensions` en Chrome, `edge://extensions` en Edge o `about:addons` en Firefox) para consultar la información de los diccionarios incluidos y la versión de la extensión.
 
+### Páginas sin traducir
+
+- Activa «No traducir esta página» en la ventana emergente para dejar de traducir la página actual. Activa «No traducir este repositorio» para dejar de traducir todas las páginas de ese repositorio (issues, pull requests, código, etc.).
+- Las páginas se identifican por la ruta de la URL. Se ignoran las consultas como `?tab=...` y todo lo que va después de `#`.
+- La pestaña en la que cambias el ajuste lo aplica de inmediato (se vuelve a cargar al dejar de traducir). Las demás pestañas de GitHub abiertas no se vuelven a cargar, para que no pierdas lo que estés escribiendo; aplican el cambio la próxima vez que navegues a otra página. Al desactivar el ajuste, las pestañas abiertas empiezan a traducir de inmediato.
+- La página de opciones muestra las páginas y los repositorios excluidos en «Páginas sin traducir». Quita uno para volver a traducirlo.
+
 ### Tus propias traducciones (diccionario de usuario)
 
 ![Tus traducciones en la página de opciones](docs/images/user-dictionary-es.png)

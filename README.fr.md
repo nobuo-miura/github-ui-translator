@@ -87,6 +87,13 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Les onglets GitHub déjà ouverts avant une mise à jour de l’extension peuvent ne pas se recharger automatiquement. Si un paramètre n’est pas appliqué, rechargez l’onglet manuellement.
 - Ouvrez la page des options de l’extension (`chrome://extensions` dans Chrome, `edge://extensions` dans Edge ou `about:addons` dans Firefox) pour consulter les informations sur les dictionnaires inclus et la version de l’extension.
 
+### Pages non traduites
+
+- Activez « Ne pas traduire cette page » dans la fenêtre contextuelle pour ne plus traduire la page affichée. Activez « Ne pas traduire ce dépôt » pour ne plus traduire aucune page de ce dépôt (issues, pull requests, code, etc.).
+- Les pages sont identifiées par le chemin de l’URL. Les paramètres comme `?tab=...` et tout ce qui suit `#` sont ignorés.
+- L’onglet dans lequel vous modifiez le réglage l’applique immédiatement (il est rechargé lorsque vous désactivez la traduction). Les autres onglets GitHub ouverts ne sont pas rechargés, afin de ne pas perdre ce que vous êtes en train de saisir ; ils appliquent la modification à la prochaine page que vous ouvrez. Si vous désactivez le réglage, les onglets ouverts commencent aussitôt à traduire.
+- La page des options liste les pages et dépôts exclus sous « Pages non traduites ». Retirez-en un pour le traduire de nouveau.
+
 ### Vos propres traductions (dictionnaire utilisateur)
 
 ![Vos traductions sur la page d’options](docs/images/user-dictionary-fr.png)

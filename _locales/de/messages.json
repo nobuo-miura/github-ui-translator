@@ -282,5 +282,47 @@
   },
   "importError": {
     "message": "Diese Datei konnte nicht importiert werden."
+  },
+  "excludePageLabel": {
+    "message": "Diese Seite nicht übersetzen"
+  },
+  "excludeRepositoryLabel": {
+    "message": "Dieses Repository nicht übersetzen"
+  },
+  "exclusionUnavailableHint": {
+    "message": "Öffne eine Seite auf GitHub, um die Übersetzung für diese Seite oder dieses Repository auszuschalten."
+  },
+  "pageExcludedStatus": {
+    "message": "Diese Seite wird nicht übersetzt"
+  },
+  "exclusionsHeading": {
+    "message": "Nicht übersetzte Seiten"
+  },
+  "exclusionsDescription": {
+    "message": "Seiten und Repositorys, die du im Popup von der Übersetzung ausgenommen hast. Entferne einen Eintrag, um ihn wieder zu übersetzen."
+  },
+  "exclusionTypeColumn": {
+    "message": "Typ"
+  },
+  "exclusionTargetColumn": {
+    "message": "Seite oder Repository"
+  },
+  "exclusionTypePage": {
+    "message": "Seite"
+  },
+  "exclusionTypeRepository": {
+    "message": "Repository"
+  },
+  "removeExclusionButton": {
+    "message": "Entfernen"
+  },
+  "exclusionsEmpty": {
+    "message": "Keine Seiten oder Repositorys ausgenommen."
+  },
+  "exclusionSaveError": {
+    "message": "Die Einstellung konnte nicht gespeichert werden. Möglicherweise ist der Browserspeicher voll."
+  },
+  "exclusionLoadError": {
+    "message": "Die nicht zu übersetzenden Seiten konnten nicht geladen werden."
   }
 }

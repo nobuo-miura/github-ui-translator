@@ -262,6 +262,41 @@
   }
   .actions .danger { margin-left: auto; }
 
+  /* タブ（GitHubのUnderlineNavに合わせ、選択中のタブに下線を付ける） */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs [role="tab"] {
+    height: auto;
+    margin-bottom: -1px;
+    padding: 8px 12px;
+    font-size: 14px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 6px 6px 0 0;
+    background: none;
+    color: var(--muted);
+  }
+  .tabs [role="tab"]:hover:not(:disabled) { background-color: var(--button-hover-bg); color: var(--fg); }
+  .tabs [role="tab"][aria-selected="true"] {
+    font-weight: 600;
+    color: var(--fg);
+    border-bottom-color: #fd8c73;
+  }
+  .tab-panel[hidden] { display: none; }
+  #exclusions-table { border: 1px solid var(--border); border-radius: 8px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+  #exclusions-table[hidden] { display: none; }
+  #exclusions-table th:first-child { width: 120px; }
+  #exclusions-table td:last-child { text-align: right; }
+  #exclusions-table td.target {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    word-break: break-all;
+  }
   #dict-info-table td:last-child, #dict-info-table th:last-child { text-align: right; }
   #dict-info-table { border: 1px solid var(--border); border-radius: 8px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
 </style>
@@ -276,63 +311,91 @@
   </header>
 
   <main>
-    <section class="card" aria-labelledby="ud-heading">
-      <div class="card-header">
-        <h2 id="ud-heading" data-i18n="userDictionaryHeading">Your translations</h2>
-        <p class="description" data-i18n="userDictionaryDescription">Change the bundled translations for your browser only. Your translations are saved on this device and take precedence over the bundled dictionary.</p>
-      </div>
-      <div class="toolbar">
-        <select id="ud-language" data-i18n-aria-label="languageLabel"></select>
-        <input type="search" class="search" id="ud-search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchPlaceholder">
-        <label class="checkbox-label"><input type="checkbox" id="ud-edited-only"> <span data-i18n="editedOnlyLabel">Edited only</span></label>
-        <span class="spacer"></span>
-        <span class="status" id="ud-status" role="status" aria-live="polite"></span>
-        <button type="button" class="primary" id="ud-suggest-selected" disabled></button>
-      </div>
-      <div class="table-wrap">
-        <table id="ud-table">
-          <thead>
-            <tr>
-              <th><input type="checkbox" id="ud-select-all" data-i18n-aria-label="selectAllLabel"></th>
-              <th data-i18n="originalColumn">Original (English)</th>
-              <th data-i18n="bundledColumn">Bundled translation</th>
-              <th data-i18n="yourTranslationColumn">Your translation</th>
-              <th data-i18n="keepEnglishColumn">Keep English</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="ud-rows"></tbody>
-        </table>
-      </div>
-      <p class="note" id="ud-more"></p>
-    </section>
-
-    <section class="card" aria-labelledby="backup-heading">
-      <div class="card-header">
-        <h2 id="backup-heading" data-i18n="backupHeading">Back up and restore</h2>
-        <p class="note" data-i18n="backupNote">Export saves your translations for all languages as a JSON file. Importing merges the file into your current translations.</p>
-      </div>
-      <div class="card-body">
-        <div class="actions">
-          <button type="button" id="ud-export" data-i18n="exportButton">Export</button>
-          <button type="button" id="ud-import" data-i18n="importButton">Import</button>
-          <input type="file" id="ud-import-file" accept="application/json,.json" hidden>
-          <button type="button" class="danger" id="ud-reset-all" data-i18n="resetAllButton">Reset all for this language</button>
+    <!-- タブ。選んだタブはURLのハッシュ（#exclusions など）に残し、再読み込みやリンクで開き直せるようにする -->
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-translations" aria-controls="panel-translations" data-tab="translations" data-i18n="userDictionaryHeading">Your translations</button>
+      <button type="button" role="tab" id="tab-exclusions" aria-controls="panel-exclusions" data-tab="exclusions" data-i18n="exclusionsHeading">Pages not translated</button>
+      <button type="button" role="tab" id="tab-dictionaries" aria-controls="panel-dictionaries" data-tab="dictionaries" data-i18n="dictionaryInfoHeading">Dictionary information</button>
+    </div>
+    <div class="tab-panel" role="tabpanel" id="panel-translations" aria-labelledby="tab-translations" tabindex="0">
+      <section class="card" aria-labelledby="ud-heading">
+        <div class="card-header">
+          <h2 id="ud-heading" data-i18n="userDictionaryHeading">Your translations</h2>
+          <p class="description" data-i18n="userDictionaryDescription">Change the bundled translations for your browser only. Your translations are saved on this device and take precedence over the bundled dictionary.</p>
         </div>
-      </div>
-    </section>
+        <div class="toolbar">
+          <select id="ud-language" data-i18n-aria-label="languageLabel"></select>
+          <input type="search" class="search" id="ud-search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchPlaceholder">
+          <label class="checkbox-label"><input type="checkbox" id="ud-edited-only"> <span data-i18n="editedOnlyLabel">Edited only</span></label>
+          <span class="spacer"></span>
+          <span class="status" id="ud-status" role="status" aria-live="polite"></span>
+          <button type="button" class="primary" id="ud-suggest-selected" disabled></button>
+        </div>
+        <div class="table-wrap">
+          <table id="ud-table">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="ud-select-all" data-i18n-aria-label="selectAllLabel"></th>
+                <th data-i18n="originalColumn">Original (English)</th>
+                <th data-i18n="bundledColumn">Bundled translation</th>
+                <th data-i18n="yourTranslationColumn">Your translation</th>
+                <th data-i18n="keepEnglishColumn">Keep English</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ud-rows"></tbody>
+          </table>
+        </div>
+        <p class="note" id="ud-more"></p>
+      </section>
 
-    <section class="card" aria-labelledby="dict-heading">
-      <div class="card-header">
-        <h2 id="dict-heading" data-i18n="dictionaryInfoHeading">Dictionary information</h2>
-      </div>
-      <div class="card-body">
-        <table id="dict-info-table">
-          <thead><tr><th data-i18n="languageColumn">Language</th><th data-i18n="entryCountColumn">Entries</th></tr></thead>
-          <tbody id="dict-info"></tbody>
-        </table>
-      </div>
-    </section>
+      <section class="card" aria-labelledby="backup-heading">
+        <div class="card-header">
+          <h2 id="backup-heading" data-i18n="backupHeading">Back up and restore</h2>
+          <p class="note" data-i18n="backupNote">Export saves your translations for all languages as a JSON file. Importing merges the file into your current translations.</p>
+        </div>
+        <div class="card-body">
+          <div class="actions">
+            <button type="button" id="ud-export" data-i18n="exportButton">Export</button>
+            <button type="button" id="ud-import" data-i18n="importButton">Import</button>
+            <input type="file" id="ud-import-file" accept="application/json,.json" hidden>
+            <button type="button" class="danger" id="ud-reset-all" data-i18n="resetAllButton">Reset all for this language</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="panel-exclusions" aria-labelledby="tab-exclusions" tabindex="0" hidden>
+      <section class="card" aria-labelledby="exclusions-heading">
+        <div class="card-header">
+          <h2 id="exclusions-heading" data-i18n="exclusionsHeading">Pages not translated</h2>
+          <p class="description" data-i18n="exclusionsDescription">Pages and repositories you chose not to translate in the popup. Remove one to translate it again.</p>
+        </div>
+        <div class="card-body">
+          <table id="exclusions-table">
+            <thead><tr><th data-i18n="exclusionTypeColumn">Type</th><th data-i18n="exclusionTargetColumn">Page or repository</th><th></th></tr></thead>
+            <tbody id="exclusions"></tbody>
+          </table>
+          <p class="note" id="exclusions-empty" data-i18n="exclusionsEmpty" hidden>No pages or repositories are excluded.</p>
+          <p class="error" id="exclusions-load-error" role="alert"></p>
+          <p class="error" id="exclusions-error" role="alert"></p>
+        </div>
+      </section>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="panel-dictionaries" aria-labelledby="tab-dictionaries" tabindex="0" hidden>
+      <section class="card" aria-labelledby="dict-heading">
+        <div class="card-header">
+          <h2 id="dict-heading" data-i18n="dictionaryInfoHeading">Dictionary information</h2>
+        </div>
+        <div class="card-body">
+          <table id="dict-info-table">
+            <thead><tr><th data-i18n="languageColumn">Language</th><th data-i18n="entryCountColumn">Entries</th></tr></thead>
+            <tbody id="dict-info"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script src="shared.js"></script>

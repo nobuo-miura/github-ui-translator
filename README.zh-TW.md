@@ -87,6 +87,13 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - 擴充功能更新前已開啟的 GitHub 分頁可能不會自動重新載入。如果設定沒有生效，請手動重新載入分頁。
 - 在擴充功能選項頁面中，可以檢視內建字典資訊和擴充功能版本。Chrome 使用 `chrome://extensions`，Edge 使用 `edge://extensions`，Firefox 使用 `about:addons`。
 
+### 不翻譯的頁面
+
+- 在彈出視窗中開啟「不翻譯此頁面」，即可不再翻譯目前的頁面。開啟「不翻譯此儲存庫」，則該儲存庫的所有頁面（Issue、Pull Request、程式碼等）都不再翻譯。
+- 頁面依 URL 路徑區分，`?tab=...` 等查詢參數和 `#` 之後的內容不作區分。
+- 變更設定的分頁會立即生效（設為不翻譯時會重新載入）。其他已開啟的 GitHub 分頁不會重新載入，以免遺失正在輸入的內容；會在下次切換頁面時生效。取消設定後，已開啟的分頁會立即開始翻譯。
+- 在選項頁面的「不翻譯的頁面」中可以檢視不翻譯的頁面和儲存庫，刪除後將重新翻譯。
+
 ### 我的譯文（使用者字典）
 
 ![選項頁面中的我的譯文](docs/images/user-dictionary-zh-TW.png)

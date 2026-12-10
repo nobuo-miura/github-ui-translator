@@ -282,5 +282,47 @@
   },
   "importError": {
     "message": "无法导入此文件。"
+  },
+  "excludePageLabel": {
+    "message": "不翻译此页面"
+  },
+  "excludeRepositoryLabel": {
+    "message": "不翻译此仓库"
+  },
+  "exclusionUnavailableHint": {
+    "message": "打开 GitHub 页面后，即可设置不翻译该页面或仓库。"
+  },
+  "pageExcludedStatus": {
+    "message": "此页面不翻译"
+  },
+  "exclusionsHeading": {
+    "message": "不翻译的页面"
+  },
+  "exclusionsDescription": {
+    "message": "你在弹出窗口中设置为不翻译的页面和仓库。删除后将重新翻译。"
+  },
+  "exclusionTypeColumn": {
+    "message": "类型"
+  },
+  "exclusionTargetColumn": {
+    "message": "页面或仓库"
+  },
+  "exclusionTypePage": {
+    "message": "页面"
+  },
+  "exclusionTypeRepository": {
+    "message": "仓库"
+  },
+  "removeExclusionButton": {
+    "message": "删除"
+  },
+  "exclusionsEmpty": {
+    "message": "没有不翻译的页面或仓库。"
+  },
+  "exclusionSaveError": {
+    "message": "无法保存设置。浏览器存储空间可能已满。"
+  },
+  "exclusionLoadError": {
+    "message": "无法加载不翻译的页面设置。"
   }
 }
