@@ -1570,6 +1570,8 @@
     // 訳文を表示していない場所のAlt+クリックには何もしない
     window.addEventListener('click', (event) => {
       if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+      checkNavigation();
+      if (reloadPendingPath !== null) return;
       if (editorHost && event.composedPath().includes(editorHost)) return;
       const keys = findTranslatedKeys(event.target).filter((key) => key in bundled);
       if (keys.length === 0) return;
@@ -1609,12 +1611,17 @@
   // 初期言語を決める。storageには書き込まず、ユーザーが選ぶまで毎回判定する。
   // 対応する辞書がなければlanguageはnullのままで、翻訳しない
   async function getSettings() {
-    const items = await new Promise((resolve) => {
-      chrome.storage.local.get(
-        { enabled: true, language: null, translateGlobalHeader: true, showOriginalOnHover: false, editOnAltClick: true },
-        (result) => resolve(result)
-      );
-    });
+    const [items] = await Promise.all([
+      new Promise((resolve) => {
+        chrome.storage.local.get(
+          { enabled: true, language: null, translateGlobalHeader: true, showOriginalOnHover: false, editOnAltClick: true },
+          (result) => resolve(result)
+        );
+      }),
+      loadInitialExclusions()
+    ]);
+    // 除外はloadInitialExclusionsが読み込んだ時点で反映している（言語の判定や設定の読み込みを待ってから
+    // 入れると、その間に受け取った変更を古い値で上書きするため）
     if (items.enabled && !items.language) {
       items.language = await globalThis.GitHubUITranslator.getDefaultLanguage();
     }
@@ -1915,20 +1922,203 @@
     });
   }
 
+  // ==== 翻訳しないページ・リポジトリ ====
+  //
+  // 除外したページで読み込んだときは翻訳を始めず、除外していないページへSPAで移った時点で始める。
+  // 翻訳したあとで除外したページへ移ったときはリロードする。翻訳前の原文はすべてのテキストに
+  // ついて持っているわけではない（writtenTextsが持つのは書き込んだ値）ため、元に戻すより確実
+  let exclusions = { excludedPages: [], excludedRepos: [] };
+  // 翻訳が有効で言語も決まったときの設定。nullなら翻訳しない（除外の切り替えも何もしない）
+  let activeSettings = null;
+  // 辞書を読み込み中か。読み込み中はstartTranslationを重ねて呼ばない
+  let dictionaryLoading = false;
+  // 辞書を読み込めなかったか。読み込めなかったら、このページでは翻訳を始め直さない
+  let dictionaryUnavailable = false;
+  // リロードを待っているパス。待っている間は、新しく現れた部分を翻訳しない。
+  // リロードは取り消されることがある（ページのbeforeunloadの確認で「このページに留まる」を選んだ等）。
+  // そのときは、除外していないページへ移った時点で待つのをやめて翻訳し直し、
+  // 別の除外したページへ移ったらもう一度リロードする
+  let reloadPendingPath = null;
+  // 翻訳を始めたあと、ページ全体を翻訳し直す関数（startTranslationが設定する）
+  let retranslatePage = null;
+  let lastPath = location.pathname;
+
+  // 除外の読み込みに失敗しても、翻訳そのもの（同梱辞書による翻訳）は止めない。除外なしとして翻訳を始め、
+  // 少し間をおいて読み直す。読み込めたら反映する（翻訳済みのページは、ほかのタブで除外したときと同じく
+  // リロードせず、次にページを移ったときに反映する）
+  const EXCLUSION_RETRY_DELAYS = [1000, 5000, 30000];
+
+  // 保存済みの除外を読み込む。読み込みの途中で受け取った変更は、読み込んだ一覧に重ねて返す
+  // （shared.jsのcreateExclusionLoaderを参照）。読み込んだ結果は、受け取ってすぐ（同期的に）exclusionsへ入れる
+  const { createExclusionLoader, exclusionsFromItems } = globalThis.GitHubUITranslator;
+  const exclusionLoader = createExclusionLoader();
+  // ポップアップの通知で一覧を取得できたら、初回読み込みの再試行は不要。進行中の読み込みも結果を使わない
+  let popupExclusionsApplied = false;
+
+  async function loadInitialExclusions(attempt = 0) {
+    if (popupExclusionsApplied) return;
+    let items;
+    try {
+      items = await exclusionLoader.loadItems();
+    } catch (e) {
+      if (popupExclusionsApplied) return;
+      console.error('[GitHub UI Translator] 除外の設定を読み込めませんでした', e);
+      if (attempt < EXCLUSION_RETRY_DELAYS.length) {
+        setTimeout(() => loadInitialExclusions(attempt + 1), EXCLUSION_RETRY_DELAYS[attempt]);
+      }
+      return;
+    }
+    if (popupExclusionsApplied) return;
+    exclusions = exclusionsFromItems(items);
+    applyExclusions({ reloadIfExcluded: false });
+  }
+
+  function isCurrentPageExcluded() {
+    return globalThis.GitHubUITranslator.isPathExcluded(location.pathname, exclusions);
+  }
+
+  // 現在のページと除外設定に合わせて、翻訳を始めるかリロードする。
+  // reloadIfExcluded: 翻訳済みのページが除外されていたらリロードするか。ほかのタブで設定を
+  // 変えたときは、書きかけのコメントなどを失わないようリロードせず、次にページを移ったときに反映する
+  function applyExclusions({ reloadIfExcluded }) {
+    if (!activeSettings) return;
+    const excluded = isCurrentPageExcluded();
+    if (!excluded) {
+      if (reloadPendingPath !== null) {
+        reloadPendingPath = null;
+        retranslatePage?.();
+      }
+      if (!retranslatePage && !dictionaryLoading && !dictionaryUnavailable) startTranslation(activeSettings);
+    } else if (retranslatePage && reloadIfExcluded && reloadPendingPath !== location.pathname) {
+      reloadPendingPath = location.pathname;
+      location.reload();
+    }
+  }
+
+  // SPA（Turbo・React）でのページ移動を検知する。DOMの変更・popstate・turbo:loadのたびに
+  // パスを比べる（1フレームに1回）。content scriptはページ側のhistory.pushStateを横取りできず、
+  // DOMを変えずにURLだけを変える移動はこれらでは分からないため、一定間隔でも比べる
+  const NAVIGATION_POLL_INTERVAL = 500;
+  function checkNavigation() {
+    if (location.pathname === lastPath) return;
+    lastPath = location.pathname;
+    applyExclusions({ reloadIfExcluded: true });
+  }
+
+  function watchNavigation() {
+    let scheduled = false;
+    const schedule = () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => {
+        scheduled = false;
+        checkNavigation();
+      });
+    };
+    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+    window.addEventListener('popstate', schedule);
+    document.addEventListener('turbo:load', schedule);
+    setInterval(checkNavigation, NAVIGATION_POLL_INTERVAL);
+  }
+
+  // 表示中のページが属するリポジトリ（owner/repo）。パスの形だけでは /customer-terms/general-terms
+  // のようなGitHub自体のページと区別できないため、リポジトリのページにだけあるものを確かめる。
+  // リポジトリ名とタブが並ぶヘッダー（#repository-container-header）は設定画面も含むリポジトリの
+  // ページにあり、ほかのページにはない。headのmetaはリポジトリのページの多くにあるが、
+  // 設定画面の一部（secrets・rules）にはない（いずれも2026年12月に実際のGitHubで確認）
+  function currentRepository() {
+    const repository = globalThis.GitHubUITranslator.repositoryFromPath(location.pathname);
+    if (!repository) return null;
+    const nwo = document.querySelector('meta[name="octolytics-dimension-repository_nwo"]')?.content;
+    if (nwo?.toLowerCase() === repository || document.getElementById('repository-container-header')) return repository;
+    return null;
+  }
+
+  // ポップアップで切り替えたタブは、storage.onChangedを待たずにすぐ反映する。除外の一覧は、ポップアップの手元の
+  // 値ではなく、保存済みの最新の値を読み直して使う。
+  // リロードするのは、ポップアップが今回追加した除外（added: { key, id } の配列）が、読み直した時点でも同じidで
+  // 保存されていて、現在のページに当てはまるときだけにする。次の場合はリロードせず、書きかけの内容を守る
+  // （ほかのタブでの変更と同じく、次にページを移ったときに反映する）
+  // - 通知のあとで取り消された（削除して再追加された場合も、idが変わるので取り消されたものとして扱う）
+  // - 別のタブで追加されたリポジトリ単位の除外などだけが当てはまる
+  // - 判定の途中でポップアップのスイッチがまた押された（holdExclusionReload）。押された操作が終わったあと、
+  //   ポップアップが改めて通知する
+  let reloadDecisionSeq = 0;
+
+  function decideReloadAfterPopupChange(added, attempt) {
+    const seq = ++reloadDecisionSeq;
+    const { isExclusionKey, isPathExcluded } = globalThis.GitHubUITranslator;
+    const candidates = added.filter((entry) => isExclusionKey(entry?.key) && typeof entry.id === 'string');
+    exclusionLoader.loadItems()
+      .then((items) => {
+        if (seq !== reloadDecisionSeq) return;
+        popupExclusionsApplied = true;
+        exclusions = exclusionsFromItems(items);
+        const stillAdded = candidates.filter(({ key, id }) => items[key]?.id === id);
+        const addedExclusions = exclusionsFromItems(Object.fromEntries(stillAdded.map(({ key }) => [key, items[key]])));
+        applyExclusions({ reloadIfExcluded: isPathExcluded(location.pathname, addedExclusions) });
+      })
+      .catch((e) => {
+        // 読み込めなければ、少し間をおいて最新の設定で判定し直す（その間に新しい判定が始まっていたら、そちらに任せる）
+        if (seq !== reloadDecisionSeq) return;
+        console.error('[GitHub UI Translator] 除外の設定を読み込めませんでした', e);
+        if (attempt >= EXCLUSION_RETRY_DELAYS.length) return;
+        setTimeout(() => {
+          if (seq === reloadDecisionSeq) decideReloadAfterPopupChange(added, attempt + 1);
+        }, EXCLUSION_RETRY_DELAYS[attempt]);
+      });
+  }
+
+  // ポップアップからの問い合わせに答える。ポップアップは"tabs"権限がなくタブのURLを
+  // 読めないため、表示中のページのパスとリポジトリはcontent.jsが返す
+  chrome.runtime.onMessage?.addListener((message, sender, sendResponse) => {
+    if (sender?.id && sender.id !== chrome.runtime.id) return;
+    if (message?.type === 'getPageInfo') {
+      sendResponse({
+        path: globalThis.GitHubUITranslator.normalizePagePath(location.pathname),
+        repository: currentRepository()
+      });
+    } else if (message?.type === 'holdExclusionReload') {
+      // ポップアップでスイッチが押された。判定中の読み込み結果の反映とリロードを取り消す。
+      // 取り消した判定の追加は、ポップアップが次の通知に含め直す
+      reloadDecisionSeq++;
+    } else if (message?.type === 'applyExclusions') {
+      decideReloadAfterPopupChange(Array.isArray(message.added) ? message.added : [], 0);
+    }
+  });
+
   (async () => {
+    const settings = await getSettings();
+    if (!settings.enabled || !settings.language) return;
+    activeSettings = settings;
+    // 翻訳用のMutationObserverより先に作り、ページ移動の判定を翻訳より先に行う
+    watchNavigation();
+    applyExclusions({ reloadIfExcluded: false });
+  })();
+
+  async function startTranslation(settings) {
+    dictionaryLoading = true;
     const {
-      enabled,
       language,
       translateGlobalHeader: globalHeaderEnabled,
       showOriginalOnHover: originalOnHoverEnabled,
       editOnAltClick
-    } = await getSettings();
-    if (!enabled || !language) return;
+    } = settings;
     translateGlobalHeader = globalHeaderEnabled;
     showOriginalOnHover = originalOnHoverEnabled;
 
     const { dict, bundled } = await loadDictionary(language);
-    if (Object.keys(bundled).length === 0) return;
+    dictionaryLoading = false;
+    // 辞書を読み込む間に、ほかのタブでこのページが除外されたり、除外したページへ移ったりしていたら
+    // 始めない。あとで除外していないページへ移るか除外が解除されたら、applyExclusionsが始め直す
+    if (isCurrentPageExcluded()) return;
+    // 辞書を読み込めなかったときは開始済みとして扱い、始め直さない。辞書ファイルが壊れているなど
+    // 読み直しても直らないことが多く、ページを移るたびに読み込みとエラー出力を繰り返さないようにする
+    // retranslatePageは設定しないので、翻訳していないページを除外したページへ移ってもリロードしない
+    if (Object.keys(bundled).length === 0) {
+      dictionaryUnavailable = true;
+      return;
+    }
     if (editOnAltClick) enableAltClickEditor(language, bundled);
     // 言語コード（ja、zh-CN、pt-BR等）はそのままBCP 47の言語タグとして使える
     relativeTimeLang = language;
@@ -1991,6 +2181,9 @@
     }
 
     function handleMutations(mutations) {
+      // 日付はミューテーションの処理中にも書き換えるため、再走査を待たずに除外を確認する
+      checkNavigation();
+      if (reloadPendingPath !== null) return;
       for (const mutation of mutations) {
         if (showOriginalOnHover) {
           // characterDataは変更されたテキストノードの親要素、childListは子ノードの
@@ -2027,6 +2220,13 @@
     // その間にGitHub側のスクリプトは走らないが、属性の書き換えでカスタム要素の
     // コールバックが同期的にDOMを変えうるため、それ以外のレコードは通常どおり処理する
     function translateAndFlush(roots) {
+      // 除外したページへ移った直後なら、翻訳せずにリロードを待つ
+      checkNavigation();
+      if (reloadPendingPath !== null) {
+        observer.takeRecords();
+        selfWrittenNodes.clear();
+        return;
+      }
       for (const root of roots) {
         if (root.isConnected) translateAll(root, dict);
       }
@@ -2043,9 +2243,12 @@
       characterData: true
     });
 
-    // 初回翻訳の時点で既に存在するhydration待ちパーシャルにも監視を張る
-    watchPendingPartials(document.body);
-    translateAndFlush([document.body]);
+    // 初回やリロードの取り消し後に、監視を始めていないhydration待ちパーシャルも拾う
+    retranslatePage = () => {
+      watchPendingPartials(document.body);
+      translateAndFlush([document.body]);
+    };
+    retranslatePage();
 
     // ブラウザの「戻る/進む」でbfcacheからページが復元された場合、
     // DOM変更を伴わないことがありMutationObserverだけでは検知できないため、
@@ -2055,7 +2258,7 @@
         translateAndFlush([document.body]);
       }
     });
-  })();
+  }
 
   // ポップアップで設定（ON/OFF・言語）を変更したら、このタブ自身をリロードして
   // 反映する。ポップアップ側からはリロードしない（GitHubのタブを探すには"tabs"権限か
@@ -2070,6 +2273,15 @@
     const reloadKeys = ['enabled', 'language', 'translateGlobalHeader', 'showOriginalOnHover', 'editOnAltClick'];
     if (reloadKeys.some((key) => key in changes)) {
       location.reload();
+      return;
+    }
+    // 除外の設定はほかのタブ（ポップアップ・オプションページ）での変更。除外を解除したページは
+    // その場で翻訳を始め、除外したページはリロードせず、次にページを移ったときに反映する
+    const { applyExclusionChanges, isExclusionKey } = globalThis.GitHubUITranslator;
+    if (Object.keys(changes).some(isExclusionKey)) {
+      exclusionLoader.recordChanges(changes);
+      exclusions = applyExclusionChanges(exclusions, changes);
+      applyExclusions({ reloadIfExcluded: false });
     }
   });
 })();

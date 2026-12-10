@@ -87,6 +87,13 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - 扩展更新前已打开的 GitHub 标签页可能不会自动重新加载。如果设置没有生效，请手动重新加载标签页。
 - 在扩展选项页面中，可以查看内置词典信息和扩展版本。Chrome 使用 `chrome://extensions`，Edge 使用 `edge://extensions`，Firefox 使用 `about:addons`。
 
+### 不翻译的页面
+
+- 在弹出窗口中开启“不翻译此页面”，即可不再翻译当前页面。开启“不翻译此仓库”，则该仓库的所有页面（Issue、Pull Request、代码等）都不再翻译。
+- 页面按 URL 路径区分，`?tab=...` 等查询参数和 `#` 之后的内容不作区分。
+- 更改设置的标签页会立即生效（设为不翻译时会重新加载）。其他已打开的 GitHub 标签页不会重新加载，以免丢失正在输入的内容；在下次切换页面时生效。取消设置后，已打开的标签页会立即开始翻译。
+- 在选项页面的“不翻译的页面”中可以查看不翻译的页面和仓库，删除后将重新翻译。
+
 ### 我的译文（用户词典）
 
 ![选项页面中的我的译文](docs/images/user-dictionary-zh-CN.png)

@@ -87,6 +87,13 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Tabs that were already open before the extension was updated may not reload automatically. If a setting does not take effect, reload the tab manually.
 - Open the extension options page (`chrome://extensions` on Chrome, `edge://extensions` on Edge, or `about:addons` on Firefox) to view the bundled dictionary information and extension version.
 
+### Pages not translated
+
+- Turn on "Don't translate this page" in the popup to stop translating the current page. Turn on "Don't translate this repository" to stop translating every page of that repository (issues, pull requests, code, and so on).
+- Pages are matched by their URL path. Query strings such as `?tab=...` and anything after `#` are ignored.
+- The tab where you change the setting applies it right away (it reloads when you stop translating). Other open GitHub tabs do not reload, so you don't lose anything you are typing; they apply the change the next time you move to another page. When you turn the setting off, open tabs start translating right away.
+- The options page lists the pages and repositories you excluded under "Pages not translated". Remove one to translate it again.
+
 ### Your own translations (user dictionary)
 
 ![Your translations on the options page](docs/images/user-dictionary-en.png)

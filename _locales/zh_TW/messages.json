@@ -282,5 +282,47 @@
   },
   "importError": {
     "message": "無法匯入此檔案。"
+  },
+  "excludePageLabel": {
+    "message": "不翻譯此頁面"
+  },
+  "excludeRepositoryLabel": {
+    "message": "不翻譯此儲存庫"
+  },
+  "exclusionUnavailableHint": {
+    "message": "開啟 GitHub 頁面後，即可設定不翻譯該頁面或儲存庫。"
+  },
+  "pageExcludedStatus": {
+    "message": "此頁面不翻譯"
+  },
+  "exclusionsHeading": {
+    "message": "不翻譯的頁面"
+  },
+  "exclusionsDescription": {
+    "message": "你在彈出視窗中設定為不翻譯的頁面和儲存庫。刪除後將重新翻譯。"
+  },
+  "exclusionTypeColumn": {
+    "message": "類型"
+  },
+  "exclusionTargetColumn": {
+    "message": "頁面或儲存庫"
+  },
+  "exclusionTypePage": {
+    "message": "頁面"
+  },
+  "exclusionTypeRepository": {
+    "message": "儲存庫"
+  },
+  "removeExclusionButton": {
+    "message": "刪除"
+  },
+  "exclusionsEmpty": {
+    "message": "沒有不翻譯的頁面或儲存庫。"
+  },
+  "exclusionSaveError": {
+    "message": "無法儲存設定。瀏覽器儲存空間可能已滿。"
+  },
+  "exclusionLoadError": {
+    "message": "無法載入不翻譯的頁面設定。"
   }
 }

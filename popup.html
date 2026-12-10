@@ -136,6 +136,17 @@
     line-height: 1.45;
     color: var(--muted);
   }
+  /* 除外の対象（パス・owner/repo）。長いパスは1行に収めて省略する */
+  .target {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11px;
+  }
+  .target:empty { display: none; }
+  .option[hidden] { display: none; }
+  .exclusion-error { margin: 0 12px 10px; }
   .warning {
     padding: 4px 8px;
     border-radius: 6px;
@@ -234,6 +245,33 @@
     <div class="field">
       <label for="language" data-i18n="languageLabel">Language</label>
       <select id="language"></select>
+    </div>
+
+    <!-- 表示中のページ・リポジトリを翻訳しない設定。popup.jsがcontent.jsにページの情報を問い合わせる -->
+    <div class="card" id="exclusion-card">
+      <div class="option" id="exclude-page-option">
+        <div class="row">
+          <label class="option-label" for="exclude-page-toggle" data-i18n="excludePageLabel">Don't translate this page</label>
+          <label class="switch">
+            <input type="checkbox" id="exclude-page-toggle" disabled>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <p class="hint target" id="exclude-page-target"></p>
+      </div>
+      <div class="option" id="exclude-repo-option">
+        <div class="row">
+          <label class="option-label" for="exclude-repo-toggle" data-i18n="excludeRepositoryLabel">Don't translate this repository</label>
+          <label class="switch">
+            <input type="checkbox" id="exclude-repo-toggle" disabled>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <p class="hint target" id="exclude-repo-target"></p>
+      </div>
+      <p class="warning exclusion-error" id="exclusion-load-error" data-i18n="exclusionLoadError" role="alert" hidden>Could not load the pages not to translate.</p>
+      <p class="warning exclusion-error" id="exclusion-error" data-i18n="exclusionSaveError" role="alert" hidden>Could not save the setting. The browser storage may be full.</p>
+      <p class="option hint" id="exclusion-unavailable" data-i18n="exclusionUnavailableHint" hidden>Open a page on GitHub to stop translating that page or repository.</p>
     </div>
 
     <div class="card">

@@ -282,5 +282,47 @@
   },
   "importError": {
     "message": "このファイルはインポートできませんでした。"
+  },
+  "excludePageLabel": {
+    "message": "このページを翻訳しない"
+  },
+  "excludeRepositoryLabel": {
+    "message": "このリポジトリを翻訳しない"
+  },
+  "exclusionUnavailableHint": {
+    "message": "GitHubのページを開くと、そのページやリポジトリを翻訳しないように設定できます。"
+  },
+  "pageExcludedStatus": {
+    "message": "このページは翻訳しません"
+  },
+  "exclusionsHeading": {
+    "message": "翻訳しないページ"
+  },
+  "exclusionsDescription": {
+    "message": "ポップアップで翻訳しないように設定したページとリポジトリです。削除すると、再び翻訳します。"
+  },
+  "exclusionTypeColumn": {
+    "message": "種類"
+  },
+  "exclusionTargetColumn": {
+    "message": "ページまたはリポジトリ"
+  },
+  "exclusionTypePage": {
+    "message": "ページ"
+  },
+  "exclusionTypeRepository": {
+    "message": "リポジトリ"
+  },
+  "removeExclusionButton": {
+    "message": "削除"
+  },
+  "exclusionsEmpty": {
+    "message": "翻訳しないページやリポジトリはありません。"
+  },
+  "exclusionSaveError": {
+    "message": "設定を保存できませんでした。ブラウザーの保存領域がいっぱいになっている可能性があります。"
+  },
+  "exclusionLoadError": {
+    "message": "翻訳しないページの設定を読み込めませんでした。"
   }
 }

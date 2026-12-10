@@ -10,6 +10,10 @@ const {
   localizeDocument,
   mergeDictionaries,
   normalizeTranslation,
+  exclusionKey,
+  isExclusionKey,
+  loadExclusions,
+  saveExclusion,
   saveUserEntries,
   stripJsonComments,
   updateUserEntry,
@@ -703,9 +707,192 @@ async function initUserDictionary(languages) {
   await selectLanguage(initial);
 }
 
+// ==== 翻訳しないページ・リポジトリ ====
+//
+// ポップアップで除外したページ（パス）とリポジトリ（owner/repo）を一覧にし、1件ずつ解除できるようにする。
+// 解除すると、そのページを開いているタブはstorage.onChangedを受けてその場で翻訳を始める。
+// 除外は1件ごとのキーで保存しているので、削除はその1件のキーを消すだけで、ほかの場所での変更を打ち消さない
+// 削除の保存を処理中の項目のキー。二重クリックで同じ削除を重ねないために使い、保存が終わったら外す
+const removingExclusions = new Set();
+// このページで削除した項目のキー -> { clickedSeq, savedSeq }。clickedSeqは削除ボタンを押した時点、savedSeqは
+// 保存し終えた時点（保存中はnull）のexclusionsRenderSeq。
+// 押したあとに始まった描画で、フォーカスしていた項目が消えていれば「自分で削除した」として次の行の削除ボタンへ移す。
+// storage.onChangedは保存完了のコールバックより先に届くことがあるので、記録は保存の完了ではなく押した時点で付ける。
+// 記録は、押したあとに始まった描画で項目が消えていたら外す。保存し終えたあとに始まった描画で項目が残っていたら
+// （ほかの画面で再追加された）、そのときも外し、再追加された行をあとで外から消されたときに取り違えない
+const removedExclusions = new Map();
+
+// 除外の一覧を読み込めなかったか。読み込めなかったときは、このタブを開き直したときや
+// storageが変わったときに読み直す
+let exclusionsLoadFailed = false;
+// 描画を始めるたびに増やす。読み込みは完了の順番が入れ替わることがあるので、最後に始めた読み込みの
+// 結果だけを描画する（古い結果で表を置き換えると、削除済みの行が戻る）
+let exclusionsRenderSeq = 0;
+
+async function renderExclusions() {
+  const seq = ++exclusionsRenderSeq;
+  const loadError = document.getElementById('exclusions-load-error');
+  let excludedPages;
+  let excludedRepos;
+  try {
+    ({ excludedPages, excludedRepos } = await loadExclusions());
+    if (seq !== exclusionsRenderSeq) return;
+  } catch (e) {
+    if (seq !== exclusionsRenderSeq) return;
+    // 読み込めなくても、ほかのセクション（自分の訳・辞書情報）の初期化は続ける
+    console.error('[GitHub UI Translator] 除外の設定を読み込めませんでした', e);
+    exclusionsLoadFailed = true;
+    loadError.textContent = getMessage('exclusionLoadError');
+    document.getElementById('exclusions-table').hidden = true;
+    document.getElementById('exclusions-empty').hidden = true;
+    return;
+  }
+  exclusionsLoadFailed = false;
+  loadError.textContent = '';
+  const tbody = document.getElementById('exclusions');
+  // 行はすべて作り直すので、フォーカスを作り直したあとの行へ戻す。フォーカスしていた項目が残っていれば
+  // 同じ項目の同じ操作（リンクか削除ボタン）へ戻す（ほかの場所で別の項目が消えても、行番号でずれない）。
+  // 自分で削除したときは次の削除ボタンへ移し、続けて操作できるようにする。
+  // 外部の更新でフォーカス先が消えたときは、別の項目を誤って削除しないようにする
+  const focusedRowIndex = [...tbody.rows].findIndex((tr) => tr.contains(document.activeElement));
+  const focused = focusedRowIndex === -1 ? null : {
+    type: tbody.rows[focusedRowIndex].dataset.type,
+    value: tbody.rows[focusedRowIndex].dataset.value,
+    control: document.activeElement.tagName === 'A' ? 'a' : 'button'
+  };
+  const rows = [
+    ...excludedRepos.map((value) => ({ type: 'repo', value, href: `https://github.com/${value}` })),
+    ...excludedPages.map((value) => ({ type: 'page', value, href: `https://github.com${value}` }))
+  ];
+  tbody.replaceChildren(...rows.map(({ type, value, href }) => {
+    const tr = document.createElement('tr');
+    tr.dataset.type = type;
+    tr.dataset.value = value;
+    const typeCell = document.createElement('td');
+    typeCell.textContent = getMessage(type === 'page' ? 'exclusionTypePage' : 'exclusionTypeRepository');
+    const targetCell = document.createElement('td');
+    targetCell.className = 'target';
+    const link = document.createElement('a');
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = value;
+    targetCell.appendChild(link);
+    const actionCell = document.createElement('td');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = getMessage('removeExclusionButton');
+    button.addEventListener('click', () => removeExclusion(type, value));
+    actionCell.appendChild(button);
+    tr.append(typeCell, targetCell, actionCell);
+    return tr;
+  }));
+  document.getElementById('exclusions-table').hidden = rows.length === 0;
+  document.getElementById('exclusions-empty').hidden = rows.length > 0;
+  if (focused) {
+    const sameRow = [...tbody.rows].find((tr) => tr.dataset.type === focused.type && tr.dataset.value === focused.value);
+    const adjacentRow = tbody.rows[Math.min(focusedRowIndex, rows.length - 1)];
+    const record = removedExclusions.get(exclusionKey(focused.type, focused.value));
+    const removedHere = Boolean(record) && seq > record.clickedSeq;
+    const nextRow = sameRow || (focused.control === 'a' || removedHere ? adjacentRow : null);
+    const target = nextRow?.querySelector(focused.control) ?? document.getElementById('panel-exclusions');
+    target.focus();
+  }
+  // 自分で削除した記録は、保存のあとに始まった描画で外す。削除のあとの自分の描画が
+  // storage.onChangedからの描画に追い越されても、追い越した側の描画で「自分で削除した」と分かる
+  const listedKeys = new Set(rows.map(({ type, value }) => exclusionKey(type, value)));
+  for (const [key, { clickedSeq, savedSeq }] of removedExclusions) {
+    const gone = seq > clickedSeq && !listedKeys.has(key);
+    const readded = savedSeq !== null && seq > savedSeq && listedKeys.has(key);
+    if (gone || readded) removedExclusions.delete(key);
+  }
+}
+
+async function removeExclusion(type, value) {
+  const key = exclusionKey(type, value);
+  if (removingExclusions.has(key)) return;
+  removingExclusions.add(key);
+  const errorText = document.getElementById('exclusions-error');
+  errorText.textContent = '';
+  const record = { clickedSeq: exclusionsRenderSeq, savedSeq: null };
+  removedExclusions.set(key, record);
+  try {
+    await saveExclusion(type, value, false);
+    record.savedSeq = exclusionsRenderSeq;
+  } catch (e) {
+    console.error('[GitHub UI Translator] 除外の設定を保存できませんでした', e);
+    errorText.textContent = getMessage('exclusionSaveError');
+    if (removedExclusions.get(key) === record) removedExclusions.delete(key);
+  } finally {
+    // 保存が終われば、同じ項目をまた削除できる（ほかの画面で再追加された行を消すときなど）
+    removingExclusions.delete(key);
+  }
+  await renderExclusions();
+}
+
+chrome.storage.onChanged?.addListener((changes, area) => {
+  if (area !== 'local' || !Object.keys(changes).some(isExclusionKey)) return;
+  renderExclusions();
+});
+
+// ==== タブ ====
+//
+// 選んだタブはURLのハッシュ（#exclusions など）に残す。再読み込みしても同じタブを開き、
+// ほかの画面からも options.html#exclusions のように特定のタブへリンクできる
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const DEFAULT_TAB = 'translations';
+
+function selectTab(name, { focus = false } = {}) {
+  const selectedName = selectTabPanel(name, { focus });
+  // 除外の一覧を読み込めていなければ、タブを開いたときに読み直す
+  if (selectedName === 'exclusions' && exclusionsLoadFailed) renderExclusions();
+  return selectedName;
+}
+
+function selectTabPanel(name, { focus = false } = {}) {
+  const target = tabs.find((tab) => tab.dataset.tab === name) || tabs.find((tab) => tab.dataset.tab === DEFAULT_TAB);
+  for (const tab of tabs) {
+    const selected = tab === target;
+    tab.setAttribute('aria-selected', String(selected));
+    // キーボードでは選択中のタブだけにTabキーで移り、タブ間は矢印キーで移る（WAI-ARIAのタブの操作）
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+  if (focus) target.focus();
+  return target.dataset.tab;
+}
+
+function tabFromHash() {
+  return location.hash.slice(1) || DEFAULT_TAB;
+}
+
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => {
+    const name = selectTab(tab.dataset.tab);
+    // 履歴を増やさない（戻るボタンでタブを1つずつさかのぼらないようにする）
+    history.replaceState(null, '', `#${name}`);
+  });
+  tab.addEventListener('keydown', (event) => {
+    const next = {
+      ArrowRight: tabs[(i + 1) % tabs.length],
+      ArrowLeft: tabs[(i - 1 + tabs.length) % tabs.length],
+      Home: tabs[0],
+      End: tabs[tabs.length - 1]
+    }[event.key];
+    if (!next) return;
+    event.preventDefault();
+    const name = selectTab(next.dataset.tab, { focus: true });
+    history.replaceState(null, '', `#${name}`);
+  });
+});
+
+window.addEventListener('hashchange', () => selectTab(tabFromHash()));
+selectTab(tabFromHash());
+
 async function initialize() {
   localizeDocument();
   showVersion();
+  await renderExclusions();
   let languages;
   try {
     languages = await loadLanguages();
@@ -725,6 +912,6 @@ async function initialize() {
 }
 
 // 拡張機能の外（テスト）から呼べるようにする
-globalThis.GitHubUITranslatorOptions = { importUserDictionaries, exportUserDictionaries };
+globalThis.GitHubUITranslatorOptions = { importUserDictionaries, exportUserDictionaries, removeExclusion };
 
 initialize();

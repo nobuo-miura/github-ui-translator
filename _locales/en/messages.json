@@ -282,5 +282,47 @@
   },
   "importError": {
     "message": "This file could not be imported."
+  },
+  "excludePageLabel": {
+    "message": "Don't translate this page"
+  },
+  "excludeRepositoryLabel": {
+    "message": "Don't translate this repository"
+  },
+  "exclusionUnavailableHint": {
+    "message": "Open a page on GitHub to stop translating that page or repository."
+  },
+  "pageExcludedStatus": {
+    "message": "This page is not translated"
+  },
+  "exclusionsHeading": {
+    "message": "Pages not translated"
+  },
+  "exclusionsDescription": {
+    "message": "Pages and repositories you chose not to translate in the popup. Remove one to translate it again."
+  },
+  "exclusionTypeColumn": {
+    "message": "Type"
+  },
+  "exclusionTargetColumn": {
+    "message": "Page or repository"
+  },
+  "exclusionTypePage": {
+    "message": "Page"
+  },
+  "exclusionTypeRepository": {
+    "message": "Repository"
+  },
+  "removeExclusionButton": {
+    "message": "Remove"
+  },
+  "exclusionsEmpty": {
+    "message": "No pages or repositories are excluded."
+  },
+  "exclusionSaveError": {
+    "message": "Could not save the setting. The browser storage may be full."
+  },
+  "exclusionLoadError": {
+    "message": "Could not load the pages not to translate."
   }
 }

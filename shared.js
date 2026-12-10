@@ -355,20 +355,162 @@
     return url.length > MAX_ISSUE_URL_LENGTH ? null : url;
   }
 
+  // ==== 翻訳しないページ・リポジトリ ====
+  //
+  // ポップアップで選んだページ（パス）とリポジトリ（owner/repo）を、chrome.storage.localに
+  // 1件ごとに別のキー "exclude:page:<パス>"・"exclude:repo:<owner/repo>" で、値 { at: 追加日時, id: 保存ごとの識別子 }
+  // として保存する。idは、削除して同じ除外を再追加したときに、前の追加と見分けるために使う。
+  // 1つの配列にまとめると、ポップアップとオプション画面がそれぞれ読み込んでから書き戻す間に、
+  // もう一方の変更を打ち消してしまう。1件ごとのキーなら追加はset、削除はremoveの1回で済み、
+  // 読み込みと書き戻しの間の競合が起きない（ユーザー辞書と同じ考え方）。
+  // 判定ではクエリ（?tab=…）とハッシュは見ず、パスだけを見る
+  const EXCLUSION_KEY_PATTERN = /^exclude:(page|repo):(.+)$/;
+
+  // 1区間目がこれらのパスは、ユーザー・Organizationではなく、GitHub自体のページ。
+  // GitHubはこれらの名前をユーザー名として登録させないため、/settings/profile などを
+  // リポジトリと取り違えない
+  const NON_REPOSITORY_OWNERS = new Set([
+    'about', 'account', 'achievements', 'advisories', 'apps', 'blog', 'codespaces', 'collections',
+    'contact', 'copilot', 'customer-stories', 'dashboard', 'discussions', 'education', 'enterprise',
+    'enterprises', 'events', 'explore', 'features', 'github-copilot', 'home', 'issues', 'login',
+    'marketplace', 'models', 'new', 'notifications', 'orgs', 'organizations', 'password_reset',
+    'pricing', 'pulls', 'readme', 'repos', 'resources', 'search', 'security', 'sessions', 'settings',
+    'site', 'solutions', 'sponsors', 'stars', 'team', 'topics', 'trending', 'users', 'watching'
+  ]);
+
+  // 判定・保存に使う形にパスをそろえる。末尾のスラッシュを除き、オーナー名・リポジトリ名
+  // （先頭の2区間）はGitHubが大文字小文字を区別しないので小文字にする。
+  // 3区間目以降（ブランチ名・ファイルパスなど）は区別されるのでそのままにする
+  function normalizePagePath(pathname) {
+    const path = String(pathname || '/').replace(/\/+$/, '') || '/';
+    return path
+      .split('/')
+      .map((segment, i) => (i === 1 || i === 2 ? segment.toLowerCase() : segment))
+      .join('/');
+  }
+
+  // パスが属するリポジトリを "owner/repo"（小文字）で返す。リポジトリのページでなければnull
+  function repositoryFromPath(pathname) {
+    const [owner, repo] = normalizePagePath(pathname).split('/').filter(Boolean);
+    if (!owner || !repo || NON_REPOSITORY_OWNERS.has(owner)) return null;
+    return `${owner}/${repo}`;
+  }
+
+  function isPathExcluded(pathname, { excludedPages = [], excludedRepos = [] } = {}) {
+    if (Array.isArray(excludedPages) && excludedPages.includes(normalizePagePath(pathname))) return true;
+    const repository = repositoryFromPath(pathname);
+    return Boolean(repository) && Array.isArray(excludedRepos) && excludedRepos.includes(repository);
+  }
+
+  // type: 'page'（パス）または 'repo'（owner/repo）
+  function exclusionKey(type, value) {
+    return `exclude:${type}:${value}`;
+  }
+
+  function isExclusionKey(key) {
+    return EXCLUSION_KEY_PATTERN.test(key);
+  }
+
+  // chrome.storage.localの全項目から、除外したページとリポジトリの一覧を作る（追加した順）
+  function exclusionsFromItems(items) {
+    const entries = [];
+    for (const [key, entry] of Object.entries(items || {})) {
+      const match = key.match(EXCLUSION_KEY_PATTERN);
+      if (match) entries.push({ type: match[1], value: match[2], at: String(entry?.at ?? '') });
+    }
+    entries.sort((a, b) => a.at.localeCompare(b.at));
+    const valuesOf = (type) => entries.filter((entry) => entry.type === type).map((entry) => entry.value);
+    return { excludedPages: valuesOf('page'), excludedRepos: valuesOf('repo') };
+  }
+
+  async function loadExclusions() {
+    return exclusionsFromItems(await storageCall('get', null));
+  }
+
+  // storage.onChangedで届いた変更を、手元の一覧に反映した新しい一覧を返す
+  function applyExclusionChanges(exclusions, changes) {
+    const next = { excludedPages: [...exclusions.excludedPages], excludedRepos: [...exclusions.excludedRepos] };
+    for (const [key, change] of Object.entries(changes || {})) {
+      const match = key.match(EXCLUSION_KEY_PATTERN);
+      if (!match) continue;
+      const listName = match[1] === 'page' ? 'excludedPages' : 'excludedRepos';
+      next[listName] = next[listName].filter((value) => value !== match[2]);
+      if (change?.newValue !== undefined) next[listName].push(match[2]);
+    }
+    return next;
+  }
+
+  // 除外のキーと保存値をまとめて読み込む。読み込み中のstorage.onChangedはrecordChangesで受け取り、
+  // キーごとの最後の変更を読み込んだ値に重ねる。一覧と保存したidを同じ時点の値から判定できる
+  function createExclusionLoader() {
+    const pendingReads = new Set();
+    return {
+      recordChanges(changes) {
+        for (const [key, change] of Object.entries(changes)) {
+          if (!isExclusionKey(key)) continue;
+          for (const read of pendingReads) read.set(key, change.newValue);
+        }
+      },
+      async loadItems() {
+        const changes = new Map();
+        pendingReads.add(changes);
+        try {
+          const stored = await storageCall('get', null);
+          const items = Object.fromEntries(Object.entries(stored || {}).filter(([key]) => isExclusionKey(key)));
+          for (const [key, value] of changes) {
+            if (value === undefined) delete items[key];
+            else items[key] = value;
+          }
+          return items;
+        } finally {
+          pendingReads.delete(changes);
+        }
+      }
+    };
+  }
+
+  function createExclusionId() {
+    if (typeof crypto?.randomUUID === 'function') return crypto.randomUUID();
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  // 1件の除外を追加（excluded=true）または削除する。保存に失敗したらrejectする。
+  // 追加したときは、保存した除外の識別子（id）を返す
+  async function saveExclusion(type, value, excluded) {
+    const key = exclusionKey(type, value);
+    if (!excluded) {
+      await storageCall('remove', key);
+      return null;
+    }
+    const id = createExclusionId();
+    await storageCall('set', { [key]: { at: new Date().toISOString(), id } });
+    return id;
+  }
+
   globalThis.GitHubUITranslator = {
     ISSUE_LANGUAGE_LABELS,
     MAX_ISSUE_ENTRIES,
     buildIssueUrl,
     clearUserDictionary,
     getDefaultLanguage,
+    applyExclusionChanges,
+    createExclusionLoader,
+    exclusionKey,
+    exclusionsFromItems,
     getMessage,
+    isExclusionKey,
+    isPathExcluded,
     loadBundledDictionary,
+    loadExclusions,
     loadLanguages,
     loadUserDictionary,
     localizeDocument,
     mergeDictionaries,
+    normalizePagePath,
     normalizeTranslation,
+    repositoryFromPath,
     resolveDefaultLanguage,
+    saveExclusion,
     saveUserEntries,
     stripJsonComments,
     updateUserEntry,

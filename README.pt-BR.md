@@ -87,6 +87,13 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - As abas do GitHub que já estavam abertas antes de uma atualização da extensão podem não ser recarregadas automaticamente. Se uma configuração não for aplicada, recarregue a aba manualmente.
 - Abra a página de opções da extensão (`chrome://extensions` no Chrome, `edge://extensions` no Edge ou `about:addons` no Firefox) para consultar as informações dos dicionários incluídos e a versão da extensão.
 
+### Páginas não traduzidas
+
+- Ative "Não traduzir esta página" no pop-up para deixar de traduzir a página atual. Ative "Não traduzir este repositório" para deixar de traduzir todas as páginas desse repositório (issues, pull requests, código etc.).
+- As páginas são identificadas pelo caminho da URL. Parâmetros como `?tab=...` e tudo o que vem depois de `#` são ignorados.
+- A aba em que você altera a configuração a aplica imediatamente (ela é recarregada quando você deixa de traduzir). As outras abas abertas do GitHub não são recarregadas, para que você não perca o que está digitando; elas aplicam a alteração na próxima vez que você mudar de página. Ao desativar a configuração, as abas abertas começam a traduzir imediatamente.
+- A página de opções lista as páginas e os repositórios excluídos em "Páginas não traduzidas". Remova um para traduzi-lo novamente.
+
 ### Suas próprias traduções (dicionário do usuário)
 
 ![Suas traduções na página de opções](docs/images/user-dictionary-pt-BR.png)

@@ -282,5 +282,47 @@
   },
   "importError": {
     "message": "Não foi possível importar este arquivo."
+  },
+  "excludePageLabel": {
+    "message": "Não traduzir esta página"
+  },
+  "excludeRepositoryLabel": {
+    "message": "Não traduzir este repositório"
+  },
+  "exclusionUnavailableHint": {
+    "message": "Abra uma página do GitHub para deixar de traduzir essa página ou repositório."
+  },
+  "pageExcludedStatus": {
+    "message": "Esta página não é traduzida"
+  },
+  "exclusionsHeading": {
+    "message": "Páginas não traduzidas"
+  },
+  "exclusionsDescription": {
+    "message": "Páginas e repositórios que você escolheu não traduzir no pop-up. Remova um para traduzi-lo novamente."
+  },
+  "exclusionTypeColumn": {
+    "message": "Tipo"
+  },
+  "exclusionTargetColumn": {
+    "message": "Página ou repositório"
+  },
+  "exclusionTypePage": {
+    "message": "Página"
+  },
+  "exclusionTypeRepository": {
+    "message": "Repositório"
+  },
+  "removeExclusionButton": {
+    "message": "Remover"
+  },
+  "exclusionsEmpty": {
+    "message": "Nenhuma página ou repositório excluído."
+  },
+  "exclusionSaveError": {
+    "message": "Não foi possível salvar a configuração. O armazenamento do navegador pode estar cheio."
+  },
+  "exclusionLoadError": {
+    "message": "Não foi possível carregar as páginas não traduzidas."
   }
 }
