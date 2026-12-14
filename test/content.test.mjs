@@ -194,9 +194,30 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#p'), '名前');
     page.close();
 
+    page = await loadPage({ url: 'https://github.com/organizations/acme/settings/packages', dict: DICT, body: '<p id="p">Name</p>' });
+    assert.equal(page.text('#p'), '名前');
+    page.close();
+
     // 未確認の画面（例: People）はpを許可しない
     page = await loadPage({ url: 'https://github.com/organizations/acme/settings/people', dict: DICT, body: '<p id="p">Name</p>' });
     assert.equal(page.text('#p'), 'Name');
+  });
+
+  it('高度なセキュリティの全体設定では、トグルの状態・Dependabotの項目名・ランナーの種類を翻訳する', async () => {
+    const body = '<span class="ToggleSwitch-status"><div id="toggle" class="ToggleSwitch-statusOff">Name</div></span>' +
+      '<div id="title" class="text-medium text-semibold">Name</div>' +
+      '<dependabot-runner-settings><span id="runner" class="text-small">Name</span></dependabot-runner-settings>';
+    page = await loadPage({ url: 'https://github.com/organizations/acme/settings/security_analysis', dict: DICT, body });
+    assert.equal(page.text('#toggle'), '名前');
+    assert.equal(page.text('#title'), '名前');
+    assert.equal(page.text('#runner'), '名前');
+    page.close();
+
+    // ほかの画面では対象外
+    page = await loadPage({ url: 'https://github.com/organizations/acme/settings/people', dict: DICT, body });
+    assert.equal(page.text('#toggle'), 'Name');
+    assert.equal(page.text('#title'), 'Name');
+    assert.equal(page.text('#runner'), 'Name');
   });
 
   it('個別に確認済みのページでのみpを翻訳する', async () => {
@@ -796,6 +817,18 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#plain'), 'Name');
   });
 
+  it('PR詳細画面ではミニヘッダーのツールチップを翻訳し、ヘッダー外のツールチップは翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/pull/2',
+      dict: DICT,
+      body: '<div class="miniHeaderInner__PNUGO_"><div class="actions__tWsgi0">' +
+        '<span id="tip" class="prc-TooltipV2-Tooltip-tLeu">Name</span></div></div>' +
+        '<span class="branchWithButton__kbCe0K"><span id="branch" class="prc-TooltipV2-Tooltip-tLeu">Name</span></span>'
+    });
+    assert.equal(page.text('#tip'), '名前');
+    assert.equal(page.text('#branch'), 'Name');
+  });
+
   it('Issue/PR詳細画面ではPrimer Label（状態バッジ）を翻訳し、ほかの画面では翻訳しない', async () => {
     page = await loadPage({ url: 'https://github.com/octo/repo/pull/2', dict: DICT, body: '<span id="l" data-component="Label">Name</span>' });
     assert.equal(page.text('#l'), '名前');
@@ -825,6 +858,37 @@ describe('ページごとの翻訳スコープ', () => {
       assert.equal(page.text('#plain'), 'Name');
     });
   }
+
+  it('OrganizationのCodespaces設定では説明文を翻訳し、選んだメンバー・チームの名前は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/codespaces',
+      dict: DICT,
+      body: `<div id="codespaces-organization-settings"><div><div class="d-flex flex-column">
+          <span id="intro">Name</span>
+          <form><span id="organization-codespaces-allowed-description">Name</span>
+            <span class="FormControl-caption" id="caption">Name</span>
+            <ul><li><span id="member">Name</span></li></ul></form>
+        </div></div></div>
+        <react-partial class="loaded"><p id="p">Name</p></react-partial>`
+    });
+    assert.equal(page.text('#intro'), '名前');
+    assert.equal(page.text('#organization-codespaces-allowed-description'), '名前');
+    assert.equal(page.text('#caption'), '名前');
+    assert.equal(page.text('#p'), '名前');
+    assert.equal(page.text('#member'), 'Name');
+  });
+
+  it('Copilotのクラウドエージェント設定では、冒頭の紹介文と設定の移動を知らせるバナーの本文を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/copilot/coding_agent',
+      dict: DICT,
+      body: `<div class="topBox__AEn5Y5"><span id="intro">Name</span></div>
+        <div data-component="Banner.Description" id="banner">Name</div><div id="plain">Name</div>`
+    });
+    assert.equal(page.text('#intro'), '名前');
+    assert.equal(page.text('#banner'), '名前');
+    assert.equal(page.text('#plain'), 'Name');
+  });
 });
 
 describe('設定', () => {

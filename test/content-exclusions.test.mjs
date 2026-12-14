@@ -127,10 +127,13 @@ describe('ユーザー作成コンテンツへのリンク', () => {
       dict: DICT,
       body: `<nav>
         <a id="tab" data-dd-action-name="pull_requests.navigation.commits" href="/octo/repo/pull/2/commits"><span>Code</span></a>
+        <a id="tab2" data-telemetry-action="pull_requests.navigation.conversation" href="/octo/repo/pull/2"><span>Code</span></a>
         <a id="title" href="/octo/repo/pull/2"><span>Code</span></a>
       </nav>`
     });
+    // 計測用の属性名は data-dd-action-name（旧）と data-telemetry-action（新）のどちらでも判別する
     assert.equal(page.text('#tab'), 'コード');
+    assert.equal(page.text('#tab2'), 'コード');
     assert.equal(page.text('#title'), 'Code');
   });
 
@@ -162,6 +165,21 @@ describe('ユーザー作成コンテンツへのリンク', () => {
     assert.equal(page.text('#other-pr'), 'Code');
     assert.equal(page.text('#no-query'), 'Code');
     assert.equal(page.text('#commit'), 'Code');
+  });
+
+  it('表示中のPRのコンフリクト解決ボタン（Resolve conflicts）は翻訳し、別のPRへのものは翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/pull/2',
+      dict: DICT,
+      body: `<section aria-label="Merge status">
+        <a id="btn" data-component="LinkButton" href="https://github.com/octo/repo/pull/2/conflicts"><span>Code</span></a>
+        <a id="other-pr" data-component="LinkButton" href="/octo/repo/pull/5/conflicts"><span>Code</span></a>
+        <a id="plain" href="/octo/repo/pull/2/conflicts"><span>Code</span></a>
+      </section>`
+    });
+    assert.equal(page.text('#btn'), 'コード');
+    assert.equal(page.text('#other-pr'), 'Code');
+    assert.equal(page.text('#plain'), 'Code');
   });
 });
 
@@ -599,6 +617,41 @@ describe('新しいPR画面のマージボックス', () => {
     assert.equal(page.text('#card'), '一般');
     assert.equal(page.text('#outside'), 'General');
   });
+
+  it('マージの状態パネルでは、セクションの説明・コマンドラインの案内・下部の問いかけを翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/pull/2?panel=mergeStatus',
+      dict: DICT,
+      body: `<div class="mergePartialContainer__VUMolp">
+        <div data-testid="mergebox-border-container">
+          <section aria-label="Conflicts"><div><p id="desc">General</p></div></section>
+          <div><div class="d-flex flex-column"><span id="cli" class="f6">General</span></div></div>
+          <div><span id="confirm">General</span></div>
+        </div>
+        <div data-component="Stack"><span id="draft">General</span></div>
+      </div>
+      <section aria-label="Timeline"><p id="outside">General</p></section>`
+    });
+    assert.equal(page.text('#desc'), '一般');
+    assert.equal(page.text('#cli'), '一般');
+    assert.equal(page.text('#draft'), '一般');
+    // 確認文などほかの<span>と、パネル外の<p>は対象外
+    assert.equal(page.text('#confirm'), 'General');
+    assert.equal(page.text('#outside'), 'General');
+  });
+
+  it('マージの状態パネルと同じ構造でも、PR詳細以外の画面では翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/issues/2',
+      dict: DICT,
+      body: `<div class="mergePartialContainer__VUMolp">
+        <div data-testid="mergebox-border-container">
+          <section aria-label="Conflicts"><div><p id="desc">General</p></div></section>
+        </div>
+      </div>`
+    });
+    assert.equal(page.text('#desc'), 'General');
+  });
 });
 
 describe('画面固有の除外', () => {
@@ -744,5 +797,46 @@ describe('画面固有の除外', () => {
     });
     assert.equal(page.text('#t'), 'ターゲット: Code');
     assert.equal(page.document.querySelector('#t').getAttribute('aria-label'), 'ターゲット: Code');
+  });
+});
+
+describe('Organization Settings > ディスカッション', () => {
+  it('説明文と注意事項は翻訳し、ソースリポジトリの候補行と選択後の表示欄は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/discussions',
+      dict: DICT,
+      body: `<p id="p">General</p><div class="js-org-level-discussion-form"><ul><li id="li">General</li></ul></div>
+        <details class="select-menu"><summary class="select-menu-button btn" role="button">
+        <span id="js-selected-repository-name">Code</span></summary>
+        <details-menu role="menu"><div id="title">General</div>
+        <div class="select-menu-list" id="org-level-repository-menu-list"></div></details-menu></details>`
+    });
+    // 候補行は検索結果として後から読み込まれる
+    page.document.getElementById('org-level-repository-menu-list').innerHTML =
+      `<label class="select-menu-item" role="menuitemradio"><div><input type="radio" name="repo_id" value="1"><div>
+        <span id="name" class="js-repository-name">Code</span><span id="desc">General</span></div></div></label>`;
+    await page.settle();
+    assert.equal(page.text('#p'), '一般');
+    assert.equal(page.text('#li'), '一般');
+    assert.equal(page.text('#title'), '一般');
+    assert.equal(page.text('#name'), 'Code');
+    assert.equal(page.text('#desc'), 'General');
+    assert.equal(page.text('#js-selected-repository-name'), 'Code');
+  });
+
+  it('ソースリポジトリの選択ボタンは、未選択時の固定ラベルだけ翻訳する', async () => {
+    const dict = { ...DICT, 'Choose a repository': 'リポジトリを選択' };
+    page = await loadPage({
+      url: 'https://github.com/organizations/acme/settings/discussions',
+      dict,
+      body: `<details><summary role="button"><span id="js-selected-repository-name">Choose a repository</span></summary>
+        <details-menu role="menu"></details-menu></details>`
+    });
+    assert.equal(page.text('#js-selected-repository-name'), 'リポジトリを選択');
+
+    // 選択後はリポジトリ名に置き換わる。名前が辞書キーと一致しても翻訳しない
+    page.document.getElementById('js-selected-repository-name').textContent = 'Code';
+    await page.settle();
+    assert.equal(page.text('#js-selected-repository-name'), 'Code');
   });
 });
