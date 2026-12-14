@@ -4,57 +4,14 @@
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
 <title>GitHub UI Translator</title>
+<link rel="stylesheet" href="shared.css">
 <style>
   /* 色はGitHub（Primer）の配色に合わせ、OSのダークモードに追従する */
-  :root {
-    --bg: #f6f8fa;
-    --surface: #ffffff;
-    --fg: #1f2328;
-    --muted: #59636e;
-    --border: #d1d9e0;
-    --border-muted: #d1d9e0b3;
-    --accent: #0969da;
-    --success: #1a7f37;
-    --success-emphasis: #1f883d;
-    --attention: #9a6700;
-    --attention-bg: #fff8c5;
-    --neutral-dot: #818b98;
-    --switch-off: #d1d9e0;
-    --focus: #0969da;
-    --shadow: 0 1px 0 #1f23280a;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0d1117;
-      --surface: #151b23;
-      --fg: #f0f6fc;
-      --muted: #9198a1;
-      --border: #3d444d;
-      --border-muted: #3d444db3;
-      --accent: #4493f8;
-      --success: #3fb950;
-      --success-emphasis: #238636;
-      --attention: #d29922;
-      --attention-bg: #bb800926;
-      --neutral-dot: #656c76;
-      --switch-off: #3d444d;
-      --focus: #1f6feb;
-      --shadow: none;
-    }
-  }
-
-  * { box-sizing: border-box; }
   body {
     width: 300px;
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
     font-size: 13px;
-    line-height: 1.5;
-    color: var(--fg);
-    background-color: var(--bg);
   }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
+
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
   /* ヘッダー: タイトル・状態・全体のON/OFF */
@@ -114,10 +71,7 @@
   /* 詳細設定をまとめたカード */
   .card {
     margin-top: 12px;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
     border-radius: 8px;
-    box-shadow: var(--shadow);
   }
   .option {
     padding: 10px 12px;

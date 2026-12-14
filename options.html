@@ -5,63 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title data-i18n="settingsTitle">GitHub UI Translator - Settings</title>
+<link rel="stylesheet" href="shared.css">
 <style>
   /* 色はGitHub（Primer）の配色に合わせ、OSのダークモードに追従する */
-  :root {
-    --bg: #f6f8fa;
-    --surface: #ffffff;
-    --surface-muted: #f6f8fa;
-    --fg: #1f2328;
-    --muted: #59636e;
-    --border: #d1d9e0;
-    --border-muted: #d1d9e0b3;
-    --accent: #0969da;
-    --danger: #d1242f;
-    --danger-hover-bg: #ffebe9;
-    --edited-bg: #fff8c5;
-    --edited-bar: #d4a72c;
-    --attention: #9a6700;
-    --button-bg: #f6f8fa;
-    --button-hover-bg: #eff2f5;
-    --primary: #1f883d;
-    --primary-hover: #1c8139;
-    --focus: #0969da;
-    --shadow: 0 1px 0 #1f23280a;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0d1117;
-      --surface: #151b23;
-      --surface-muted: #0d1117;
-      --fg: #f0f6fc;
-      --muted: #9198a1;
-      --border: #3d444d;
-      --border-muted: #3d444db3;
-      --accent: #4493f8;
-      --danger: #f85149;
-      --danger-hover-bg: #f851491a;
-      --edited-bg: #bb800914;
-      --edited-bar: #d29922;
-      --attention: #d29922;
-      --button-bg: #212830;
-      --button-hover-bg: #262c36;
-      --primary: #238636;
-      --primary-hover: #29903b;
-      --focus: #1f6feb;
-      --shadow: none;
-    }
-  }
-
-  * { box-sizing: border-box; }
   body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
     font-size: 14px;
-    line-height: 1.5;
-    color: var(--fg);
-    background-color: var(--bg);
   }
-  a { color: var(--accent); }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
   /* ページ上部のヘッダー */
@@ -97,10 +46,7 @@
   /* セクションはカードにまとめる */
   .card {
     margin-bottom: 24px;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
     border-radius: 12px;
-    box-shadow: var(--shadow);
   }
   .card-header {
     padding: 16px 20px 12px;
