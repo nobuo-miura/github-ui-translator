@@ -438,6 +438,22 @@
     // 素の<span>で実装されているため許可リストに入らない。ユーザーが付けるラベルは
     // prc-Token-IssueLabelという別の部品で、こちらは除外リスト側で保護される
     { pattern: /^\/[^/]+\/[^/]+\/(issues|pull)\/\d+(\/|$)/, selectors: ['[data-component="Label"]'] },
+    // 新しいPR画面の上部ヘッダー（スクロール時のミニヘッダー）のツールチップ。状態の説明
+    // （「Ready to merge. Workflow approval is still pending. …」）とパネルを開くボタンの説明で、
+    // タイトルはmarkdownTitle__で除外済み。ヘッダー外のツールチップ（ブランチ名等）は含めない
+    { pattern: /^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/, selectors: ['[class*="miniHeaderInner__"] [class*="TooltipV2-Tooltip"]'] },
+    // 新しいPR画面のマージの状態パネル（?panel=mergeStatus）。各セクションの説明（「Merging can be
+    // performed automatically.」等）は固定文言の<p>で、ボタン下の「You can also merge this with the
+    // command line.」と、パネル下部の「Still in progress?」「Not planning to merge?」は素の<span>で
+    // 実装されている。マージ確認文など、ベースブランチ名を含む<span>は対象にしない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/,
+      selectors: [
+        '[class*="mergePartialContainer__"] p',
+        '[data-testid="mergebox-border-container"] > div > .d-flex > span.f6',
+        '[class*="mergePartialContainer__"] > [data-component="Stack"] > span'
+      ]
+    },
     // Issue typesとIssue fieldsの設定画面（個人・Organization、一覧・編集）。<p>は画面の
     // 説明文と「Choose who should be able to see…」等の固定文言だけで、タイプ・フィールドの
     // 説明はinput/textareaの値として表示されることを確認済み
@@ -525,10 +541,16 @@
     // 「description__<hash> descriptionBox」＞「Box__<hash>」の形式で、短いBox__では
     // 範囲が広すぎるため、ハッシュの付かないdescriptionBoxを使う。リンクを含む
     // 一部の説明はテキストノードが分割されるため翻訳されないが、この画面は
-    // ユーザー入力を含まないため許可できる部分だけを許可する
+    // ユーザー入力を含まないため許可できる部分だけを許可する。
+    // Organizationのクラウドエージェント設定（/copilot/coding_agent）では、ページ冒頭の
+    // 紹介文が素の<div class="topBox__<hash>">内の<span>、設定の移動を知らせるバナーの
+    // 本文がPrimerのBanner.Descriptionに入る
     {
       pattern: /^\/[^/]+\/[^/]+\/settings\/copilot\/[a-z_]+$/,
-      selectors: ['p', '[class*="Description-module__Box__"]', '.descriptionBox', '[data-component="FormControl.Caption"]']
+      selectors: [
+        'p', '[class*="Description-module__Box__"]', '.descriptionBox', '[data-component="FormControl.Caption"]',
+        '[class*="topBox__"]', '[data-component="Banner.Description"]'
+      ]
     },
     // リポジトリSettingsの一覧系画面（Branches、Runners・Runner追加、Webhook一覧、
     // Environments、Deploy keys、Secrets・Variables、Autolink references）。
@@ -545,9 +567,11 @@
     // 画面のうち、検証用Organizationで<p>が固定文言だけであることを確認した画面を許可する。
     // Organization名を含む文（削除確認等）は長文中への埋め込みで辞書キーと一致しえない
     {
-      pattern: /^\/organizations\/[^/]+\/settings\/(profile|member_privileges|blocked_users|interaction_limits|moderators|repository-defaults|actions\/caches|security|code-quality|deploy_keys|secrets\/private_registries|oauth_application_policy|personal-access-tokens|apps)$/,
+      pattern: /^\/organizations\/[^/]+\/settings\/(profile|member_privileges|blocked_users|interaction_limits|moderators|repository-defaults|actions\/caches|security|code-quality|deploy_keys|secrets\/private_registries|oauth_application_policy|personal-access-tokens|apps|discussions|packages)$/,
       selectors: ['p']
     },
+    // Organizationのディスカッション設定で、有効にするチェックを入れると表示される注意事項リスト
+    { pattern: /^\/organizations\/[^/]+\/settings\/discussions$/, selectors: ['.js-org-level-discussion-form li'] },
     // Organization名の変更・削除ダイアログ（<dialog>にroleが付かず許可リスト外）の注意事項リストと、
     // Danger zoneの各項目の説明（Primer CSSの.listgroup-item-body）
     // 利用規約の種類の名前（.listgroup-item-title）と、名前の変更ダイアログの警告（.flash）も含める
@@ -558,8 +582,17 @@
     // Member privileges。基本の権限を変更する確認ダイアログ（roleのない<dialog>）の本文と、
     // アプリのアクセスリクエストの選択肢の説明（Primer CSSの.FormControl-caption）
     { pattern: /^\/organizations\/[^/]+\/settings\/member_privileges$/, selectors: ['.Overlay-body', '.FormControl-caption'] },
-    // Organization Settings > Codespaces。プラン未対応時の案内（.flash）
-    { pattern: /^\/organizations\/[^/]+\/settings\/codespaces$/, selectors: ['.flash'] },
+    // Organization Settings > Codespaces。プラン未対応時の案内（.flash）、Codespace ownershipの
+    // 説明（p）、アクセス設定の選択肢の説明（.FormControl-caption）、アクセス設定の冒頭の説明と
+    // 利用規約への同意文（id付きの素の<span>）。特定のメンバー・チームを選んだときに並ぶ
+    // メンバー名・チーム名を拾わないよう、spanは位置とidで限定する
+    {
+      pattern: /^\/organizations\/[^/]+\/settings\/codespaces$/,
+      selectors: [
+        '.flash', 'p', '.FormControl-caption',
+        '#codespaces-organization-settings > div > .flex-column > span', '#organization-codespaces-allowed-description'
+      ]
+    },
     // Organization Settings > 高度なセキュリティ（security_products）の未契約バナー。
     // PrimerのBanner.Descriptionという素の<div>で実装されている
     { pattern: /^\/organizations\/[^/]+\/settings\/security_products$/, selectors: ['[data-component="Banner.Description"]'] },
@@ -584,8 +617,16 @@
     },
     // 高度なセキュリティの各セクション見出し下の説明文（Primer CSSの.Subhead-description）
     // Organizationの同画面では各機能の補足（Copilotライセンスが必要等）がPrimer CSSの
-    // .ControlGroup-item-footerに入る
-    { pattern: /^\/[^/]+\/[^/]+\/settings\/security_analysis$/, selectors: ['.Subhead-description', '.ControlGroup-item-footer'] },
+    // .ControlGroup-item-footerに入る。Organizationの同画面の各トグルの状態（On/Off）は
+    // Primer CSSの.ToggleSwitch-status、Dependabotの項目名は.text-medium、ランナーの
+    // 種類の表示と変更ダイアログの選択肢は<dependabot-runner-settings>内の素の<span>
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/security_analysis$/,
+      selectors: [
+        '.Subhead-description', '.ControlGroup-item-footer',
+        '.ToggleSwitch-status', '.text-medium', 'dependabot-runner-settings span'
+      ]
+    },
     // Deploy key追加画面・メール通知設定画面のチェックボックス/入力欄の説明文。
     // /settings/personal-access-tokens/newと同じ旧世代Primerの.FormControl-caption。
     // タイトル・キー・メールアドレスは入力欄（value）なので翻訳されない
@@ -637,6 +678,14 @@
     {
       pattern: /^\/organizations\/[^/]+\/settings\/billing\/payment_information$/,
       selectors: ['.js-billing-information-linking-summary ul']
+    },
+    // Organizationのディスカッション設定で、ソースリポジトリを選ぶメニュー。候補行には
+    // リポジトリ名と説明（「Star」等が辞書と一致する）が並ぶ。ユーザーが付けた内容なので、
+    // 要素のidで除外する。選んだ行の内容がコピーされるボタン内の表示欄は、未選択時の
+    // 固定ラベルを訳すためisSelectedDiscussionSourceRepositoryで判定する
+    {
+      pattern: /^\/organizations\/[^/]+\/settings\/discussions$/,
+      selectors: ['#org-level-repository-menu-list']
     },
     // セキュリティアドバイザリーのCVSS計算機にある各指標の説明ダイアログ。CVSS仕様書の長い定義文の
     // 中で、値の名前（<strong>Network</strong>等）だけが辞書に一致して訳され、英語の文と混ざるため除外する
@@ -918,8 +967,11 @@
     if (!link) return false;
     // 新しいPR画面のタブ（Overview/Commits/Checks/Files changed）。リンク先が
     // /pull/123や/pull/123/commitsのためPRへのリンクとして除外されてしまうが、
-    // 表示テキストは固定UIなので、言語に依存しないdata-dd-action-nameで判別して許可する
-    if (link.matches('[data-dd-action-name^="pull_requests.navigation."]')) return false;
+    // 表示テキストは固定UIなので、言語に依存しない計測用の属性で判別して許可する。
+    // 属性名は data-dd-action-name から data-telemetry-action に変わったため、両方を見る
+    if (link.matches('[data-dd-action-name^="pull_requests.navigation."], [data-telemetry-action^="pull_requests.navigation."]')) {
+      return false;
+    }
 
     let url;
     try {
@@ -937,6 +989,14 @@
       /^\/[^/]+\/[^/]+\/pull\/\d+$/.test(path) &&
       path === location.pathname &&
       url.searchParams.has('comments')) {
+      return false;
+    }
+
+    // マージボックスの「Resolve conflicts」。表示中のPRの/conflictsへのリンクボタンで、
+    // 表示テキストは固定文言
+    if (link.matches('[data-component="LinkButton"]') &&
+      /^\/[^/]+\/[^/]+\/pull\/\d+\/conflicts$/.test(path) &&
+      path === `${location.pathname.replace(/\/$/, '')}/conflicts`) {
       return false;
     }
 
@@ -1036,6 +1096,16 @@
     if (!stepName) return false;
     const text = stepName.textContent.trim();
     return text !== 'Set up job' && text !== 'Complete job';
+  }
+
+  // Organizationのディスカッション設定で、ソースリポジトリの選択ボタン内の表示欄。
+  // 未選択時は固定ラベル「Choose a repository」、選択後は同じ要素にリポジトリ名が入るため、
+  // 固定ラベルのとき以外は保護する。訳したあとの表示も固定ラベルと一致しなくなるが、
+  // 訳文は辞書キーと一致しないため、保護しても結果は変わらない
+  function isSelectedDiscussionSourceRepository(el) {
+    if (!/^\/organizations\/[^/]+\/settings\/discussions$/.test(location.pathname)) return false;
+    const display = el.closest('#js-selected-repository-name');
+    return Boolean(display) && normalizeText(display.textContent) !== 'Choose a repository';
   }
 
   // グローバルパンくずのリポジトリ切り替えは、候補listboxに用途を示す属性がなく、
@@ -1147,7 +1217,8 @@
   function isExcludedElement(el) {
     return !el || Boolean(el.closest(getExcludeSelector())) ||
       isUnlistedProjectCopyItem(el) ||
-      isUserContentLink(el) || isSavedViewsLink(el) || isWorkflowUserStep(el) || isRepositorySwitcherOption(el) || isCustomDiscussionCategory(el);
+      isUserContentLink(el) || isSavedViewsLink(el) || isWorkflowUserStep(el) || isRepositorySwitcherOption(el) ||
+      isSelectedDiscussionSourceRepository(el) || isCustomDiscussionCategory(el);
   }
 
   // 拡張自身が書き換えたテキストノード。書き込みはcharacterDataミューテーションとして

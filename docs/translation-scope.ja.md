@@ -95,6 +95,7 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | `value` 属性のない `<option>`（表示テキストがそのまま選択値・フォームの送信値になる） | `option:not([value])` を全画面で除外 |
 | セキュリティアドバイザリーのCVSS計算機にある指標の説明ダイアログ（CVSS仕様書の定義文） | `/security/advisories` 配下で `severity-selection-next .Overlay-body li` を除外。定義文中の値の名前（`<strong>Network</strong>` 等）だけが訳されて英語の文と混ざるのを防ぐ |
 | Organizationの支払い情報画面で、紐づけた請求先の氏名・ユーザー名・住所 | `/organizations/<org>/settings/billing/payment_information` で `.js-billing-information-linking-summary ul` を除外 |
+| Organizationのディスカッション設定で、ソースリポジトリの候補（リポジトリ名と説明）と選択後の表示 | `/organizations/<org>/settings/discussions` で `#org-level-repository-menu-list` を除外。選択ボタン内の表示欄（`#js-selected-repository-name`）は、未選択時の固定ラベル「Choose a repository」のときだけ翻訳する |
 | Billingの予算一覧の各行の範囲名（アカウント・Organization・リポジトリ名） | `/settings/billing/budgets`（Organizationも同様）で `strong[class*="NamePart__"]` を除外。製品名（`span` の `NamePart__`）は翻訳する |
 | Billingの概要の使用量の表に並ぶリポジトリ名 | `/settings/billing`（Organizationも同様）で `[class*="nameText__"]` を除外。表の祖先が翻訳対象になっても名前を書き換えないようにする |
 
@@ -144,6 +145,7 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 
 - `[data-component="FormControl.Caption"]` / `[data-component="RadioGroup.Caption"]`（ルールセット作成・編集画面、Agent suggestions for issues（`/settings/suggestions`）。Primerの公開コンポーネント仕様の一部として、内部実装用の`data-testid`より変更されにくいと判断）
 - `[class*="Description-module__Box__"]` / `.descriptionBox`（リポジトリSettings > Copilot（`/settings/copilot/…`）。各機能設定の説明文がこのコンテナに入っている。CSS Modulesのクラス名の形式が変わり、現在はハッシュの付かない`descriptionBox`で一致させている）
+- `[class*="topBox__"]` / `[data-component="Banner.Description"]`（Settings > Copilot（`/settings/copilot/…`）。Organizationのクラウドエージェント設定（`/copilot/coding_agent`）の冒頭の紹介文と、設定の移動を知らせるバナーの本文）
 - `p`（`/settings/suggestions`、`/settings/copilot/…`）／`span`（`/settings/copilot/features` のみ。機能名・バッジ・説明文がすべて素の`<span>`のため、この1画面に限定して許可）
 - `.FormControl-caption`（リポジトリSettings > Actions（`/settings/actions`）。Actions permissions等のラジオボタン・チェックボックスの説明文）
 - `#settings-frame .f5` / `#settings-frame .f6` / `.FormControl-caption`（ユーザー設定 > Accessibility（`/settings/accessibility`）。各設定の説明文と選択肢の説明）
@@ -159,6 +161,8 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 - `p` / `.fgColor-muted` / `[class*="FormControl-Caption"]` / `[class*="TooltipV2-Tooltip"]` / `div.Box-title` / `[class*="RulesetLabel__"]`（作成済みのActionsポリシーの画面（`/<owner>/<repo>/settings/actions/rules/<id>`、`/organizations/<org>/…` も同様）。対象リポジトリの要約、各セクションの問いかけ、各ルールの説明、ツールチップ、「Allowed events」の枠の見出し、見出し横の適用ステータスのバッジ。見出しのポリシー名とワークフローの`Label`は含めない）
 - `.fgColor-muted` / `[class*="FormControl-Caption"]` / `[class*="prc-Flash-Flash"]`（Organizationのリポジトリポリシーの作成・編集画面（`/organizations/<org>/settings/policies/repositories/new`・`<id>`）。各セクションの説明、各ポリシーの説明、未アップグレード時の警告）
 - `.Overlay-body` / `.FormControl-caption`（OrganizationのMember privileges（`/organizations/<org>/settings/member_privileges`）。基本の権限を変更する確認ダイアログの本文と、アプリのアクセスリクエストの選択肢の説明）
+- `p` / `.js-org-level-discussion-form li`（Organizationのディスカッション設定（`/organizations/<org>/settings/discussions`）。説明文と、有効にするチェックを入れると表示される注意事項。ソースリポジトリの候補と選択後のリポジトリ名は除外する）
+- `p` / `.FormControl-caption` / `#codespaces-organization-settings > div > .flex-column > span` / `#organization-codespaces-allowed-description`（OrganizationのCodespaces設定（`/organizations/<org>/settings/codespaces`）。アクセス設定の説明と選択肢の説明、利用規約への同意文、Codespace ownershipの説明。特定のメンバー・チームを選んだときの名前を拾わないよう、spanは位置とidで限定する）
 - `.listgroup-item-title` / `.flash`（Organizationのプロフィール（`/organizations/<org>/settings/profile`）。利用規約の種類の名前（Standard・Corporate）と、名前の変更ダイアログの警告）
 - `p` / `.form-checkbox .note` / `.SelectMenu-title` / `.SelectMenu-blankslate` / `.comment-form-error`（リリースの作成・編集画面（`/releases/new`、`/releases/edit/<タグ>`）。タグの状態メッセージ、添付エラー、サイドバーのガイド文、チェックボックスの説明、ブランチ選択メニューの見出しと候補が空のときの表示、本文のエラー。リリースノートの本文、タイトルの入力欄、アップロード済みアセットの行（ファイル名）は対象に入らない）
 - `ul.Box--responsive > li.Box-row`（リポジトリのSecurityの概要（`/<owner>/<repo>/security` のみ）。各機能の名前・状態・説明の一覧。GitHubの固定の文言だけで、ユーザーの入力は出ない。同じページのアドバイザリー一覧の行（重大度のラベル等）や、アラートの一覧など配下の画面には適用しない）
@@ -169,6 +173,8 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 - リンクを含む説明文は、タグ付きの辞書キーに一致し、既存のテキストノードに訳を配置できる場合に文全体を訳す。改行を挟む本文を一つの訳文から安全に分割できないときは、文全体の置換を見送る
 - `[data-testid="mini-status"] p`（新しいPR詳細画面のマージボックスの各カード。「No approvals required」等の固定文言だけを`<p>`で表示するため、画面を限定せず`p`の除外から外している）
 - `[data-component="Label"]`（Issue/PR詳細画面のみ。会話の「Resolved」やコメントの「Owner」等の状態バッジ。ユーザーが付けるラベルは別部品の`prc-Token-IssueLabel`で、除外される）
+- `[class*="miniHeaderInner__"] [class*="TooltipV2-Tooltip"]`（PR詳細画面のみ。上部のミニヘッダーのツールチップ。マージの状態の説明と、パネルを開くボタンの説明。ブランチ名などヘッダー外のツールチップは含めない）
+- `[class*="mergePartialContainer__"] p` / `[data-testid="mergebox-border-container"] > div > .d-flex > span.f6` / `[class*="mergePartialContainer__"] > [data-component="Stack"] > span`（PR詳細画面のマージの状態パネル。各セクションの説明（「Merging can be performed automatically.」等）、コマンドラインでのマージの案内、下部の「Still in progress?」「Not planning to merge?」。ベースブランチ名を含むマージ確認文の`<span>`は対象にしない）
 
 ### ページ単位でスコープを広げている箇所
 
