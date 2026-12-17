@@ -96,6 +96,8 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | セキュリティアドバイザリーのCVSS計算機にある指標の説明ダイアログ（CVSS仕様書の定義文） | `/security/advisories` 配下で `severity-selection-next .Overlay-body li` を除外。定義文中の値の名前（`<strong>Network</strong>` 等）だけが訳されて英語の文と混ざるのを防ぐ |
 | Organizationの支払い情報画面で、紐づけた請求先の氏名・ユーザー名・住所 | `/organizations/<org>/settings/billing/payment_information` で `.js-billing-information-linking-summary ul` を除外 |
 | Organizationのディスカッション設定で、ソースリポジトリの候補（リポジトリ名と説明）と選択後の表示 | `/organizations/<org>/settings/discussions` で `#org-level-repository-menu-list` を除外。選択ボタン内の表示欄（`#js-selected-repository-name`）は、未選択時の固定ラベル「Choose a repository」のときだけ翻訳する |
+| リポジトリのトピック | `[class*="prc-TopicTag-TopicTag-"]` を除外 |
+| リポジトリ作成画面のオーナー（ユーザー名・Organization名） | `/new`、`/new/import`、`/organizations/<org>/repositories/new` で `#owner-dropdown-header-button [data-component="text"]` と `[role="menu"][aria-labelledby="owner-dropdown-header-button"]` を除外 |
 | Billingの予算一覧の各行の範囲名（アカウント・Organization・リポジトリ名） | `/settings/billing/budgets`（Organizationも同様）で `strong[class*="NamePart__"]` を除外。製品名（`span` の `NamePart__`）は翻訳する |
 | Billingの概要の使用量の表に並ぶリポジトリ名 | `/settings/billing`（Organizationも同様）で `[class*="nameText__"]` を除外。表の祖先が翻訳対象になっても名前を書き換えないようにする |
 
@@ -162,9 +164,11 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 - `.fgColor-muted` / `[class*="FormControl-Caption"]` / `[class*="prc-Flash-Flash"]`（Organizationのリポジトリポリシーの作成・編集画面（`/organizations/<org>/settings/policies/repositories/new`・`<id>`）。各セクションの説明、各ポリシーの説明、未アップグレード時の警告）
 - `.Overlay-body` / `.FormControl-caption`（OrganizationのMember privileges（`/organizations/<org>/settings/member_privileges`）。基本の権限を変更する確認ダイアログの本文と、アプリのアクセスリクエストの選択肢の説明）
 - `p` / `.js-org-level-discussion-form li`（Organizationのディスカッション設定（`/organizations/<org>/settings/discussions`）。説明文と、有効にするチェックを入れると表示される注意事項。ソースリポジトリの候補と選択後のリポジトリ名は除外する）
+- `p` / `.descriptionBox` / `[class*="ToggleSwitch-StatusText"]` / `main form > div > span.fgColor-muted` / `main form > div.text-italic` / `[class*="timelineItemBody__"] .tmp-mt-1.tmp-mb-3`（リポジトリ作成画面とインポート画面（`/new`、`/new/import`、`/organizations/<org>/repositories/new`）。冒頭の説明、必須項目の注記、リポジトリ名の提案文、各設定の説明、トグルの状態）
+- `[data-component="Flash"]` / `[data-component="FormControl.Caption"]` / `[class*="sectionWrapper__"] > span` / `[class*="InfoMessage__"]`（リポジトリのインポート画面（`/new/import`）のみ。サポート終了の案内、公開範囲の説明、インポート元URLの下の案内、作成先の確認文）
 - `p` / `.FormControl-caption` / `#codespaces-organization-settings > div > .flex-column > span` / `#organization-codespaces-allowed-description`（OrganizationのCodespaces設定（`/organizations/<org>/settings/codespaces`）。アクセス設定の説明と選択肢の説明、利用規約への同意文、Codespace ownershipの説明。特定のメンバー・チームを選んだときの名前を拾わないよう、spanは位置とidで限定する）
 - `.listgroup-item-title` / `.flash`（Organizationのプロフィール（`/organizations/<org>/settings/profile`）。利用規約の種類の名前（Standard・Corporate）と、名前の変更ダイアログの警告）
-- `p` / `.form-checkbox .note` / `.SelectMenu-title` / `.SelectMenu-blankslate` / `.comment-form-error`（リリースの作成・編集画面（`/releases/new`、`/releases/edit/<タグ>`）。タグの状態メッセージ、添付エラー、サイドバーのガイド文、チェックボックスの説明、ブランチ選択メニューの見出しと候補が空のときの表示、本文のエラー。リリースノートの本文、タイトルの入力欄、アップロード済みアセットの行（ファイル名）は対象に入らない）
+- `p` / `.form-checkbox .note` / `.SelectMenu-title` / `.SelectMenu-blankslate` / `.comment-form-error` / `.js-releases-marketplace-publish-preview .flash` / `.js-releases-marketplace-publish-preview .Box-row > .color-fg-muted` / `.float-left > span.text-bold.d-inline`（リリースの作成・編集画面（`/releases/new`、`/releases/edit/<タグ>`）。タグの状態メッセージ、添付エラー、サイドバーのガイド文、チェックボックスの説明、ブランチ選択メニューの見出しと候補が空のときの表示、本文のエラー、Marketplaceへの公開欄の確認結果と項目名、サイドバーのガイドの見出し。action.ymlの値（Action名・説明等）、リリースノートの本文、タイトルの入力欄、アップロード済みアセットの行（ファイル名）は対象に入らない）
 - `ul.Box--responsive > li.Box-row`（リポジトリのSecurityの概要（`/<owner>/<repo>/security` のみ）。各機能の名前・状態・説明の一覧。GitHubの固定の文言だけで、ユーザーの入力は出ない。同じページのアドバイザリー一覧の行（重大度のラベル等）や、アラートの一覧など配下の画面には適用しない）
 - `.Subhead-description`（Security Advisoriesの一覧（`/security/advisories`）。ページの説明文だけ。一覧の各行はアドバイザリーのタイトルなので対象にしない）／`p` / `.Subhead-description` / `severity-score` / `severity-selection-next summary` / `.comment-form-error` / `.discussion-sidebar-item > .text-bold` / `.form-group-header > .markdown-body.note[id^="description-"]`（アドバイザリーの作成フォーム（`/security/advisories/new`）。説明文、CVSSスコアの表示部、計算機の見出し、本文のエラー、サイドバーの見出し、Summary・Details等の各入力欄の固定の説明文）
 - `p` / `.flash` / `.FormControl-caption` / `.Box-header .Box-title` / `span.Box-row`（Organization Settings > Billing > Payment information（`/organizations/<org>/settings/billing/payment_information`）。説明文や空のときの表示が安定したクラスのない`<p>`で表示されるため`p`を許可する。紐づけた請求先の氏名・ユーザー名・住所の一覧（`.js-billing-information-linking-summary ul`）は除外する）
@@ -173,6 +177,8 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 - リンクを含む説明文は、タグ付きの辞書キーに一致し、既存のテキストノードに訳を配置できる場合に文全体を訳す。改行を挟む本文を一つの訳文から安全に分割できないときは、文全体の置換を見送る
 - `[data-testid="mini-status"] p`（新しいPR詳細画面のマージボックスの各カード。「No approvals required」等の固定文言だけを`<p>`で表示するため、画面を限定せず`p`の除外から外している）
 - `[data-component="Label"]`（Issue/PR詳細画面のみ。会話の「Resolved」やコメントの「Owner」等の状態バッジ。ユーザーが付けるラベルは別部品の`prc-Token-IssueLabel`で、除外される）
+- リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）の固定文言。ページ全体は許可せず、次の要素だけを対象にする。ブランチ数・タグ数のリンク（`[class*="OverviewContent-module"] > a[href$="/branches"]`・`…[href$="/tags"]`）、スクリーンリーダー用の見出し（`h2[class*="ScreenReaderHeading-module"]`）、ファイル一覧の列見出し（`table[aria-labelledby="folders-and-files"] thead`）、アップロードの案内（`.repo-file-upload-slate h2`）、サイドバーの見出しとAboutの固定リンク（`SidebarSection-module`・`SidebarAbout-module`）、リリース・パッケージ・スポンサー欄の固定文言（`SidebarReleases-module`・`SidebarPackages-module`・`SidebarSponsors-module`）、「Code」メニューの説明（`[class*="CodeDropdownButton"][role="tabpanel"] p`）。ファイル名、コミットメッセージ、リポジトリの説明、リリース名、ユーザー名は対象に入らない
+- `[class*="UseActionBanner-module"]`（リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）。Marketplaceに公開済みのActionの利用を案内するバナー。固定文言だけを表示する）
 - `[class*="miniHeaderInner__"] [class*="TooltipV2-Tooltip"]`（PR詳細画面のみ。上部のミニヘッダーのツールチップ。マージの状態の説明と、パネルを開くボタンの説明。ブランチ名などヘッダー外のツールチップは含めない）
 - `[class*="mergePartialContainer__"] p` / `[data-testid="mergebox-border-container"] > div > .d-flex > span.f6` / `[class*="mergePartialContainer__"] > [data-component="Stack"] > span`（PR詳細画面のマージの状態パネル。各セクションの説明（「Merging can be performed automatically.」等）、コマンドラインでのマージの案内、下部の「Still in progress?」「Not planning to merge?」。ベースブランチ名を含むマージ確認文の`<span>`は対象にしない）
 

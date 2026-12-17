@@ -70,6 +70,8 @@
     // グローバルパンくず内のリポジトリ名。repoPickerCrumbはGitHubのReactヘッダーで
     // リポジトリ切替対象を示す要素で、表示テキストはユーザーが付けたリポジトリ名
     '[class*="repoPickerCrumb"]',
+    // リポジトリのトピック。管理者が自由に付ける名前で、狭い画面ではヘッダー（翻訳対象）の中に並ぶ
+    '[class*="prc-TopicTag-TopicTag-"]',
     // リポジトリのコード画面上部に表示されるリポジトリ名。Starボタン等の固定UIを
     // 除外しないよう、リポジトリ名の表示部分だけに限定する。CSS Modulesのクラス名は
     // 「CodeViewHeader-module__TitleWrapper__<hash>」から「CodeViewHeader-module_<hash>_TitleWrapper」
@@ -359,6 +361,10 @@
     'Draft issues will be copied if selected'
   ]);
 
+  // リポジトリ作成画面。個人（/new）とOrganization（/organizations/<org>/repositories/new）、
+  // インポート画面（/new/import）で同じ部品を使うため、いずれにも一致させる
+  const NEW_REPOSITORY_PATH = /^\/(new(\/import)?|organizations\/[^/]+\/repositories\/new)$/;
+
   // Billing（React製）の各画面は、個人（/settings/billing…）とOrganization
   // （/organizations/<org>/settings/billing…）で同じ部品を使うため、両方に一致させる
   const BILLING_OVERVIEW_PATH = /^(\/organizations\/[^/]+)?\/settings\/billing$/;
@@ -434,6 +440,61 @@
     // チーム名・説明は入力欄の値で、<p>とチェックボックス下の説明（.form-checkbox .note）は
     // 固定文言だけであることを確認済み。コードレビュー画面のメンバー名は除外リスト側で保護する
     { pattern: /^\/orgs\/[^/]+\/teams\/[^/]+\/(edit|edit\/review_assignment|settings\/reminders)$/, selectors: ['p', '.form-checkbox .note'] },
+    // リポジトリ作成画面。公開範囲・ハッシュアルゴリズムの説明（p）、README等の説明（.descriptionBox）、
+    // トグルのOn/Off、冒頭の説明、必須項目の注記、リポジトリ名の提案文。安定したクラスがない箇所は
+    // フォーム内の位置で限定する。入力内容はinputの値なので対象にならない
+    {
+      pattern: NEW_REPOSITORY_PATH,
+      selectors: [
+        'p', '.descriptionBox', '[class*="ToggleSwitch-StatusText"]',
+        'main form > div > span.fgColor-muted', 'main form > div.text-italic',
+        '[class*="timelineItemBody__"] .tmp-mt-1.tmp-mb-3'
+      ]
+    },
+    // リポジトリのインポート画面だけにある、サポート終了の案内（Flash）、公開範囲の説明、
+    // インポート元URLの下の案内、作成先の確認文（Organization名を含む文は辞書キーと一致しない）
+    {
+      pattern: /^\/new\/import$/,
+      selectors: [
+        '[data-component="Flash"]', '[data-component="FormControl.Caption"]',
+        '[class*="sectionWrapper__"] > span', '[class*="InfoMessage__"]'
+      ]
+    },
+    // リポジトリトップの、Marketplaceに公開済みのActionを案内するバナー（「Use this GitHub action with
+    // your project」）。見出し・説明・ボタンは固定文言だけなので、バナー全体を許可する。
+    // クラス名は「UseActionBanner-module_<hash>_Box」の形式で、ハッシュの前の共通部分で一致させる
+    { pattern: /^\/[^/]+\/[^/]+(\/tree\/.+)?$/, selectors: ['[class*="UseActionBanner-module"]'] },
+    // リポジトリトップ（コード画面）。ファイル名・コミットメッセージ・説明文・トピック・リリース名・
+    // ユーザー名が並ぶ画面なので、ページ全体やサイドバー全体は許可せず、固定文言の要素だけを許可する。
+    // クラス名は「SidebarAbout-module_<hash>_insightStats」の形式で、ハッシュの前後の両方で一致させる
+    {
+      pattern: /^\/[^/]+\/[^/]+(\/tree\/.+)?$/,
+      selectors: [
+        // ブランチ数・タグ数のリンク（数字は<strong>に分かれている）
+        '[class*="OverviewContent-module"] > a[href$="/branches"]',
+        '[class*="OverviewContent-module"] > a[href$="/tags"]',
+        // スクリーンリーダー用の見出し、ファイル一覧の列見出し、ドラッグ中のアップロード案内
+        'h2[class*="ScreenReaderHeading-module"]',
+        'table[aria-labelledby="folders-and-files"] thead',
+        '.repo-file-upload-slate h2',
+        // サイドバーの見出しと、Aboutの下に並ぶ固定のリンク（Readme・Activity・スター数等）
+        '[class*="SidebarSection-module"][class*="sectionHeading"]',
+        '[class*="SidebarSection-module"][class*="sidebarSection"] > h3',
+        '[class*="SidebarSection-module"][class*="sidebarSection"] > .mt-2 > a[href^="#"]',
+        '[class*="SidebarSection-module"][class*="sidebarSection"] > .mt-2 > a[href^="/organizations/"][href*="/settings/audit-log"]',
+        '[class*="SidebarSection-module"][class*="sidebarSection"] a[href^="/contact/report-content"]',
+        '[class*="SidebarAbout-module"][class*="insightLinks"]',
+        '[class*="SidebarAbout-module"][class*="insightStats"]',
+        // リリース・パッケージ欄のバッジ、タグ数、空のときの案内、スポンサー欄の案内
+        '[class*="SidebarReleases-module"][class*="latestLabel"]',
+        '[class*="SidebarReleases-module"][class*="tagLabel"]',
+        '[class*="SidebarReleases-module"][class*="emptyState"]',
+        '[class*="SidebarPackages-module"][class*="emptyState"]',
+        '[class*="SidebarSponsors-module"][class*="learnMore"]',
+        // 「Code」ボタンのメニューにあるクローン方法の説明
+        '[class*="CodeDropdownButton"][role="tabpanel"] p'
+      ]
+    },
     // Issue/PR詳細画面のPrimer Label（会話の「Resolved」、コメントの「Owner」等の状態バッジ）。
     // 素の<span>で実装されているため許可リストに入らない。ユーザーが付けるラベルは
     // prc-Token-IssueLabelという別の部品で、こちらは除外リスト側で保護される
@@ -634,10 +695,18 @@
     // リリース作成・編集画面。説明欄はtextarea、タグ・ブランチ・コミット候補は専用の
     // 除外セレクターで保護済みのため、タグの状態・添付エラー・サイドバーのガイド文（p）、
     // チェックボックスの説明、ブランチ選択メニューの見出しと候補が空のときの表示、本文のエラーだけを許可する。
-    // アップロード済みアセットの行（ファイル名が並ぶ）は対象に入らない
+    // アップロード済みアセットの行（ファイル名が並ぶ）は対象に入らない。
+    // Actionのリポジトリに出るMarketplaceへの公開欄では、確認結果（.flash）と、action.ymlの内容を
+    // 並べた行の項目名だけを許可する。右側の値（Action名・説明等）はユーザーが付けた内容
     {
       pattern: /^\/[^/]+\/[^/]+\/releases\/(new|edit\/[^/]+)$/,
-      selectors: ['p', '.form-checkbox .note', '.SelectMenu-title', '.SelectMenu-blankslate', '.comment-form-error']
+      selectors: [
+        'p', '.form-checkbox .note', '.SelectMenu-title', '.SelectMenu-blankslate', '.comment-form-error',
+        '.js-releases-marketplace-publish-preview .flash',
+        '.js-releases-marketplace-publish-preview .Box-row > .color-fg-muted',
+        // サイドバーのガイドの見出し（「Tagging suggestions」「Semantic versioning」）
+        '.float-left > span.text-bold.d-inline'
+      ]
     },
     // GitHub Sponsorsダッシュボード。見出し・説明文・フォームのキャプションを許可。
     // リポジトリ説明・自己紹介プレビュー・スポンサー名などのユーザーコンテンツは
@@ -667,6 +736,14 @@
   };
 
   const PATTERN_EXTRA_EXCLUDE_SELECTOR = [
+    // リポジトリ作成画面のオーナー選択。ボタンの表示とメニューの候補はユーザー名・Organization名
+    {
+      pattern: NEW_REPOSITORY_PATH,
+      selectors: [
+        '#owner-dropdown-header-button [data-component="text"]',
+        '[role="menu"][aria-labelledby="owner-dropdown-header-button"]'
+      ]
+    },
     // リポジトリの保存済みIssueビューの一覧。各ビューの説明はユーザーが付けた文言
     { pattern: /^\/[^/]+\/[^/]+\/issues\/views$/, selectors: ['[class*="viewDescription__"]'] },
     // 予算一覧の各行の範囲名（アカウント名・Organization名・リポジトリ名）。製品名はspanのNamePartで対象のまま
@@ -965,6 +1042,12 @@
   function isUserContentLink(el) {
     const link = el.closest('a[href]');
     if (!link) return false;
+    // リポジトリトップのサイドバーで、リリース名と同じリンクの中に入る「Latest」のバッジ。固定文言
+    if (el.closest('[class*="SidebarReleases-module"][class*="latestLabel"]')) return false;
+    // リポジトリトップのサイドバーにある固定のページ内リンク（「Contributing」→#contributing-ov-file等）。
+    // /tree/<ブランチ>の表示中は、絶対URLに直すと現在のパスが入り、下のファイル・ディレクトリへの
+    // リンクの判定に一致してしまう。ファイル一覧のリンクは保護したままにするため、ここだけを許可する
+    if (link.matches('[class*="SidebarSection-module"][class*="sidebarSection"] > .mt-2 > a[href^="#"]')) return false;
     // 新しいPR画面のタブ（Overview/Commits/Checks/Files changed）。リンク先が
     // /pull/123や/pull/123/commitsのためPRへのリンクとして除外されてしまうが、
     // 表示テキストは固定UIなので、言語に依存しない計測用の属性で判別して許可する。
