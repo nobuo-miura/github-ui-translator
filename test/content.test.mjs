@@ -300,6 +300,77 @@ describe('ページごとの翻訳スコープ', () => {
     });
   }
 
+  it('リポジトリトップでは、ツールバーとサイドバーの固定文言だけを翻訳し、ユーザーの内容は翻訳しない', async () => {
+    const section = (inner) => `<div class="SidebarSection-module_TOhNLG_sidebarSection">${inner}</div>`;
+    const heading = (id) => `<h2 class="SidebarSection-module_TOhNLG_sectionHeading"><span id="${id}">Name</span></h2>`;
+    page = await loadPage({
+      url: 'https://github.com/octo/repo',
+      dict: DICT,
+      body: `<header><a class="prc-TopicTag-TopicTag-LS-jX" href="/topics/name" id="topic-narrow">Name</a></header><main>
+        <div class="OverviewContent-module_a1b2c3_Box_4"><a href="/octo/repo/branches" id="branches"><strong>3 </strong>Name</a></div>
+        <h2 class="sr-only ScreenReaderHeading-module_a1b2c3_x" id="sr">Name</h2>
+        <table aria-labelledby="folders-and-files"><thead><tr><th><span id="th">Name</span></th></tr></thead>
+          <tbody><tr><td><a href="/octo/repo/blob/main/Name" id="file">Name</a></td><td><a href="/octo/repo/commit/abc" id="commit">Name</a></td></tr></tbody></table>
+        ${section(`${heading('about')}<p id="desc">Name</p><div><a class="prc-TopicTag-TopicTag-LS-jX" href="/topics/name" id="topic">Name</a></div>
+          <div class="mt-2"><a href="https://example.com" id="homepage">Name</a></div>
+          <div class="mt-2"><a href="#readme-ov-file" id="readme">Name</a></div>
+          <div class="mt-2"><a href="/organizations/octo/settings/audit-log?q=repo" id="audit">Name</a></div>
+          <div class="SidebarAbout-module_a1b2c3_insightStats"><a href="/octo/repo/stargazers"><strong>0</strong><span id="stars">Name</span></a></div>`)}
+        ${section(`${heading('releases')}<a class="SidebarReleases-module_a1b2c3_releaseLink" href="/octo/repo/releases/tag/v1"><span id="release">Name</span>
+          <span class="SidebarReleases-module_a1b2c3_latestLabel" id="latest">Name</span></a>`)}
+        ${section(`${heading('contributors')}<a class="SidebarContributors-module_a1b2c3_nameLink" href="/name"><strong id="user">Name</strong></a>`)}
+      </main><div role="tabpanel" class="CodeDropdownButton-module_a1b2c3_ActionList"><p id="clone">Name</p></div>`
+    });
+    for (const id of ['sr', 'th', 'about', 'readme', 'audit', 'stars', 'releases', 'contributors', 'latest', 'clone']) {
+      assert.equal(page.text(`#${id}`), '名前', id);
+    }
+    assert.equal(page.text('#branches'), '3 名前');
+    for (const id of ['topic-narrow', 'file', 'commit', 'desc', 'topic', 'homepage', 'release', 'user']) {
+      assert.equal(page.text(`#${id}`), 'Name', id);
+    }
+  });
+
+  it('ブランチ表示中でも、サイドバーの固定のページ内リンクは翻訳し、ファイル・ディレクトリ名は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/tree/main',
+      dict: DICT,
+      body: `<div class="SidebarSection-module_TOhNLG_sidebarSection">
+          <div class="mt-2"><a href="#contributing-ov-file" id="guide"><span>Name</span></a></div>
+          <div class="mt-2"><a href="/octo/repo/blob/main/Name" id="sidebar-file"><span>Name</span></a></div></div>
+        <div aria-label="Files"><a href="/octo/repo/tree/main/Name" id="dir">Name</a>
+          <a href="/octo/repo/blob/main/Name" id="file">Name</a><a href="#name" id="hash">Name</a></div>`
+    });
+    assert.equal(page.text('#guide'), '名前');
+    for (const id of ['sidebar-file', 'dir', 'file', 'hash']) assert.equal(page.text(`#${id}`), 'Name', id);
+  });
+
+  it('リポジトリトップでは、Actionの利用を案内するバナーだけを翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo',
+      dict: DICT,
+      body: `<main><div class="UseActionBanner-module_f2dgEW_Box"><div><span class="UseActionBanner-module_f2dgEW_Text" id="title">Name</span></div>
+          <a data-component="LinkButton" href="/marketplace/actions/name"><span data-component="text" id="button">Name</span></a></div>
+        <span id="outside">Name</span></main>`
+    });
+    assert.equal(page.text('#title'), '名前');
+    assert.equal(page.text('#button'), '名前');
+    assert.equal(page.text('#outside'), 'Name');
+  });
+
+  it('リリース編集画面のMarketplaceへの公開欄では、確認結果と項目名を翻訳し、action.ymlの値は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/releases/edit/v1.0.0',
+      dict: DICT,
+      body: `<div class="js-releases-marketplace-publish-preview"><div class="flash flash-success" id="flash">Name</div><ul>
+          <li class="Box-row"><div class="color-fg-muted col-3" id="key">Name</div><div class="col-9"><span class="text-bold" id="name">Name</span></div></li>
+          <li class="Box-row"><div class="color-fg-muted col-3">Name</div><div class="col-9" id="desc">Name</div></li></ul></div>
+        <div class="float-left"><span class="text-bold d-inline" id="guide">Name</span></div>`
+    });
+    for (const id of ['flash', 'key', 'guide']) assert.equal(page.text(`#${id}`), '名前', id);
+    assert.equal(page.text('#name'), 'Name');
+    assert.equal(page.text('#desc'), 'Name');
+  });
+
   it('リポジトリのSecurity概要では機能一覧の行を翻訳し、アドバイザリー一覧の行や配下のほかの画面では翻訳しない', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo/security',
@@ -858,6 +929,43 @@ describe('ページごとの翻訳スコープ', () => {
       assert.equal(page.text('#plain'), 'Name');
     });
   }
+
+  for (const path of ['/new', '/new/import', '/organizations/acme/repositories/new']) {
+    it(`${path} では説明文を翻訳し、オーナー名は翻訳しない`, async () => {
+      page = await loadPage({
+        url: `https://github.com${path}`,
+        dict: DICT,
+        body: `<main><form>
+          <div><span class="fgColor-muted"><div id="intro">Name</div></span></div>
+          <div class="text-italic" id="required">Name</div>
+          <button id="owner-dropdown-header-button"><span data-component="text" id="owner">Name</span></button>
+          <div class="timelineItemBody__WDF4iI"><div class="tmp-mt-1 tmp-mb-3" id="suggest">Name&nbsp;<span><button>super-journey</button>?</span></div></div>
+          <div class="descriptionBox"><div id="desc">Name</div><p id="p">Name</p></div>
+          <span class="prc-ToggleSwitch-StatusText-7fNOA"><span id="toggle">Name</span></span>
+        </form></main>
+        <ul role="menu" aria-labelledby="owner-dropdown-header-button"><li role="menuitemradio" id="option">Name</li></ul>`
+      });
+      for (const id of ['intro', 'required', 'desc', 'p', 'toggle']) assert.equal(page.text(`#${id}`), '名前', id);
+      assert.match(page.text('#suggest'), /^名前\s*super-journey\?$/);
+      assert.equal(page.text('#owner'), 'Name');
+      assert.equal(page.text('#option'), 'Name');
+    });
+  }
+
+  it('リポジトリのインポート画面では、案内・公開範囲の説明・作成先の確認文を翻訳する', async () => {
+    const body = `<main><form><div data-component="Flash" id="flash">Name</div>
+      <div class="sectionWrapper__ccMh0a"><span id="hint">Name</span></div>
+      <span data-component="FormControl.Caption" id="caption">Name</span>
+      <div class="InfoMessage__V9MbX2"><span id="info">Name</span></div></form></main>`;
+    const ids = ['flash', 'hint', 'caption', 'info'];
+    page = await loadPage({ url: 'https://github.com/new/import', dict: DICT, body });
+    for (const id of ids) assert.equal(page.text(`#${id}`), '名前', id);
+    page.close();
+
+    // リポジトリ作成画面では対象外
+    page = await loadPage({ url: 'https://github.com/new', dict: DICT, body });
+    for (const id of ids) assert.equal(page.text(`#${id}`), 'Name', id);
+  });
 
   it('OrganizationのCodespaces設定では説明文を翻訳し、選んだメンバー・チームの名前は翻訳しない', async () => {
     page = await loadPage({
