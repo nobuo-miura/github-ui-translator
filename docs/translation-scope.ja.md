@@ -87,6 +87,7 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | SSH・GPGキーの一覧のキー名（GPGはメールアドレス等） | `/settings/keys` で `li[id^="ssh-key-"] strong.d-block` と `li[id^="gpg-key-"] strong.d-block` を除外 |
 | リリース名（リリース一覧のタイトルリンク・左側の目次・リリース詳細の見出し） | `/releases/tag/<タグ>` へのリンクをURLパターンで除外し、リリース一覧（`/releases`）では各sectionの非表示見出し（`section[id^="release-"] > h2.sr-only`）と、目次の各sectionへのリンク（`a[href^="#release-"]`）を除外し、詳細画面（`/releases/tag/<タグ>`）では `main .border-top > h1.sr-only` と `main .Box-body h1` を除外。タグ名は `storage/v1.2.3` のようにスラッシュを含むことがあるため、タグ部分は1区間に限らない |
 | ファイル・ディレクトリ一覧の各行（ファイル名・フォルダ名） | `/tree/`・`/blob/` へのリンクをURLパターンで除外 |
+| 自動化名（自動化の一覧などのリンク） | `/agents/automations/<ID>` へのリンクをURLパターンで除外（`/new`、詳細画面の「編集」・バージョンへのリンクは対象外） |
 | hydration中のReactパーシャル | `react-partial:not(.loaded)` を除外。React hydration完了前にサーバーレンダリング済みHTMLを書き換えるとhydration不一致でパーシャルが壊れる（ブラウザ冷間起動時に検索ボタンが消える等）。GitHubが `loaded` クラスを付与した時点で翻訳する |
 | グローバルナビゲーションヘッダー | 既定で翻訳対象だが、`react-partial` のhydration完了後にのみ翻訳する（上記参照）。ポップアップでOFFにすると `header[role="banner"]` を丸ごと除外する |
 | グローバル検索UI | 検索起動ボタン、`qbsearch-input`、`modal-dialog#search-suggestions-dialog` を除外（初期化処理との競合防止、およびユーザー名・Organization名・リポジトリ名の保護） |
@@ -96,6 +97,8 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 | セキュリティアドバイザリーのCVSS計算機にある指標の説明ダイアログ（CVSS仕様書の定義文） | `/security/advisories` 配下で `severity-selection-next .Overlay-body li` を除外。定義文中の値の名前（`<strong>Network</strong>` 等）だけが訳されて英語の文と混ざるのを防ぐ |
 | Organizationの支払い情報画面で、紐づけた請求先の氏名・ユーザー名・住所 | `/organizations/<org>/settings/billing/payment_information` で `.js-billing-information-linking-summary ul` を除外 |
 | Organizationのディスカッション設定で、ソースリポジトリの候補（リポジトリ名と説明）と選択後の表示 | `/organizations/<org>/settings/discussions` で `#org-level-repository-menu-list` を除外。選択ボタン内の表示欄（`#js-selected-repository-name`）は、未選択時の固定ラベル「Choose a repository」のときだけ翻訳する |
+| 自動化名（詳細画面の見出し、実行履歴の「Automation」メニューの候補） | 詳細画面（`/agents/automations/<ID>`）で `header[class*="TitleRow__"] > h2` を除外。実行履歴（`/agents/automation-runs`）では、絞り込みボタンの並び（`[class*="filters__"]`）の先頭のボタンが開くメニューの候補を、`isAutomationRunsAutomationFilterOption` で除外 |
+| PRのアーティファクト名（見出し、切り替えボタン、サイドバーのツールチップ） | `#selected-artifact-heading`、`[class*="Switcher__"] [data-component="text"]`（アーティファクト画面 `/pull/<番号>/artifacts` に限る）、`[class*="actionRow__"]:has([class*="ArtifactName__"]) > [class*="TooltipV2-Tooltip-"]` を除外。サイドバーと切り替えメニューの名前は、PRへのリンクとして保護される |
 | リポジトリのトピック | `[class*="prc-TopicTag-TopicTag-"]` を除外 |
 | リポジトリ作成画面のオーナー（ユーザー名・Organization名） | `/new`、`/new/import`、`/organizations/<org>/repositories/new` で `#owner-dropdown-header-button [data-component="text"]` と `[role="menu"][aria-labelledby="owner-dropdown-header-button"]` を除外 |
 | Billingの予算一覧の各行の範囲名（アカウント・Organization・リポジトリ名） | `/settings/billing/budgets`（Organizationも同様）で `strong[class*="NamePart__"]` を除外。製品名（`span` の `NamePart__`）は翻訳する |
@@ -147,6 +150,7 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 
 - `[data-component="FormControl.Caption"]` / `[data-component="RadioGroup.Caption"]`（ルールセット作成・編集画面、Agent suggestions for issues（`/settings/suggestions`）。Primerの公開コンポーネント仕様の一部として、内部実装用の`data-testid`より変更されにくいと判断）
 - `[class*="Description-module__Box__"]` / `.descriptionBox`（リポジトリSettings > Copilot（`/settings/copilot/…`）。各機能設定の説明文がこのコンテナに入っている。CSS Modulesのクラス名の形式が変わり、現在はハッシュの付かない`descriptionBox`で一致させている）
+- `[data-component="Banner.Content"]` / `[class*="ToggleSwitch-StatusText"]`（リポジトリSettings > Copilot（`/settings/copilot/…`）。コードレビュー設定で、Copilotを使えないアカウント向けのバナーの本文がBanner.Descriptionではなく直接Banner.Contentに入り、各設定のトグルの状態表示（On・Off）がToggleSwitchの中に入るため）
 - `[class*="topBox__"]` / `[data-component="Banner.Description"]`（Settings > Copilot（`/settings/copilot/…`）。Organizationのクラウドエージェント設定（`/copilot/coding_agent`）の冒頭の紹介文と、設定の移動を知らせるバナーの本文）
 - `p`（`/settings/suggestions`、`/settings/copilot/…`）／`span`（`/settings/copilot/features` のみ。機能名・バッジ・説明文がすべて素の`<span>`のため、この1画面に限定して許可）
 - `.FormControl-caption`（リポジトリSettings > Actions（`/settings/actions`）。Actions permissions等のラジオボタン・チェックボックスの説明文）
@@ -177,6 +181,10 @@ GitHubの固定UI文言（ナビゲーション、ボタン、見出し、ラベ
 - リンクを含む説明文は、タグ付きの辞書キーに一致し、既存のテキストノードに訳を配置できる場合に文全体を訳す。改行を挟む本文を一つの訳文から安全に分割できないときは、文全体の置換を見送る
 - `[data-testid="mini-status"] p`（新しいPR詳細画面のマージボックスの各カード。「No approvals required」等の固定文言だけを`<p>`で表示するため、画面を限定せず`p`の除外から外している）
 - `[data-component="Label"]`（Issue/PR詳細画面のみ。会話の「Resolved」やコメントの「Owner」等の状態バッジ。ユーザーが付けるラベルは別部品の`prc-Token-IssueLabel`で、除外される）
+- リポジトリの自動化画面（`/<owner>/<repo>/agents/automations`）の、ページ見出しと説明（`[class*="prc-PageHeader-Title-"]`・`[class*="prc-PageHeader-Description-"]`）、セクション見出し（`h3[class*="SectionHeading__"]`）、グループ欄の説明（`header[class*="AutomationsHeader__"] > p`）、空のときの案内（`[class*="prc-Blankslate-Heading-"]`）。自動化名とグループ名は対象に入らない
+- 自動化の詳細画面（`/<owner>/<repo>/agents/automations/<ID>`）の、詳細欄の項目名（`dl[class*="Rows__"] dt`）、承認方法の値（`[class*="ApprovalValue__"]`）、カードとセクションの見出し（`section[class*="Card__"] h3`）、トリガーカードの名前（`[class*="SummaryCopy__"] > [class*="Title__"]`）、API実行カードの説明とドキュメントへのリンク、空のときの案内。トリガーカードの説明はユーザーの設定値が入りうるため、API実行のカード（`<summary>`のアイコンで判定する `summary:has(> svg.octicon-code)`）に限る。指示（プロンプト）は `.markdown-body` で除外される
+- 自動化の実行履歴（`/<owner>/<repo>/agents/automation-runs`）の、ページ見出しと説明、`label`・プレースホルダー、空のときの案内（`[class*="prc-Blankslate-Heading-"]`・`[class*="prc-Blankslate-Description-"]`）
+- 自動化の作成画面（`/<owner>/<repo>/agents/automations/new`）の、ページ見出しと説明、`label`・`legend`・プレースホルダー、`[data-component="FormControl.Caption"]`、トリガー／ツール欄の見出しと説明（`[class*="sectionHeaderContent__"]`）、空のときの案内（`[class*="emptyState__"]`・`[class*="emptyStateFooter__"]`）、AIクレジット上限欄の見出しと説明（`[role="group"] > span[class*="label__"]`・`[role="group"] > p[class*="subtitle__"]`）。入力した名前・プロンプトと、選んだトリガー・ツールの一覧は対象に入らない
 - リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）の固定文言。ページ全体は許可せず、次の要素だけを対象にする。ブランチ数・タグ数のリンク（`[class*="OverviewContent-module"] > a[href$="/branches"]`・`…[href$="/tags"]`）、スクリーンリーダー用の見出し（`h2[class*="ScreenReaderHeading-module"]`）、ファイル一覧の列見出し（`table[aria-labelledby="folders-and-files"] thead`）、アップロードの案内（`.repo-file-upload-slate h2`）、サイドバーの見出しとAboutの固定リンク（`SidebarSection-module`・`SidebarAbout-module`）、リリース・パッケージ・スポンサー欄の固定文言（`SidebarReleases-module`・`SidebarPackages-module`・`SidebarSponsors-module`）、「Code」メニューの説明（`[class*="CodeDropdownButton"][role="tabpanel"] p`）。ファイル名、コミットメッセージ、リポジトリの説明、リリース名、ユーザー名は対象に入らない
 - `[class*="UseActionBanner-module"]`（リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）。Marketplaceに公開済みのActionの利用を案内するバナー。固定文言だけを表示する）
 - `[class*="miniHeaderInner__"] [class*="TooltipV2-Tooltip"]`（PR詳細画面のみ。上部のミニヘッダーのツールチップ。マージの状態の説明と、パネルを開くボタンの説明。ブランチ名などヘッダー外のツールチップは含めない）

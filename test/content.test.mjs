@@ -344,6 +344,138 @@ describe('ページごとの翻訳スコープ', () => {
     for (const id of ['sidebar-file', 'dir', 'file', 'hash']) assert.equal(page.text(`#${id}`), 'Name', id);
   });
 
+  it('リポジトリの自動化画面では、見出しと説明、空のときの案内を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/agents/automations',
+      dict: DICT,
+      body: `<main><div class="prc-PageHeader-TitleArea-2n2J0"><h2 class="prc-PageHeader-Title-p0Mgh" id="title">Name</h2></div>
+        <div class="prc-PageHeader-Description-w-ejP"><span id="desc">Name</span></div>
+        <section><header class="AutomationsHeader__sP3-A8"><div class="headerRow__EjGKtF">
+          <h3 class="SectionHeading__Ju_vPF CountHeading__5LlxWQ" id="section">Name</h3></div>
+          <p class="subtitle__3A_SwM" id="subtitle">Name</p></header>
+          <div class="prc-Blankslate-Blankslate-Eihy3"><h3 class="prc-Blankslate-Heading-tVZsq" id="empty">Name</h3></div>
+          <div class="header__cF8jf8"><h3 class="headerTitle__84GFfT SectionHeading__Ju_vPF" id="suggestions">Name</h3></div>
+          <div><span id="item">Name</span><p id="item-desc">Name</p></div></section></main>`
+    });
+    for (const id of ['title', 'desc', 'section', 'subtitle', 'empty', 'suggestions']) assert.equal(page.text(`#${id}`), '名前', id);
+    for (const id of ['item', 'item-desc']) assert.equal(page.text(`#${id}`), 'Name', id);
+  });
+
+  it('自動化の作成画面では、フォームのラベル・説明・プレースホルダーと各欄の案内を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/agents/automations/new',
+      dict: { ...DICT, 'See <a>the docs</a>.': '<a>ドキュメント</a>を参照。', 'Enter': '入力' },
+      body: `<main><h2 class="prc-PageHeader-Title-p0Mgh" id="title">Name</h2>
+        <div class="prc-PageHeader-Description-w-ejP" id="desc">Name</div>
+        <form><label id="label">Name</label><input id="input" placeholder="Enter" value="Name">
+          <span data-component="FormControl.Caption" id="caption">Name</span>
+          <fieldset><legend><span id="legend">Name</span></legend></fieldset>
+          <textarea id="prompt" placeholder="Enter">Name</textarea>
+          <div class="sectionHeaderContent__-iTI-J"><span class="label__6H3ZU7"><span id="section">Name</span></span>
+            <span class="caption__ISynxa" id="section-caption">See <a href="https://gh.io/x">the docs</a>.</span></div>
+          <div class="emptyStateContainer__eIRcKx"><div class="emptyState__wTnxNK" id="empty">Name</div>
+            <div class="emptyStateFooter__EZuklc"><span id="footer">Name</span></div>
+            <ul><li><span id="selected">Name</span></li></ul></div>
+          <div role="group"><span class="label__6rRu79" id="group-label">Name</span>
+            <p class="subtitle__DiWKln" id="group-desc">Name</p><p id="other">Name</p></div></form></main>`
+    });
+    for (const id of ['title', 'desc', 'label', 'caption', 'legend', 'section', 'empty', 'footer', 'group-label', 'group-desc']) {
+      assert.equal(page.text(`#${id}`), '名前', id);
+    }
+    assert.equal(page.document.querySelector('#section-caption').innerHTML, '<a href="https://gh.io/x">ドキュメント</a>を参照。');
+    assert.equal(page.document.querySelector('#input').placeholder, '入力');
+    assert.equal(page.document.querySelector('#prompt').placeholder, '入力');
+    assert.equal(page.document.querySelector('#input').value, 'Name');
+    assert.equal(page.document.querySelector('#prompt').value, 'Name');
+    for (const id of ['selected', 'other']) assert.equal(page.text(`#${id}`), 'Name', id);
+  });
+
+  it('自動化の詳細画面では、項目名・カードの見出しと説明・空のときの案内を翻訳し、指示とトリガーの設定値は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/agents/automations/00000000-0000-4000-8000-000000000001',
+      dict: DICT,
+      body: `<main><dl class="Rows__X047a4"><div><dt id="dt">Name</dt><dd><span class="Actor__kPnsLi" id="actor">Name</span></dd></div>
+          <div><dt>Name</dt><dd><span class="ApprovalValue__XakXnn"><span id="approval">Name</span></span></dd></div></dl>
+        <section class="Card__LRYjcs"><h3><span id="card">Name</span></h3><p class="EmptyCaption__DTD7tt" id="empty-caption">Name</p></section>
+        <details class="Card__RJj_uf"><summary><svg class="octicon octicon-code"></svg><span class="SummaryCopy__JaW-d5"><span class="Title__a_Ju93" id="api-title">Name</span>
+          <span class="Caption__BRCaQq" id="api-caption">Name</span></span></summary>
+          <div><p class="Intro__BizT4o" id="intro">Name</p><pre class="CommandText__p8WMQE"><code>Name</code></pre>
+          <a href="https://docs.github.com/en/rest" id="docs">Name</a></div></details>
+        <details class="Card__RJj_uf"><summary><svg class="octicon octicon-issue-opened"></svg><span class="SummaryCopy__JaW-d5"><span class="Title__a_Ju93" id="trigger-title">Name</span>
+          <span class="Caption__BRCaQq" id="trigger-caption">Name</span></span></summary></details>
+        <section><header><h3 class="Label__mid9cC" id="section">Name</h3></header>
+          <div class="markdown-body"><p id="prompt">Name</p></div>
+          <p class="Footer__AbO7M0"><span class="prc-VisuallyHidden-VisuallyHidden-Q0qSB" id="model-label">Name</span><span id="model">Name</span></p>
+          <p class="Message__7LTJ-K" id="message">Name</p></section>
+        <div class="prc-Blankslate-Blankslate-Eihy3"><h2 class="prc-Blankslate-Heading-tVZsq" id="blank">Name</h2>
+          <p class="prc-Blankslate-Description-nqiRV" id="blank-desc">Name</p></div></main>`
+    });
+    for (const id of ['dt', 'approval', 'card', 'empty-caption', 'api-title', 'api-caption', 'intro', 'docs', 'trigger-title',
+      'section', 'message', 'blank', 'blank-desc']) {
+      assert.equal(page.text(`#${id}`), '名前', id);
+    }
+    for (const id of ['actor', 'trigger-caption', 'prompt', 'model']) assert.equal(page.text(`#${id}`), 'Name', id);
+  });
+
+  it('自動化の詳細画面のAPI実行カードは、本体が見出しより後に描画されても説明を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/agents/automations/00000000-0000-4000-8000-000000000001',
+      dict: DICT,
+      body: `<main><details class="Card__RJj_uf" id="card"><summary><svg class="octicon octicon-code"></svg>
+        <span class="SummaryCopy__JaW-d5"><span class="Title__a_Ju93">Name</span>
+        <span class="Caption__BRCaQq" id="caption">Name</span></span></summary></details></main>`
+    });
+    const body = page.document.createElement('div');
+    body.innerHTML = '<p class="Intro__BizT4o">Name</p><pre class="CommandText__p8WMQE"><code>Name</code></pre>';
+    page.document.querySelector('#card').append(body);
+    await page.settle();
+    assert.equal(page.text('#caption'), '名前');
+  });
+
+  it('自動化の実行履歴では、見出し・説明・検索欄・空のときの案内を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/agents/automation-runs',
+      dict: { ...DICT, Enter: '入力' },
+      body: `<main><h2 class="prc-PageHeader-Title-p0Mgh" id="title">Name</h2>
+        <div class="prc-PageHeader-Description-w-ejP" id="desc">Name</div>
+        <div role="search"><label class="sr-only" id="label">Name</label><input id="search" placeholder="Enter"></div>
+        <div class="prc-Blankslate-Blankslate-Eihy3"><h2 class="prc-Blankslate-Heading-tVZsq" id="blank">Name</h2>
+          <p class="prc-Blankslate-Description-nqiRV" id="blank-desc">Name</p></div><span id="row">Name</span></main>`
+    });
+    for (const id of ['title', 'desc', 'label', 'blank', 'blank-desc']) assert.equal(page.text(`#${id}`), '名前', id);
+    assert.equal(page.document.querySelector('#search').placeholder, '入力');
+    assert.equal(page.text('#row'), 'Name');
+  });
+
+  it('Copilotのコードレビュー設定では、バナーの本文とトグルの状態表示を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/settings/copilot/code_review',
+      dict: { ...DICT, On: 'オン', Off: 'オフ' },
+      body: `<main><div data-component="Banner.Content" id="banner"><h3 class="sr-only" data-component="Banner.Title">Name</h3>Name</div>
+        <div class="prc-ToggleSwitch-ToggleSwitch-rQz-0"><span class="prc-ToggleSwitch-StatusText-7fNOA">
+          <span id="on">On</span><span id="off">Off</span></span></div></main>`
+    });
+    assert.equal(page.text('#banner'), '名前名前');
+    assert.equal(page.text('#on'), 'オン');
+    assert.equal(page.text('#off'), 'オフ');
+  });
+
+  it('自動化関係の画面は、URLの末尾にスラッシュがあっても翻訳する', async () => {
+    const title = '<h2 class="prc-PageHeader-Title-p0Mgh" id="target">Name</h2>';
+    const cases = [
+      ['agents/automations/', title],
+      ['agents/automations/new/', title],
+      ['agents/automations/00000000-0000-4000-8000-000000000001/', '<dl class="Rows__X047a4"><dt id="target">Name</dt></dl>'],
+      ['agents/automation-runs/', title]
+    ];
+    for (const [path, body] of cases) {
+      page = await loadPage({ url: `https://github.com/octo/repo/${path}`, dict: DICT, body: `<main>${body}</main>` });
+      assert.equal(page.text('#target'), '名前', path);
+      page.close();
+      page = null;
+    }
+  });
+
   it('リポジトリトップでは、Actionの利用を案内するバナーだけを翻訳する', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo',
