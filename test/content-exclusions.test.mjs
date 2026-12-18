@@ -438,6 +438,96 @@ describe('Issue/PRのタイトル', () => {
   });
 });
 
+describe('PRのアーティファクト', () => {
+  it('アーティファクト名は、見出し・切り替えボタン・サイドバー・切り替えメニューのどこでも翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/pull/1/artifacts/1',
+      dict: DICT,
+      body: `<main><div class="Toolbar__6-j_Qg"><button type="button" class="prc-Button-ButtonBase-9n-Xk Switcher__rP_Gal">
+          <span data-component="text" id="switcher" title="Code">Code</span></button></div>
+        <nav aria-label="Artifacts"><div class="Item__jZ1pZ3 actionRow__3EJ1CL">
+          <a href="/octo/repo/pull/1/artifacts/1"><span class="SidebarArtifactName__I8wQy9" id="sidebar">Code</span></a>
+          <span class="prc-TooltipV2-Tooltip-tLeuB" id="tooltip">Code</span></div></nav>
+        <section aria-labelledby="selected-artifact-heading" class="Artifact__A5ShNf">
+          <h2 id="selected-artifact-heading" title="Code">Code</h2><h3 id="fixed">General</h3></section>
+        <div role="dialog"><nav><ul><li><a href="/octo/repo/pull/1/artifacts/2">
+          <span class="ArtifactName__OMqEoj" id="menu">Code</span></a></li></ul></nav></div></main>`
+    });
+    for (const id of ['switcher', 'sidebar', 'tooltip', 'selected-artifact-heading', 'menu']) {
+      assert.equal(page.text(`#${id}`), 'Code', id);
+    }
+    assert.equal(page.text('#fixed'), '一般');
+  });
+
+  it('アーティファクト画面の外では、Switcher__を含むボタンの文言を翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/issues',
+      dict: DICT,
+      body: `<main><button type="button" class="ViewSwitcher__abc123"><span data-component="text" id="view">Code</span></button></main>`
+    });
+    assert.equal(page.text('#view'), 'コード');
+  });
+});
+
+describe('リポジトリの自動化', () => {
+  it('詳細画面の見出しの自動化名は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/agents/automations/00000000-0000-4000-8000-000000000001',
+      dict: DICT,
+      body: `<main><header class="TitleRow__KTi4W4"><h2 class="Title__yos0L9" id="name">Code</h2>
+        <button type="button" id="button">General</button></header></main>`
+    });
+    assert.equal(page.text('#name'), 'Code');
+    assert.equal(page.text('#button'), '一般');
+  });
+
+  it('自動化の詳細画面へのリンクの自動化名は、リポジトリ名がsettingsでも翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/settings/agents/automations',
+      dict: DICT,
+      body: `<main><h3 id="heading">General</h3>
+        <a href="/octo/settings/agents/automations/00000000-0000-4000-8000-000000000001" id="name">Code</a>
+        <a href="/octo/settings/agents/automations/00000000-0000-4000-8000-000000000001/edit" id="edit">Code</a>
+        <a href="/octo/settings/agents/automations/new" id="new">Code</a>
+        <a href="/octo/settings/agents/automations/new/" id="new-slash">Code</a>
+        <a href="/octo/settings/agents/automations/00000000-0000-4000-8000-000000000001/" id="name-slash">Code</a></main>`
+    });
+    assert.equal(page.text('#heading'), '一般');
+    assert.equal(page.text('#name'), 'Code');
+    assert.equal(page.text('#edit'), 'コード');
+    assert.equal(page.text('#new'), 'コード');
+    assert.equal(page.text('#new-slash'), 'コード');
+    assert.equal(page.text('#name-slash'), 'Code');
+  });
+
+  it('実行履歴の「Automation」メニューの候補は翻訳せず、ほかの絞り込みメニューは翻訳する', async () => {
+    const menu = (id, button) => `<ul role="menu" aria-labelledby="${button}"><li role="menuitemcheckbox">
+      <span id="${id}">Code</span></li></ul>`;
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/agents/automation-runs',
+      dict: DICT,
+      body: `<main><div class="filters__RTjiNq" role="group">
+          <button type="button" id="automation-button">Code</button>
+          <button type="button" id="status-button">Code</button></div></main>
+        <div data-component="Portal">${menu('automation', 'automation-button')}</div>
+        <div data-component="Portal">${menu('status', 'status-button')}</div>`
+    });
+    assert.equal(page.text('#automation'), 'Code');
+    assert.equal(page.text('#status'), 'コード');
+  });
+
+  it('実行履歴のURLの末尾にスラッシュがあっても、「Automation」メニューの候補は翻訳しない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/agents/automation-runs/',
+      dict: DICT,
+      body: `<main><div class="filters__RTjiNq" role="group"><button type="button" id="automation-button">Code</button></div></main>
+        <div data-component="Portal"><ul role="menu" aria-labelledby="automation-button"><li role="menuitemcheckbox">
+          <span id="automation">Code</span></li></ul></div>`
+    });
+    assert.equal(page.text('#automation'), 'Code');
+  });
+});
+
 describe('Actionsの実行一覧', () => {
   it('ワークフロー別の一覧では見出しと各行のワークフロー名を翻訳しない', async () => {
     page = await loadPage({

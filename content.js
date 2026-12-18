@@ -281,6 +281,13 @@
     // 新しいPR画面のタイトルはCSS Modulesのクラス名「markdownTitle__<hash>」で描画され、
     // 上の.markdown-titleに一致しない。同じ用途のクラスなので、接頭辞で一致させる
     '[class*="markdownTitle__"]',
+    // PRの「アーティファクト」タブ（/pull/<番号>/artifacts/<番号>）。アーティファクト名はPRの作成者が付ける。
+    // サイドバーと切り替えメニューの名前は/pull/<番号>/artifacts/<番号>へのリンク内にあり
+    // isUserContentLinkで保護されるため、リンクの外にある選択中の見出し、切り替えボタンの表示名、
+    // サイドバー（nav内）の行に付くツールチップ（名前を素のテキストで複製する）を除外する。
+    // 切り替えボタンの表示は「Switch artifact: 」と名前が同じspan内の別テキストノードのため、span全体を除外する
+    '#selected-artifact-heading',
+    '[class*="actionRow__"]:has([class*="ArtifactName__"]) > [class*="TooltipV2-Tooltip-"]',
     // カスタムサイドバーがないWikiページで自動生成される目次。現在のページ自身の
     // 見出しをそのままアンカーリンクとして列挙するため、ページ内フラグメントへの
     // リンク（#見出し名）となりisUserContentLinkのURLパターンでは捕捉できない
@@ -495,6 +502,76 @@
         '[class*="CodeDropdownButton"][role="tabpanel"] p'
       ]
     },
+    // 自動化関係の画面（/agents/automations、/agents/automation-runs以下）のパターンは、GitHubが
+    // 末尾のスラッシュを付けたURLもそのまま表示するため、どれも末尾の「/」の有無を区別しない。
+    // リポジトリのエージェント > 自動化（/agents/automations）。ページ見出しと説明、<header>の外にある
+    // 「Suggestions」等のセクション見出し、グループ欄の説明、空のときの案内だけを許可する。自動化名・グループ名はユーザーが付けるため、
+    // 一覧の行やカードの全体は許可しない（提案カードと作成メニューはbutton・menuのため元から対象）
+    {
+      pattern: /^\/[^/]+\/[^/]+\/agents\/automations\/?$/,
+      selectors: [
+        '[class*="prc-PageHeader-Title-"]',
+        '[class*="prc-PageHeader-Description-"]',
+        'h3[class*="SectionHeading__"]',
+        'header[class*="AutomationsHeader__"] > p',
+        '[class*="prc-Blankslate-Heading-"]'
+      ]
+    },
+    // 自動化の作成画面（/agents/automations/new）。入力欄の値（名前・プロンプト）は翻訳されないため、
+    // ラベル・説明・プレースホルダー、トリガー／ツール欄の見出しと説明、空のときの案内、AIクレジット上限欄の
+    // 見出しと説明を許可する。選んだトリガーやツールが並ぶ一覧（emptyStateContainer__）の全体は許可しない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/agents\/automations\/new\/?$/,
+      selectors: [
+        '[class*="prc-PageHeader-Title-"]',
+        '[class*="prc-PageHeader-Description-"]',
+        'label',
+        'legend',
+        '[data-component="FormControl.Caption"]',
+        '[class*="sectionHeaderContent__"]',
+        '[class*="emptyState__"]',
+        '[class*="emptyStateFooter__"]',
+        '[role="group"] > span[class*="label__"]',
+        '[role="group"] > p[class*="subtitle__"]',
+        'input[placeholder]',
+        'textarea[placeholder]'
+      ]
+    },
+    // 自動化の詳細画面（/agents/automations/<ID>）。指示（プロンプト）は.markdown-bodyで除外済み。
+    // 詳細欄の項目名、承認方法の値、カード・セクションの見出し、API実行カードの説明とドキュメントへの
+    // リンク、空のときの案内を許可する。トリガーカードの説明には
+    // 絞り込み条件などユーザーの設定値が入りうるため、説明はAPI実行のカードに限る。API実行のカードは
+    // <summary>のアイコン（octicon-code）で見分ける。カード本体のコマンド表示で判定すると、本体が
+    // <summary>より後に描画された場合に、すでに走査済みの<summary>が対象にならないため
+    {
+      pattern: /^\/[^/]+\/[^/]+\/agents\/automations\/(?!new\/?$)[^/]+\/?$/,
+      selectors: [
+        'dl[class*="Rows__"] dt',
+        '[class*="ApprovalValue__"]',
+        'section[class*="Card__"] h3',
+        'p[class*="EmptyCaption__"]',
+        '[class*="SummaryCopy__"] > [class*="Title__"]',
+        'summary:has(> svg.octicon-code) [class*="SummaryCopy__"]',
+        'p[class*="Intro__"]',
+        'details[class*="Card__"] a[href^="https://docs.github.com/"]',
+        'p[class*="Message__"]',
+        '[class*="prc-Blankslate-Heading-"]',
+        '[class*="prc-Blankslate-Description-"]'
+      ]
+    },
+    // 自動化の実行履歴（/agents/automation-runs）。見出しと説明、検索欄、空のときの案内を許可する。
+    // 「Automation」絞り込みの候補（自動化名）はisAutomationRunsAutomationFilterOptionで保護する
+    {
+      pattern: /^\/[^/]+\/[^/]+\/agents\/automation-runs\/?$/,
+      selectors: [
+        '[class*="prc-PageHeader-Title-"]',
+        '[class*="prc-PageHeader-Description-"]',
+        'label',
+        'input[placeholder]',
+        '[class*="prc-Blankslate-Heading-"]',
+        '[class*="prc-Blankslate-Description-"]'
+      ]
+    },
     // Issue/PR詳細画面のPrimer Label（会話の「Resolved」、コメントの「Owner」等の状態バッジ）。
     // 素の<span>で実装されているため許可リストに入らない。ユーザーが付けるラベルは
     // prc-Token-IssueLabelという別の部品で、こちらは除外リスト側で保護される
@@ -605,12 +682,16 @@
     // ユーザー入力を含まないため許可できる部分だけを許可する。
     // Organizationのクラウドエージェント設定（/copilot/coding_agent）では、ページ冒頭の
     // 紹介文が素の<div class="topBox__<hash>">内の<span>、設定の移動を知らせるバナーの
-    // 本文がPrimerのBanner.Descriptionに入る
+    // 本文がPrimerのBanner.Descriptionに入る。
+    // コードレビュー設定（/settings/copilot/code_review）では、Copilotを使えないアカウント向けの
+    // バナーの本文がBanner.Descriptionではなく直接Banner.Contentに入り、各設定のトグルの
+    // 状態表示（On・Off）もToggleSwitchの中にある
     {
       pattern: /^\/[^/]+\/[^/]+\/settings\/copilot\/[a-z_]+$/,
       selectors: [
         'p', '[class*="Description-module__Box__"]', '.descriptionBox', '[data-component="FormControl.Caption"]',
-        '[class*="topBox__"]', '[data-component="Banner.Description"]'
+        '[class*="topBox__"]', '[data-component="Banner.Description"]', '[data-component="Banner.Content"]',
+        '[class*="ToggleSwitch-StatusText"]'
       ]
     },
     // リポジトリSettingsの一覧系画面（Branches、Runners・Runner追加、Webhook一覧、
@@ -736,6 +817,18 @@
   };
 
   const PATTERN_EXTRA_EXCLUDE_SELECTOR = [
+    // PRのアーティファクト画面の切り替えボタンに表示されるアーティファクト名。「Switcher__」は
+    // ViewSwitcher__などほかの画面の固定UIにも一致しうるため、この画面に限る
+    {
+      pattern: /^\/[^/]+\/[^/]+\/pull\/\d+\/artifacts(\/|$)/,
+      selectors: ['[class*="Switcher__"] [data-component="text"]']
+    },
+    // 自動化の詳細画面（/agents/automations/<ID>）の見出し。自動化名はユーザーが付ける。
+    // 見出しは<header>（BASE_SELECTOR）の中にあるため、パスを限定して除外する
+    {
+      pattern: /^\/[^/]+\/[^/]+\/agents\/automations\/(?!new\/?$)[^/]+(\/|$)/,
+      selectors: ['header[class*="TitleRow__"] > h2']
+    },
     // リポジトリ作成画面のオーナー選択。ボタンの表示とメニューの候補はユーザー名・Organization名
     {
       pattern: NEW_REPOSITORY_PATH,
@@ -1145,6 +1238,10 @@
       // 発生していた。isExcludedElementはtranslateElement呼び出し自体を止める
       // ため、この行はaria-label属性・可視テキストとも一切書き換えなくなる
       /^\/[^/]+\/[^/]+\/(tree|blob)\/.+/.test(path) ||
+      // 自動化の一覧などに並ぶ自動化名（/agents/automations/<ID>）。IDはGitHubが付与し、表示名は
+      // ユーザーが付ける。リポジトリ名がsettingsなどで拡張スコープになると、リンク全体が翻訳対象になる。
+      // 新規作成（/new）と、詳細画面の「編集」（/<ID>/edit）・バージョン（/<ID>/history/…）へのリンクは対象外
+      /^\/[^/]+\/[^/]+\/agents\/automations\/(?!new\/?$)[^/]+\/?$/.test(path) ||
       // Issue/PR一覧の各行に付くマイルストーンリンク（/owner/repo/milestones/<name>）。
       // GitHubはID（/milestone/2、単数形）ではなくユーザーが付けたマイルストーン名を
       // スラッグとしてそのままリンク先に使うため、"Actions"や"Draft"等の辞書キーと
@@ -1198,6 +1295,19 @@
     const option = el.closest('[role="option"]');
     if (!option || !option.closest('[class*="prc-SelectPanel-Overlay-"]')) return false;
     return Boolean(document.querySelector('[class*="repoPickerDropdownButton"][aria-expanded="true"]'));
+  }
+
+  // 自動化の実行履歴（/agents/automation-runs）の絞り込みで、「Automation」ボタンから開くメニュー。
+  // 候補は自動化名（ユーザーが付ける名前）だが、メニューはポータルに描画され、Status・Severityの
+  // メニューと属性が同じで区別できない。メニューのaria-labelledbyが指すボタンが、絞り込みボタンの
+  // 並び（filters__）の先頭にあるとき（Automation、Status、Severityの順）だけ候補を保護する
+  function isAutomationRunsAutomationFilterOption(el) {
+    if (!/^\/[^/]+\/[^/]+\/agents\/automation-runs\/?$/.test(location.pathname)) return false;
+    const menu = el.closest('[role="menu"][aria-labelledby]');
+    if (!menu) return false;
+    const button = document.getElementById(menu.getAttribute('aria-labelledby'));
+    const filters = button?.closest('[class*="filters__"]');
+    return Boolean(filters) && filters.querySelector('button') === button;
   }
 
   const STANDARD_DISCUSSION_CATEGORIES = new Set([
@@ -1301,7 +1411,8 @@
     return !el || Boolean(el.closest(getExcludeSelector())) ||
       isUnlistedProjectCopyItem(el) ||
       isUserContentLink(el) || isSavedViewsLink(el) || isWorkflowUserStep(el) || isRepositorySwitcherOption(el) ||
-      isSelectedDiscussionSourceRepository(el) || isCustomDiscussionCategory(el);
+      isSelectedDiscussionSourceRepository(el) || isCustomDiscussionCategory(el) ||
+      isAutomationRunsAutomationFilterOption(el);
   }
 
   // 拡張自身が書き換えたテキストノード。書き込みはcharacterDataミューテーションとして
