@@ -476,6 +476,52 @@ describe('ページごとの翻訳スコープ', () => {
     }
   });
 
+  it('PRの概要タブでは、マージ条件のカード・サイドバーの空の案内・アクティビティのリンク・Copilotの注意書きを翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/pull/1',
+      dict: DICT,
+      body: `<main><ul role="list"><li data-testid="for-you-item-row"><div>
+          <div data-testid="for-you-item-title" id="card-title">Name</div>
+          <div data-testid="for-you-item-subtext" id="card-subtext">Name</div></div></li></ul>
+        <div data-testid="sticky-sidebar"><section><span class="emptyState__116zNc" id="empty">Name</span></section>
+          <ul class="flush__Zr4MmV"><li class="labelRow__KBD80b"><a href="/octo/repo/pull/1#issuecomment-1"><span id="activity">Name</span></a></li>
+          <li class="labelRow__KBD80b"><a href="/octo/repo/pull/2#issuecomment-1"><span id="other-pr">Name</span></a></li>
+          <li class="labelRow__KBD80b"><a href="/octo/repo/pull/1#overview"><span id="other-hash">Name</span></a></li>
+          <li class="labelRow__KBD80b"><a href="/octo/repo/pull/1/#pullrequestreview-1"><span id="slash">Name</span></a></li>
+          <li class="labelRow__KBD80b"><a href="https://example.com/octo/repo/pull/1#issuecomment-1"><span id="other-origin">Name</span></a></li></ul>
+          <span class="effortMenu__5YM-Q0"><span class="sr-only" id="effort">Name</span></span></div>
+        <div class="automatedComment__bodyContainer__b1nmhE"><div class="markdown-body"><p id="review-body">Name</p></div>
+          <div class="d-flex flex-justify-between"><div class="text-small color-fg-muted" id="ai-notice">Name</div></div></div>
+        <ul><li class="labelRow__KBD80b"><a href="/octo/repo/pull/1#issuecomment-1" id="outside">Name</a></li></ul></main>`
+    });
+    for (const id of ['card-title', 'card-subtext', 'empty', 'activity', 'slash', 'effort', 'ai-notice']) assert.equal(page.text(`#${id}`), '名前', id);
+    // 別のPR・別のオリジンへのリンク、コメント以外へのハッシュ付きリンク、サイドバーの外の同じ構造のリンクは保護する
+    for (const id of ['other-pr', 'other-hash', 'other-origin', 'outside', 'review-body']) assert.equal(page.text(`#${id}`), 'Name', id);
+  });
+
+  it('PRの概要タブ用の要素はほかのタブでは翻訳せず、Copilotの注意書きはFiles changedタブでも翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/pull/1/files',
+      dict: DICT,
+      body: `<main><div data-testid="for-you-item-title" id="card-title">Name</div>
+        <div data-testid="sticky-sidebar"><span class="emptyState__116zNc" id="empty">Name</span></div>
+        <div class="automatedComment__bodyContainer__b1nmhE"><div class="d-flex flex-justify-between">
+          <div class="text-small color-fg-muted" id="ai-notice">Name</div></div></div></main>`
+    });
+    assert.equal(page.text('#card-title'), 'Name');
+    assert.equal(page.text('#empty'), 'Name');
+    assert.equal(page.text('#ai-notice'), '名前');
+  });
+
+  it('別のタブでのアカウント切り替えを知らせるバナーを翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo',
+      dict: { ...DICT, 'You switched accounts. <a>Reload</a> now.': 'アカウントを切り替えました。<a>再読み込み</a>してください。' },
+      body: `<div class="js-stale-session-flash flash flash-warn"><span class="js-stale-session-flash-switched" id="flash">You switched accounts. <a href="">Reload</a> now.</span></div>`
+    });
+    assert.equal(page.text('#flash'), 'アカウントを切り替えました。再読み込みしてください。');
+  });
+
   it('リポジトリトップでは、Actionの利用を案内するバナーだけを翻訳する', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo',

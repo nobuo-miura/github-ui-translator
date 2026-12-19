@@ -870,6 +870,20 @@
     "Manage milestone": "Управлять этапом",
     "Development: Link issues": "Разработка: связать задачи",
     "Draggable pane splitter": "Перетаскиваемый разделитель панелей",
+    "Approval required": "Требуется одобрение",
+    "Request another review before this can merge.": "Запросите ещё одно ревью, прежде чем выполнять слияние.",
+    "No artifacts yet": "Артефактов пока нет",
+    "Artifacts shared with this pull request will be available in this section.": "Артефакты, которыми поделились в этом запросе на слияние, появятся в этом разделе.",
+    "Learn how to create your first artifact": "Узнайте, как создать первый артефакт",
+    "Skip comments": "Пропустить комментарии",
+    "Review comments": "Комментарии ревью",
+    "Copilot events": "События Copilot",
+    "Copilot review effort": "Уровень тщательности ревью Copilot",
+    "No deployments yet": "Развёртываний пока нет",
+    "This pull request is not ready for review yet.": "Этот запрос на слияние ещё не готов к ревью.",
+    "Edited": "Изменено",
+    "(view description edit history)": "(показать историю изменений описания)",
+    "Copilot uses AI. Check for mistakes.": "Copilot использует ИИ. Проверяйте результаты на ошибки.",
 
     // ==== Изменённые файлы запроса на слияние (новый просмотр изменений, комментарии к строкам) ====
     "Start a review": "Начать ревью",
@@ -3534,6 +3548,7 @@
     "Adjacent": "Смежная сеть",
     "Physical": "Физический",
     "Low": "Низкая",
+    "Medium": "Средняя",
     "High": "Высокая",
     "Required": "Требуется",
     "Unchanged": "Не изменяется",
@@ -3726,6 +3741,9 @@
     "No matching repositories.": "Нет подходящих репозиториев.",
     "Selected repositories": "Выбранные репозитории",
     "Select repository": "Выбрать репозиторий",
+    "You signed in with another tab or window. <a>Reload</a> to refresh your session.": "Вы вошли в другой вкладке или окне. <a>Перезагрузите страницу</a>, чтобы обновить сеанс.",
+    "You signed out in another tab or window. <a>Reload</a> to refresh your session.": "Вы вышли в другой вкладке или окне. <a>Перезагрузите страницу</a>, чтобы обновить сеанс.",
+    "You switched accounts on another tab or window. <a>Reload</a> to refresh your session.": "Вы сменили учётную запись в другой вкладке или окне. <a>Перезагрузите страницу</a>, чтобы обновить сеанс.",
 
     // ==== Настройки пользователя > Codespaces (/settings/codespaces) ====
     "Automatically install dotfiles": "Автоматически устанавливать dotfiles",

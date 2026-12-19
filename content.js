@@ -580,6 +580,27 @@
     // （「Ready to merge. Workflow approval is still pending. …」）とパネルを開くボタンの説明で、
     // タイトルはmarkdownTitle__で除外済み。ヘッダー外のツールチップ（ブランチ名等）は含めない
     { pattern: /^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/, selectors: ['[class*="miniHeaderInner__"] [class*="TooltipV2-Tooltip"]'] },
+    // 新しいPR画面の概要タブ。マージの条件を知らせるカード（「Approval required」等。role="list"の中で
+    // 走査対象にならない）の見出しと説明、右サイドバーの空のときの案内（「No deployments yet」）、
+    // Copilotのレビュー設定ボタンの読み上げ用ラベル。ほかのタブ（/files等）には適用しない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/,
+      selectors: [
+        '[data-testid="for-you-item-title"]',
+        '[data-testid="for-you-item-subtext"]',
+        '[data-testid="sticky-sidebar"] [class*="emptyState__"]',
+        '[class*="effortMenu__"] > .sr-only'
+      ]
+    },
+    // Copilotのレビューコメント下部の注意書き（「Copilot uses AI. Check for mistakes.」）。本文と並ぶ
+    // 素の<div>のため個別に許可する。レビューコメントは概要タブとFiles changedタブの両方に出る
+    {
+      pattern: /^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/,
+      selectors: ['[class*="automatedComment__body"] > .flex-justify-between > .text-small']
+    },
+    // 別のタブでのサインイン・サインアウト・アカウント切り替えを知らせる、全ページ共通の警告バナー。
+    // 文言は3種類の固定文で、ヘッダーの外（header-wrapper直下）に出るため個別に許可する
+    { pattern: /^\//, selectors: ['.js-stale-session-flash'] },
     // 新しいPR画面のマージの状態パネル（?panel=mergeStatus）。各セクションの説明（「Merging can be
     // performed automatically.」等）は固定文言の<p>で、ボタン下の「You can also merge this with the
     // command line.」と、パネル下部の「Still in progress?」「Not planning to merge?」は素の<span>で
@@ -1165,6 +1186,16 @@
       /^\/[^/]+\/[^/]+\/pull\/\d+$/.test(path) &&
       path === location.pathname &&
       url.searchParams.has('comments')) {
+      return false;
+    }
+
+    // 新しいPR画面の右サイドバー「アクティビティ」の「Review comments」「Comments」。表示中のPR自身の
+    // コメントへのリンク（#pullrequestreview-…、#issuecomment-…）で、表示テキストは件数を除き固定文言
+    if (link.closest('[data-testid="sticky-sidebar"] li[class*="labelRow__"]') &&
+      url.origin === location.origin &&
+      /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/.test(path) &&
+      path.replace(/\/$/, '') === location.pathname.replace(/\/$/, '') &&
+      /^#(issuecomment|pullrequestreview)-\d+$/.test(url.hash)) {
       return false;
     }
 

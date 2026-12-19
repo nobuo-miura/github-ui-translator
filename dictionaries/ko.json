@@ -870,6 +870,20 @@
     "Manage milestone": "마일스톤 관리",
     "Development: Link issues": "개발: 이슈 연결",
     "Draggable pane splitter": "드래그 가능한 창 분할선",
+    "Approval required": "승인 필요",
+    "Request another review before this can merge.": "병합하려면 다른 리뷰를 요청하세요.",
+    "No artifacts yet": "아직 아티팩트가 없습니다",
+    "Artifacts shared with this pull request will be available in this section.": "이 풀 리퀘스트에 공유된 아티팩트가 이 섹션에 표시됩니다.",
+    "Learn how to create your first artifact": "첫 아티팩트를 만드는 방법 알아보기",
+    "Skip comments": "코멘트 건너뛰기",
+    "Review comments": "리뷰 코멘트",
+    "Copilot events": "Copilot 이벤트",
+    "Copilot review effort": "Copilot 리뷰 수준",
+    "No deployments yet": "아직 배포가 없습니다",
+    "This pull request is not ready for review yet.": "이 풀 리퀘스트는 아직 리뷰할 준비가 되지 않았습니다.",
+    "Edited": "편집됨",
+    "(view description edit history)": "(설명 편집 기록 보기)",
+    "Copilot uses AI. Check for mistakes.": "Copilot은 AI를 사용합니다. 실수가 없는지 확인하세요.",
 
     // ==== 풀 리퀘스트 변경 파일(새 diff 보기, 줄 코멘트) ====
     "Start a review": "리뷰 시작",
@@ -3537,6 +3551,7 @@
     "Adjacent": "인접",
     "Physical": "물리적",
     "Low": "낮음",
+    "Medium": "보통",
     "High": "높음",
     "Required": "필요",
     "Unchanged": "변경 없음",
@@ -3732,6 +3747,9 @@
     "No matching repositories.": "일치하는 리포지토리가 없습니다.",
     "Selected repositories": "선택한 리포지토리",
     "Select repository": "리포지토리 선택",
+    "You signed in with another tab or window. <a>Reload</a> to refresh your session.": "다른 탭이나 창에서 로그인했습니다. 세션을 새로 고치려면 <a>다시 로드</a>하세요.",
+    "You signed out in another tab or window. <a>Reload</a> to refresh your session.": "다른 탭이나 창에서 로그아웃했습니다. 세션을 새로 고치려면 <a>다시 로드</a>하세요.",
+    "You switched accounts on another tab or window. <a>Reload</a> to refresh your session.": "다른 탭이나 창에서 계정을 전환했습니다. 세션을 새로 고치려면 <a>다시 로드</a>하세요.",
 
     // ==== 사용자 설정 > Codespaces (/settings/codespaces) ====
     "Automatically install dotfiles": "dotfiles 자동 설치",
