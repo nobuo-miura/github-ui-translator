@@ -870,6 +870,20 @@
     "Manage milestone": "管理里程碑",
     "Development: Link issues": "開發：關聯 Issue",
     "Draggable pane splitter": "可拖曳的窗格分隔條",
+    "Approval required": "需要核准",
+    "Request another review before this can merge.": "請先要求另一次審查，才能合併。",
+    "No artifacts yet": "尚無成品",
+    "Artifacts shared with this pull request will be available in this section.": "在此 Pull Request 中分享的成品會顯示在這個區段。",
+    "Learn how to create your first artifact": "了解如何建立第一個成品",
+    "Skip comments": "略過留言",
+    "Review comments": "審查留言",
+    "Copilot events": "Copilot 事件",
+    "Copilot review effort": "Copilot 審查力度",
+    "No deployments yet": "尚無部署",
+    "This pull request is not ready for review yet.": "此 Pull Request 尚未準備好接受審查。",
+    "Edited": "已編輯",
+    "(view description edit history)": "（檢視描述的編輯記錄）",
+    "Copilot uses AI. Check for mistakes.": "Copilot 使用 AI。請檢查是否有錯誤。",
 
     // ==== PRの変更されたファイル（新しい差分表示・行コメント） ====
     "Start a review": "開始審查",
@@ -3537,6 +3551,7 @@
     "Adjacent": "相鄰",
     "Physical": "實體",
     "Low": "低",
+    "Medium": "中",
     "High": "高",
     "Required": "需要",
     "Unchanged": "未變更",
@@ -3732,6 +3747,9 @@
     "No matching repositories.": "沒有相符的儲存庫。",
     "Selected repositories": "已選擇的儲存庫",
     "Select repository": "選擇儲存庫",
+    "You signed in with another tab or window. <a>Reload</a> to refresh your session.": "你已在另一個分頁或視窗中登入。請<a>重新載入</a>以更新工作階段。",
+    "You signed out in another tab or window. <a>Reload</a> to refresh your session.": "你已在另一個分頁或視窗中登出。請<a>重新載入</a>以更新工作階段。",
+    "You switched accounts on another tab or window. <a>Reload</a> to refresh your session.": "你已在另一個分頁或視窗中切換帳戶。請<a>重新載入</a>以更新工作階段。",
 
     // ==== ユーザー設定 > Codespaces（/settings/codespaces） ====
     "Automatically install dotfiles": "自動安裝 dotfiles",

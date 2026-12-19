@@ -870,6 +870,20 @@
     "Manage milestone": "マイルストーンを管理",
     "Development: Link issues": "開発: イシューをリンク",
     "Draggable pane splitter": "ドラッグ可能なペイン区切り",
+    "Approval required": "承認が必要です",
+    "Request another review before this can merge.": "マージするには、別のレビューを依頼してください。",
+    "No artifacts yet": "アーティファクトはまだありません",
+    "Artifacts shared with this pull request will be available in this section.": "このプルリクエストで共有されたアーティファクトがここに表示されます。",
+    "Learn how to create your first artifact": "最初のアーティファクトの作り方を見る",
+    "Skip comments": "コメントをスキップ",
+    "Review comments": "レビューコメント",
+    "Copilot events": "Copilotのイベント",
+    "Copilot review effort": "Copilotのレビューの詳細度",
+    "No deployments yet": "デプロイはまだありません",
+    "This pull request is not ready for review yet.": "このプルリクエストはまだレビューの準備ができていません。",
+    "Edited": "編集済み",
+    "(view description edit history)": "（説明の編集履歴を表示）",
+    "Copilot uses AI. Check for mistakes.": "CopilotはAIを使用しています。誤りがないか確認してください。",
 
     // ==== PRの変更されたファイル（新しい差分表示・行コメント） ====
     "Start a review": "レビューを開始",
@@ -3537,6 +3551,7 @@
     "Adjacent": "隣接",
     "Physical": "物理",
     "Low": "低",
+    "Medium": "中",
     "High": "高",
     "Required": "必要",
     "Unchanged": "変更なし",
@@ -3732,6 +3747,9 @@
     "No matching repositories.": "一致するリポジトリがありません。",
     "Selected repositories": "選択したリポジトリ",
     "Select repository": "リポジトリを選択",
+    "You signed in with another tab or window. <a>Reload</a> to refresh your session.": "別のタブまたはウィンドウでサインインしました。セッションを更新するには<a>再読み込み</a>してください。",
+    "You signed out in another tab or window. <a>Reload</a> to refresh your session.": "別のタブまたはウィンドウでサインアウトしました。セッションを更新するには<a>再読み込み</a>してください。",
+    "You switched accounts on another tab or window. <a>Reload</a> to refresh your session.": "別のタブまたはウィンドウでアカウントを切り替えました。セッションを更新するには<a>再読み込み</a>してください。",
 
     // ==== ユーザー設定 > Codespaces（/settings/codespaces） ====
     "Automatically install dotfiles": "dotfilesを自動的にインストール",

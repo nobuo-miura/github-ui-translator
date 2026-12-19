@@ -870,6 +870,20 @@
     "Manage milestone": "Meilenstein verwalten",
     "Development: Link issues": "Entwicklung: Issues verknüpfen",
     "Draggable pane splitter": "Verschiebbarer Bereichsteiler",
+    "Approval required": "Genehmigung erforderlich",
+    "Request another review before this can merge.": "Fordere ein weiteres Review an, bevor dies gemergt werden kann.",
+    "No artifacts yet": "Noch keine Artefakte",
+    "Artifacts shared with this pull request will be available in this section.": "Mit diesem Pull Request geteilte Artefakte werden in diesem Abschnitt angezeigt.",
+    "Learn how to create your first artifact": "Erfahre, wie du dein erstes Artefakt erstellst",
+    "Skip comments": "Kommentare überspringen",
+    "Review comments": "Review-Kommentare",
+    "Copilot events": "Copilot-Ereignisse",
+    "Copilot review effort": "Copilot-Review-Stufe",
+    "No deployments yet": "Noch keine Deployments",
+    "This pull request is not ready for review yet.": "Dieser Pull Request ist noch nicht bereit für ein Review.",
+    "Edited": "Bearbeitet",
+    "(view description edit history)": "(Bearbeitungsverlauf der Beschreibung anzeigen)",
+    "Copilot uses AI. Check for mistakes.": "Copilot verwendet KI. Überprüfe die Ergebnisse auf Fehler.",
 
     // ==== Geänderte Dateien eines Pull Requests (neue Diff-Ansicht, Zeilenkommentare) ====
     "Start a review": "Review starten",
@@ -3534,6 +3548,7 @@
     "Adjacent": "Benachbart",
     "Physical": "Physisch",
     "Low": "Niedrig",
+    "Medium": "Mittel",
     "High": "Hoch",
     "Required": "Erforderlich",
     "Unchanged": "Unverändert",
@@ -3726,6 +3741,9 @@
     "No matching repositories.": "Keine passenden Repositorys.",
     "Selected repositories": "Ausgewählte Repositorys",
     "Select repository": "Repository auswählen",
+    "You signed in with another tab or window. <a>Reload</a> to refresh your session.": "Du hast dich in einem anderen Tab oder Fenster angemeldet. <a>Neu laden</a>, um deine Sitzung zu aktualisieren.",
+    "You signed out in another tab or window. <a>Reload</a> to refresh your session.": "Du hast dich in einem anderen Tab oder Fenster abgemeldet. <a>Neu laden</a>, um deine Sitzung zu aktualisieren.",
+    "You switched accounts on another tab or window. <a>Reload</a> to refresh your session.": "Du hast in einem anderen Tab oder Fenster das Konto gewechselt. <a>Neu laden</a>, um deine Sitzung zu aktualisieren.",
 
     // ==== Benutzereinstellungen > Codespaces (/settings/codespaces) ====
     "Automatically install dotfiles": "Dotfiles automatisch installieren",
