@@ -53,7 +53,7 @@ Chrome 121 이상이 필요합니다.
 
 회사에서 관리하는 기기 등 Chrome 웹 스토어를 사용할 수 없는 환경에서는 다음과 같이 수동으로 설치할 수 있습니다.
 
-1. [최신 릴리스](https://github.com/nobuo-miura/github-ui-translator/releases/latest)에서 `.zip` 파일을 내려받아 압축을 풉니다.
+1. [최신 릴리스](https://github.com/nobuo-miura/github-ui-translator/releases/latest)에서 이름이 `-chromium.zip`으로 끝나는 파일을 내려받아 압축을 풉니다.
 2. Chrome에서 `chrome://extensions`를 열고 개발자 모드를 켭니다.
 3. “압축해제된 확장 프로그램을 로드합니다”를 클릭한 뒤 압축을 푼 폴더를 선택합니다.
 

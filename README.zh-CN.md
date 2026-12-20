@@ -53,7 +53,7 @@ GitHub UI Translator 是一款适用于 Chrome、Edge 和 Firefox 的浏览器�
 
 如果所在环境无法使用 Chrome 应用商店（例如由公司管理的设备），可以手动安装：
 
-1. 从[最新版本](https://github.com/nobuo-miura/github-ui-translator/releases/latest)下载 `.zip` 文件并解压。
+1. 从[最新版本](https://github.com/nobuo-miura/github-ui-translator/releases/latest)下载名称以 `-chromium.zip` 结尾的文件并解压。
 2. 在 Chrome 中打开 `chrome://extensions`，然后启用“开发者模式”。
 3. 点击“加载已解压的扩展程序”，并选择解压后的文件夹。
 

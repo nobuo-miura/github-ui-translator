@@ -53,7 +53,7 @@ Instale o [GitHub UI Translator pela Chrome Web Store](https://chromewebstore.go
 
 Se a Chrome Web Store não estiver disponível no seu ambiente, como em um dispositivo gerenciado pela empresa:
 
-1. Baixe o arquivo `.zip` da [versão mais recente](https://github.com/nobuo-miura/github-ui-translator/releases/latest) e extraia-o.
+1. Baixe o arquivo que termina em `-chromium.zip` da [versão mais recente](https://github.com/nobuo-miura/github-ui-translator/releases/latest) e extraia-o.
 2. Abra `chrome://extensions` no Chrome e ative o modo do desenvolvedor.
 3. Clique em “Carregar sem compactação” e selecione a pasta extraída.
 
