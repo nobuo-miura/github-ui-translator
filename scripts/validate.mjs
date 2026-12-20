@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { INLINE_TAG_PATTERN, missingTextTargets } from './inline-text.mjs';
 import { contributorErrors, hasProfileLink } from './contributors.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,7 +16,6 @@ const INLINE_TAGS = new Set(['a', 'b', 'code', 'em', 'i', 'kbd', 'strong']);
 // 訳文でも中身を変えられないインラインタグ（shared.jsのPROTECTED_INLINE_TAGSと揃える）。
 // content.jsの除外セレクターにタグ名で入っており、中身が原文と違うと文全体が訳されない
 const PROTECTED_INLINE_TAGS = new Set(['code']);
-const INLINE_TAG_PATTERN = /<([a-z]+)>([^<]*)<\/\1>/g;
 
 function readText(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), 'utf8');
@@ -137,6 +137,9 @@ for (const language of Array.isArray(languages) ? languages : []) {
       } else if (tagsOf(translation) !== sourceTags) {
         errors.push(`${dictionaryPath}: translation for "${source}" must keep the same inline tags in the same order (${sourceTags})`);
       } else {
+        for (const position of missingTextTargets(source, translation)) {
+          errors.push(`${dictionaryPath}: translation for "${source}" adds text ${position} where the source has no text to replace`);
+        }
         const protectedTexts = (text) => [...text.matchAll(INLINE_TAG_PATTERN)]
           .filter((match) => PROTECTED_INLINE_TAGS.has(match[1])).map((match) => match[2]).join('\u0000');
         if (protectedTexts(translation) !== protectedTexts(source)) {
