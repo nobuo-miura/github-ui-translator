@@ -324,5 +324,56 @@
   },
   "exclusionLoadError": {
     "message": "无法加载不翻译的页面设置。"
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "撤销权限"
+  },
+  "enterpriseRetryButton": {
+    "message": "重试"
+  },
+  "enterprisePermissionError": {
+    "message": "无法更改权限。"
+  },
+  "enterpriseDescription": {
+    "message": "可分别允许访问使用数据驻留的各个 GitHub Enterprise Cloud 站点。即使粘贴的是某个页面的网址，授权也适用于整个站点。不支持 GitHub Enterprise Server。"
+  },
+  "enterpriseFirefoxNote": {
+    "message": "无需在 Firefox 附加组件管理器中允许访问 *.ghe.com。请在此逐个添加要翻译的站点。"
+  },
+  "enterpriseHostLabel": {
+    "message": "企业子域名、主机名或 HTTPS 网址"
+  },
+  "enterpriseAllowButton": {
+    "message": "添加站点"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "以下站点已获授权。请重新加载已打开的页面。"
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "尚未单独授权任何站点。"
+  },
+  "enterpriseInvalidHost": {
+    "message": "请输入子域名、主机名或 HTTPS 网址，例如 octo、octo.ghe.com 或 https://octo.ghe.com/orgs/x。"
+  },
+  "enterpriseDuplicate": {
+    "message": "已允许访问此站点。"
+  },
+  "enterpriseDenied": {
+    "message": "访问被拒绝。"
+  },
+  "enterpriseLoadError": {
+    "message": "无法检查权限。"
+  },
+  "enterpriseRegistrationError": {
+    "message": "无法更新要翻译的站点列表。请重试。"
+  },
+  "enterpriseWildcard": {
+    "message": "翻译需要单独授权每个站点。添加站点前，请先撤销对 *.ghe.com 的整体授权。"
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "撤销对 *.ghe.com 的整体授权"
   }
 }

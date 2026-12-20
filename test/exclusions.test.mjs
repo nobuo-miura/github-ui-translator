@@ -142,7 +142,7 @@ describe('除外したページの翻訳（content.js）', () => {
   it('ポップアップの問い合わせに、パスとリポジトリを返す', async () => {
     page = await loadPage({ url: 'https://github.com/Octo/Repo/pull/1?tab=files#diff', dict: DICT, body: NAV });
     addRepositoryMeta(page, 'Octo/Repo');
-    assert.deepEqual(plain(page.sendMessage({ type: 'getPageInfo' })), { path: '/octo/repo/pull/1', repository: 'octo/repo' });
+    assert.deepEqual(plain(page.sendMessage({ type: 'getPageInfo' })), { host: 'github.com', path: '/octo/repo/pull/1', repository: 'octo/repo' });
   });
 
   it('metaのない設定画面でも、リポジトリのヘッダーがあればリポジトリを返す', async () => {
@@ -152,7 +152,7 @@ describe('除外したページの翻訳（content.js）', () => {
 
   it('パスがリポジトリの形でも、リポジトリのページと確かめられなければリポジトリを返さない', async () => {
     page = await loadPage({ url: 'https://github.com/customer-terms/general-terms', dict: DICT, body: NAV });
-    assert.deepEqual(plain(page.sendMessage({ type: 'getPageInfo' })), { path: '/customer-terms/general-terms', repository: null });
+    assert.deepEqual(plain(page.sendMessage({ type: 'getPageInfo' })), { host: 'github.com', path: '/customer-terms/general-terms', repository: null });
   });
 
   it('metaのリポジトリがパスと違えば、リポジトリを返さない', async () => {
@@ -163,7 +163,7 @@ describe('除外したページの翻訳（content.js）', () => {
 
   it('翻訳がOFFでも、ポップアップの問い合わせには答える', async () => {
     page = await loadPage({ url: 'https://github.com/settings/profile', dict: DICT, body: NAV, settings: { enabled: false } });
-    assert.deepEqual(plain(page.sendMessage({ type: 'getPageInfo' })), { path: '/settings/profile', repository: null });
+    assert.deepEqual(plain(page.sendMessage({ type: 'getPageInfo' })), { host: 'github.com', path: '/settings/profile', repository: null });
   });
 
   it('言語を自動で判定している間に除外されたページは、判定のあとも翻訳しない', async () => {

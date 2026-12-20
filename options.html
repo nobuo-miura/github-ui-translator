@@ -262,6 +262,14 @@
   }
   .actions .danger { margin-left: auto; }
 
+  #enterprise-form { margin: 8px 0 12px; }
+  #enterprise-host { flex: 0 1 290px; min-width: 0; }
+  #enterprise-sites { list-style: none; padding: 0; margin: 12px 0 0; }
+  #enterprise-sites li { border-top: 1px solid var(--border-muted); padding: 10px 0; overflow-wrap: anywhere; }
+  #enterprise-sites code { min-width: 0; }
+  #enterprise-wildcard { margin-top: 12px; }
+  #enterprise-retry { margin-top: 8px; }
+
   /* タブ（GitHubのUnderlineNavに合わせ、選択中のタブに下線を付ける） */
   .tabs {
     display: flex;
@@ -315,6 +323,7 @@
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tab-translations" aria-controls="panel-translations" data-tab="translations" data-i18n="userDictionaryHeading">Your translations</button>
       <button type="button" role="tab" id="tab-exclusions" aria-controls="panel-exclusions" data-tab="exclusions" data-i18n="exclusionsHeading">Pages not translated</button>
+      <button type="button" role="tab" id="tab-enterprise" aria-controls="panel-enterprise" data-tab="enterprise" data-i18n="enterpriseHeading">GitHub Enterprise</button>
       <button type="button" role="tab" id="tab-dictionaries" aria-controls="panel-dictionaries" data-tab="dictionaries" data-i18n="dictionaryInfoHeading">Dictionary information</button>
     </div>
     <div class="tab-panel" role="tabpanel" id="panel-translations" aria-labelledby="tab-translations" tabindex="0">
@@ -379,6 +388,31 @@
           <p class="note" id="exclusions-empty" data-i18n="exclusionsEmpty" hidden>No pages or repositories are excluded.</p>
           <p class="error" id="exclusions-load-error" role="alert"></p>
           <p class="error" id="exclusions-error" role="alert"></p>
+        </div>
+      </section>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="panel-enterprise" aria-labelledby="tab-enterprise" tabindex="0" hidden>
+      <section class="card" aria-labelledby="enterprise-heading">
+        <div class="card-header">
+          <h2 id="enterprise-heading" data-i18n="enterpriseHeading">GitHub Enterprise</h2>
+          <p class="description" data-i18n="enterpriseDescription">Allow access to each GitHub Enterprise Cloud site with data residency. If you paste a page URL, access applies to the entire site. GitHub Enterprise Server is not supported.</p>
+          <p class="note" id="enterprise-firefox-note" data-i18n="enterpriseFirefoxNote" hidden>You don’t need to grant access to *.ghe.com in the Firefox Add-ons Manager. Add each site you want to translate here.</p>
+        </div>
+        <div class="card-body">
+          <label for="enterprise-host" data-i18n="enterpriseHostLabel">Enterprise subdomain, host name, or HTTPS URL</label>
+          <form class="actions" id="enterprise-form">
+            <input type="text" id="enterprise-host" placeholder="octo.ghe.com" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="enterprise-error" disabled>
+            <button type="submit" class="primary" id="enterprise-allow" data-i18n="enterpriseAllowButton" disabled>Add site</button>
+          </form>
+          <div id="enterprise-wildcard" hidden>
+            <p class="note" data-i18n="enterpriseWildcard">Translation requires individual site permissions. Remove the permission for *.ghe.com before adding sites.</p>
+            <button type="button" class="danger" id="enterprise-revoke-all" data-i18n="enterpriseRemoveWildcard">Remove *.ghe.com permission</button>
+          </div>
+          <p class="note" id="enterprise-status" role="status"></p>
+          <button type="button" id="enterprise-retry" data-i18n="enterpriseRetryButton" hidden>Try again</button>
+          <ul id="enterprise-sites"></ul>
+          <p class="error" id="enterprise-error" role="alert"></p>
         </div>
       </section>
     </div>

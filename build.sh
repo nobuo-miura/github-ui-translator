@@ -10,7 +10,7 @@ out="github-ui-translator-v${version}.zip"
 rm -f "$out"
 zip -r "$out" \
   manifest.json \
-  content.js shared.js languages.json \
+  background.js content.js shared.js languages.json \
   popup.html popup.js \
   options.html options.js \
   _locales \

@@ -1,0 +1,24 @@
+# GitHub ActionsとdevDependencies（pnpm）の更新PRを週1回まとめて作る設定
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # 公開直後に乗っ取られたリリースを取り込まないよう、公開から7日待つ
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      dev-dependencies:
+        dependency-type: development

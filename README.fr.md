@@ -37,13 +37,17 @@ La première ligne montre l’interface anglaise d’origine de GitHub ; chaque 
 ## Limitations
 
 - Le japonais, le chinois simplifié, le chinois traditionnel, l’espagnol, l’allemand, le portugais brésilien, le coréen, le français et le russe sont actuellement pris en charge. D’autres langues seront ajoutées à mesure que leur couverture progressera.
-- Les textes dynamiques contenant des nombres ou des dates, tels que « 3 commits » ou « opened 2 days ago », ne sont pas traduits. Le contenu créé par les utilisateurs, comme les noms d’utilisateur, est également exclu. Consultez le [périmètre de traduction](docs/translation-scope.md) pour plus de détails.
-- Seul `github.com` est pris en charge. GitHub Enterprise et les autres domaines personnalisés ne le sont pas.
+- Les dates et les indications de temps relatif que GitHub affiche avec `<relative-time>` apparaissent dans la langue choisie. Les mots qui les entourent, comme `opened`, et les décomptes comme `3 commits` peuvent rester en anglais. Le contenu créé par les utilisateurs, comme les noms d’utilisateur, est également exclu. Consultez le [périmètre de traduction](docs/translation-scope.md) pour plus de détails.
+- GitHub Enterprise Cloud est pris en charge sur `github.com`. Si vous utilisez la résidence des données, ajoutez chaque hôte de votre entreprise (par exemple `octo.ghe.com`) dans l’onglet « GitHub Enterprise » de la page d’options et autorisez l’accès. GitHub Enterprise Server n’est pas pris en charge.
+  - Vous pouvez aussi coller une URL HTTPS depuis la barre d’adresse (par exemple `https://octo.ghe.com/orgs/x`). L’autorisation s’applique à l’ensemble du site.
+  - Il n’est pas nécessaire d’autoriser l’accès à `*.ghe.com` dans le gestionnaire de modules complémentaires de Firefox. Si vous avez déjà accordé cette autorisation, retirez-la dans l’onglet « GitHub Enterprise » avant d’ajouter des sites.
 - L’extension a été testée sur Chrome, Edge et Firefox. D’autres navigateurs basés sur Chromium peuvent également fonctionner, mais n’ont pas été testés explicitement.
 
 ## Installation
 
 ### Chrome
+
+Chrome 121 ou une version ultérieure est requis.
 
 Installez [GitHub UI Translator depuis le Chrome Web Store](https://chromewebstore.google.com/detail/github-ui-translator/igdplojdbbpfbedgoaokfcagpkofmngk).
 
@@ -90,7 +94,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ### Pages non traduites
 
 - Activez « Ne pas traduire cette page » dans la fenêtre contextuelle pour ne plus traduire la page affichée. Activez « Ne pas traduire ce dépôt » pour ne plus traduire aucune page de ce dépôt (issues, pull requests, code, etc.).
-- Les pages sont identifiées par le chemin de l’URL. Les paramètres comme `?tab=...` et tout ce qui suit `#` sont ignorés.
+- Les exclusions sont enregistrées séparément pour chaque hôte. Les pages sont identifiées par le chemin de l’URL. Les paramètres comme `?tab=...` et tout ce qui suit `#` sont ignorés.
 - L’onglet dans lequel vous modifiez le réglage l’applique immédiatement (il est rechargé lorsque vous désactivez la traduction). Les autres onglets GitHub ouverts ne sont pas rechargés, afin de ne pas perdre ce que vous êtes en train de saisir ; ils appliquent la modification à la prochaine page que vous ouvrez. Si vous désactivez le réglage, les onglets ouverts commencent aussitôt à traduire.
 - La page des options liste les pages et dépôts exclus sous « Pages non traduites ». Retirez-en un pour le traduire de nouveau.
 
@@ -121,7 +125,7 @@ Les entrées sont regroupées par écran GitHub (navigation du dépôt, paramèt
 ```
 
 - Le fichier est au format JSON avec des commentaires de ligne `//` (style JSONC). Seuls les commentaires occupant une ligne entière sont pris en charge ; les commentaires placés après une valeur ne le sont pas. Comme `JSON.parse` et `fetch().json()` ne gèrent pas les commentaires, l’extension supprime les lignes de commentaire avant l’analyse.
-- Les clés du dictionnaire doivent correspondre **exactement** au texte anglais d’origine. Les espaces en début et en fin de chaîne sont ignorés pour le texte visible et les valeurs d’attribut prises en charge. Pour le texte visible uniquement, les suites d’espaces — y compris les sauts de ligne — sont réduites à un seul espace. Les valeurs d’attribut comme `aria-label`, `placeholder`, la propriété `value` des boutons et `data-disable-with` conservent leurs espaces internes lors de la comparaison. Les clés elles-mêmes ne doivent pas comporter d’espaces initiaux ou finaux.
+- Les clés du dictionnaire doivent correspondre **exactement** au texte anglais d’origine. Avant la comparaison, l’extension supprime les espaces en début et en fin de chaîne et réduit les suites d’espaces, y compris les sauts de ligne, à une seule espace. Cette règle vaut pour le texte visible et les valeurs d’attributs comme `aria-label`, `placeholder`, `value` des boutons et `data-disable-with`. Les clés elles-mêmes ne doivent pas comporter d’espaces initiaux ou finaux.
 - Après avoir modifié un dictionnaire, rechargez l’extension depuis `chrome://extensions` dans Chrome, `edge://extensions` dans Edge ou `about:debugging` dans Firefox.
 
 ### Ajout d’une langue
@@ -139,6 +143,7 @@ github-ui-translator/
 ├─ manifest.json
 ├─ shared.js        # Liste de langues partagée et utilitaires de localisation de l’interface
 ├─ languages.json   # Langues incluses pour la traduction de GitHub
+├─ background.js    # Autorisations Enterprise, enregistrement des scripts de contenu et chargement des dictionnaires
 ├─ content.js       # Moteur de traduction qui parcourt le DOM à l’aide d’une liste d’autorisation
 ├─ popup.html/js    # Fenêtre contextuelle de la barre d’outils avec interrupteur de traduction
 ├─ options.html/js  # Informations sur les dictionnaires et affichage de la version

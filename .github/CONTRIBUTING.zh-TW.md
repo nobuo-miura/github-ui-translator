@@ -58,7 +58,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 **1. 所有字典的鍵必須完全一致。** 這是最容易出錯的地方。如果只在 `ja.json` 新增條目而忘了新增到其他字典，CI 會以 `missing keys` 失敗。請在同一個 Pull Request 中把條目新增到*所有*字典。如果你無法提供不熟悉的語言的譯文，請在 Pull Request 中說明，而不是缺少這個鍵。
 
-**2. 鍵必須與英文原文嚴格一致。** 比對前會移除首尾空白。此外，僅對於**可見文字**，包括換行在內的連續空白會被正規化為一個空格，因此寫成一行的鍵也能符合 GitHub 中折成多行顯示的文字。**屬性值不會被正規化，只會執行 `trim()`。** `aria-label`、`placeholder`、按鈕的 `value` 和 `data-disable-with` 在移除首尾空白後按原樣比對，因此針對這些屬性的鍵必須照原文重現內部空白。鍵的首尾有空白時驗證腳本會報錯，但是否與 GitHub 原文及內部空白一致，需要在審查時確認。
+**2. 鍵必須與英文原文嚴格一致。** 比對前，擴充功能會移除開頭和結尾的空白，並將包含換行符號在內的連續空白合併為一個空格。此規則適用於可見文字和 `aria-label`、`placeholder`、按鈕的 `value`、`data-disable-with` 等屬性值。驗證指令碼會將開頭或結尾有空白的鍵視為錯誤。審查時，請確認每個鍵都與正規化後的英文原文一致。
 
 **3. 只能使用整行註解。** 檔案是帶有 `//` 行註解的 JSON（JSONC 形式）。`JSON.parse` 不支援註解，因此擴充功能會在解析前移除註解行。寫在值同一行末尾的註解會造成解析錯誤。
 
@@ -114,7 +114,7 @@ pnpm run validate
 pnpm test
 ```
 
-字典驗證（`pnpm run validate`）會檢查字典格式和中繼資料、重複鍵、空白鍵或首尾有空白的鍵、所有字典之間的鍵一致性、所有 `_locales` 之間的鍵一致性、`manifest.json` 中的 `__MSG_*__` 預留位置是否全部能夠解析，以及 `shared.js` 是否比 `content.js` 先載入。它也會對自我對應和下一次處理時譯文仍會變化的翻譯鏈發出警告，並將長度為 2 以上的翻譯循環視為錯誤。成功時會顯示每種語言的條目數，以及相應的提示性警告。它也會檢查行內標籤的種類和順序是否與原文一致。
+字典驗證（`pnpm run validate`）會檢查字典格式和中繼資料、重複鍵、空白鍵或首尾有空白的鍵、所有字典之間的鍵一致性、所有 `_locales` 之間的鍵一致性、`manifest.json` 中的 `__MSG_*__` 預留位置是否全部能夠解析，以及第一個 `content_scripts` 項目中 `shared.js` 是否比 `content.js` 先載入。它也會檢查為支援 GitHub Enterprise Cloud（`*.ghe.com`）而在 `manifest.json` 中的設定：靜態 content script 和公開資源（`web_accessible_resources`）是否只針對 `github.com`、安裝時是否不要求主機權限、選用的主機權限是否只有 `https://*.ghe.com/*`、是否有 `scripting` 權限、`background.scripts` 的最後一項是否與 `background.service_worker` 為同一檔案並以 `importScripts` 載入前面的檔案，以及這些檔案是否包含在 `build.sh` 產生的 zip 中。它也會對自我對應和下一次處理時譯文仍會變化的翻譯鏈發出警告，並將長度為 2 以上的翻譯循環視為錯誤。成功時會顯示每種語言的條目數，以及相應的提示性警告。它也會檢查行內標籤的種類和順序是否與原文一致。
 
 另一方面，它**不會檢查**區段的放置位置、鍵的縮排，以及地區設定目錄名稱與 `languages.json` 中代碼的對應關係。這 3 點需要人工確認。
 

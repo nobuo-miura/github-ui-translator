@@ -324,5 +324,56 @@
   },
   "exclusionLoadError": {
     "message": "번역하지 않는 페이지 설정을 불러오지 못했습니다."
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "권한 취소"
+  },
+  "enterpriseRetryButton": {
+    "message": "다시 시도"
+  },
+  "enterprisePermissionError": {
+    "message": "권한을 변경하지 못했습니다."
+  },
+  "enterpriseDescription": {
+    "message": "데이터 레지던시를 사용하는 GitHub Enterprise Cloud 사이트별로 접근을 허용할 수 있습니다. 페이지 URL을 붙여넣어도 접근 권한은 사이트 전체에 적용됩니다. GitHub Enterprise Server는 지원하지 않습니다."
+  },
+  "enterpriseFirefoxNote": {
+    "message": "Firefox 부가 기능 관리자에서 *.ghe.com에 대한 접근을 허용할 필요는 없습니다. 번역할 사이트를 여기에 하나씩 추가하세요."
+  },
+  "enterpriseHostLabel": {
+    "message": "기업의 하위 도메인, 호스트 이름 또는 HTTPS URL"
+  },
+  "enterpriseAllowButton": {
+    "message": "사이트 추가"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "접근이 허용된 사이트 목록입니다. 이미 열려 있는 페이지는 새로고침하세요."
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "개별적으로 접근을 허용한 사이트가 없습니다."
+  },
+  "enterpriseInvalidHost": {
+    "message": "하위 도메인, 호스트 이름 또는 HTTPS URL을 입력하세요. 예: octo, octo.ghe.com, https://octo.ghe.com/orgs/x"
+  },
+  "enterpriseDuplicate": {
+    "message": "이미 접근이 허용된 사이트입니다."
+  },
+  "enterpriseDenied": {
+    "message": "접근이 거부되었습니다."
+  },
+  "enterpriseLoadError": {
+    "message": "권한을 확인할 수 없습니다."
+  },
+  "enterpriseRegistrationError": {
+    "message": "번역할 사이트 목록을 업데이트하지 못했습니다. 다시 시도하세요."
+  },
+  "enterpriseWildcard": {
+    "message": "번역하려면 사이트별로 권한을 허용해야 합니다. 사이트를 추가하기 전에 *.ghe.com 전체에 대한 권한을 취소하세요."
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "*.ghe.com 전체 권한 취소"
   }
 }

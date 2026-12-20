@@ -98,7 +98,7 @@ function tick(window) {
  * @param {object} [options]
  * @param {object} [options.settings] chrome.storage.localに保存済みの値
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
- * @param {{ path: string, repository: string | null } | null} [options.pageInfo]
+ * @param {{ host?: string, path: string, repository: string | null } | null} [options.pageInfo]
  *   表示中のタブのcontent.jsが返すページの情報。nullならcontent.jsのないタブ
  * @param {boolean} [options.failAllItemReads] 開いた時点から、全項目の読み込み（除外の読み込み）を失敗させる
  * @param {boolean} [options.holdInitialPageInfo] 開いた時点から、ページの情報の問い合わせへの応答を止める
@@ -272,10 +272,11 @@ export async function loadPopup({ settings = {}, uiLanguage = 'ja', pageInfo = n
  * @param {Record<string, string>} [options.dict] 辞書（translationsの中身）
  * @param {object} [options.settings] chrome.storage.localの値（既定値を上書き）
  * @param {() => Promise<Response>} [options.fetchImpl] fetchの差し替え
+ * @param {(message: object) => Promise<unknown>} [options.onRuntimeMessage] chrome.runtime.sendMessage（background.jsへの問い合わせ）への応答
  * @param {number} [options.failAllItemReads] 最初のこの回数だけ、全項目の読み込み（get(null)）を失敗させる
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
  */
-export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl, uiLanguage = 'ja', failAllItemReads = 0 } = {}) {
+export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl, uiLanguage = 'ja', failAllItemReads = 0, onRuntimeMessage } = {}) {
   // fetchされたURL。どの言語の辞書を読みに行ったかの確認に使う
   const fetchedUrls = [];
   // console.error()の出力（辞書読み込み失敗時など、content.jsが意図して出すもの）
@@ -310,6 +311,8 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
   const store = JSON.parse(JSON.stringify(settings));
   const changeListeners = [];
   const messageListeners = [];
+  // chrome.runtime.sendMessageでbackground.jsへ送ったメッセージ
+  const runtimeMessages = [];
   // failStorageWrites()で設定する、書き込み失敗時のエラーメッセージ
   let writeError = null;
   // holdAllItemReads()で止めている全項目の読み込み。nullなら止めずにすぐ返す
@@ -319,7 +322,14 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
       id: 'test',
       getURL: (p) => `chrome-extension://test/${p}`,
       getManifest: () => ({ version: '9.9.9' }),
-      onMessage: { addListener: (listener) => messageListeners.push(listener) }
+      onMessage: { addListener: (listener) => messageListeners.push(listener) },
+      sendMessage: async (message) => {
+        runtimeMessages.push(JSON.parse(JSON.stringify(message)));
+        if (onRuntimeMessage) return onRuntimeMessage(message);
+        if (message.type === 'getGheAccess') return { allowed: true };
+        if (message.type === 'getGheLanguages') return JSON.parse(readRepoFile('languages.json'));
+        if (message.type === 'getGheDictionary') return { translations: dict };
+      }
     },
     i18n: { getMessage: () => '', getUILanguage: () => uiLanguage },
     storage: {
@@ -386,6 +396,7 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
     consoleErrors,
     exceptions,
     fetchedUrls,
+    runtimeMessages,
     storageCalls,
     openedUrls,
     store,
@@ -452,11 +463,15 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
  * @param {boolean} [options.confirmResult] window.confirm()の戻り値
  * @param {string} [options.hash] 開くURLのハッシュ（"#exclusions" など。開くタブが変わる）
+ * @param {boolean} [options.firefox] Firefoxの拡張機能のURLで開く
  * @param {number} [options.failAllItemReads] 最初のこの回数だけ、全項目の読み込み（get(null)）を失敗させる
+ * @param {string[]} [options.grantedOrigins] 許可済みの任意のホスト権限
+ * @param {boolean} [options.permissionRequestResult] chrome.permissions.request()で利用者が許可するか
+ * @param {boolean} [options.gheSyncOk] background.jsが *.ghe.com のcontent scriptを登録できたか
  */
-export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja', confirmResult = true, hash = '', failAllItemReads = 0 } = {}) {
+export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja', confirmResult = true, hash = '', firefox = false, failAllItemReads = 0, grantedOrigins = [], permissionRequestResult = true, gheSyncOk = true } = {}) {
   const dom = new JSDOM(readRepoFile('options.html'), {
-    url: `chrome-extension://test/options.html${hash}`,
+    url: `${firefox ? 'moz' : 'chrome'}-extension://test/options.html${hash}`,
     runScripts: 'outside-only'
   });
   const { window } = dom;
@@ -539,6 +554,43 @@ export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja'
     }
   };
   window.confirm = () => confirmResult;
+  // chrome.runtime.sendMessage（background.jsへの問い合わせ）。送ったメッセージはruntimeMessagesに記録する
+  const runtimeMessages = [];
+  let syncOk = gheSyncOk;
+  window.chrome.runtime.sendMessage = async (message) => {
+    runtimeMessages.push(JSON.parse(JSON.stringify(message)));
+    if (message?.type === 'syncGheContentScripts') return { ok: syncOk };
+    return undefined;
+  };
+  // chrome.permissions。許可済みの権限はoriginsで持ち、request・removeの呼び出しはpermissionCallsに記録する
+  const origins = new Set(grantedOrigins);
+  const permissionCalls = [];
+  const permissionListeners = { added: [], removed: [] };
+  let permissionError = null;
+  const firePermissions = (type, changed) => permissionListeners[type].forEach((listener) => listener({ origins: changed }));
+  window.chrome.permissions = {
+    getAll: async () => {
+      if (permissionError) throw new Error(permissionError);
+      return { permissions: ['storage', 'scripting'], origins: [...origins] };
+    },
+    request: ({ origins: wanted }) => {
+      permissionCalls.push({ method: 'request', origins: [...wanted] });
+      if (permissionError) return Promise.reject(new Error(permissionError));
+      if (!permissionRequestResult) return Promise.resolve(false);
+      wanted.forEach((origin) => origins.add(origin));
+      firePermissions('added', wanted);
+      return Promise.resolve(true);
+    },
+    remove: ({ origins: wanted }) => {
+      permissionCalls.push({ method: 'remove', origins: [...wanted] });
+      if (permissionError) return Promise.reject(new Error(permissionError));
+      wanted.forEach((origin) => origins.delete(origin));
+      firePermissions('removed', wanted);
+      return Promise.resolve(true);
+    },
+    onAdded: { addListener: (listener) => permissionListeners.added.push(listener) },
+    onRemoved: { addListener: (listener) => permissionListeners.removed.push(listener) }
+  };
 
   window.eval(sharedSource);
   window.eval(readRepoFile('options.js'));
@@ -551,6 +603,23 @@ export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja'
     store,
     storageCalls,
     openedUrls,
+    permissionCalls,
+    runtimeMessages,
+    grantedOrigins: origins,
+    // 以降、background.jsが *.ghe.com のcontent scriptを登録できたかを変える
+    setGheSyncOk(ok) {
+      syncOk = ok;
+    },
+    // ブラウザーの拡張機能の設定画面など、ほかの場所で権限を変えたことを再現する
+    setPermissionGranted(origin, granted) {
+      if (granted) origins.add(origin);
+      else origins.delete(origin);
+      firePermissions(granted ? 'added' : 'removed', [origin]);
+    },
+    // 以降のchrome.permissionsの呼び出しを失敗させる
+    failPermissions(message = 'Permission error') {
+      permissionError = message;
+    },
     // ほかのタブ等でchrome.storage.localが変わったことを通知する（storeは呼び出し側で更新する）
     fireStorageChange(changes) {
       changeListeners.forEach((listener) => listener(changes, 'local'));

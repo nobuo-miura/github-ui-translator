@@ -10,9 +10,13 @@ const {
   localizeDocument,
   mergeDictionaries,
   normalizeTranslation,
+  DEFAULT_EXCLUSION_HOST,
+  GHE_ALL_ORIGIN,
+  gheOriginsOf,
+  gheOriginFromInput,
   exclusionKey,
   isExclusionKey,
-  loadExclusions,
+  loadExclusionEntries,
   saveExclusion,
   saveUserEntries,
   stripJsonComments,
@@ -732,10 +736,9 @@ let exclusionsRenderSeq = 0;
 async function renderExclusions() {
   const seq = ++exclusionsRenderSeq;
   const loadError = document.getElementById('exclusions-load-error');
-  let excludedPages;
-  let excludedRepos;
+  let entries;
   try {
-    ({ excludedPages, excludedRepos } = await loadExclusions());
+    entries = await loadExclusionEntries();
     if (seq !== exclusionsRenderSeq) return;
   } catch (e) {
     if (seq !== exclusionsRenderSeq) return;
@@ -756,16 +759,22 @@ async function renderExclusions() {
   // 外部の更新でフォーカス先が消えたときは、別の項目を誤って削除しないようにする
   const focusedRowIndex = [...tbody.rows].findIndex((tr) => tr.contains(document.activeElement));
   const focused = focusedRowIndex === -1 ? null : {
+    host: tbody.rows[focusedRowIndex].dataset.host,
     type: tbody.rows[focusedRowIndex].dataset.type,
     value: tbody.rows[focusedRowIndex].dataset.value,
     control: document.activeElement.tagName === 'A' ? 'a' : 'button'
   };
-  const rows = [
-    ...excludedRepos.map((value) => ({ type: 'repo', value, href: `https://github.com/${value}` })),
-    ...excludedPages.map((value) => ({ type: 'page', value, href: `https://github.com${value}` }))
-  ];
-  tbody.replaceChildren(...rows.map(({ type, value, href }) => {
+  // リポジトリを先に、それぞれ追加した順に並べる。github.com以外（*.ghe.com）の除外は、どのホストのものか
+  // 分かるよう、表示にもホストを付ける
+  const rows = [...entries.filter(({ type }) => type === 'repo'), ...entries.filter(({ type }) => type === 'page')]
+    .map(({ host, type, value }) => {
+      const path = type === 'repo' ? `/${value}` : value;
+      const label = host === DEFAULT_EXCLUSION_HOST ? value : `${host}${path}`;
+      return { host, type, value, label, href: `https://${host}${path}` };
+    });
+  tbody.replaceChildren(...rows.map(({ host, type, value, label, href }) => {
     const tr = document.createElement('tr');
+    tr.dataset.host = host;
     tr.dataset.type = type;
     tr.dataset.value = value;
     const typeCell = document.createElement('td');
@@ -776,13 +785,13 @@ async function renderExclusions() {
     link.href = href;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = value;
+    link.textContent = label;
     targetCell.appendChild(link);
     const actionCell = document.createElement('td');
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = getMessage('removeExclusionButton');
-    button.addEventListener('click', () => removeExclusion(type, value));
+    button.addEventListener('click', () => removeExclusion(type, value, host));
     actionCell.appendChild(button);
     tr.append(typeCell, targetCell, actionCell);
     return tr;
@@ -790,9 +799,10 @@ async function renderExclusions() {
   document.getElementById('exclusions-table').hidden = rows.length === 0;
   document.getElementById('exclusions-empty').hidden = rows.length > 0;
   if (focused) {
-    const sameRow = [...tbody.rows].find((tr) => tr.dataset.type === focused.type && tr.dataset.value === focused.value);
+    const sameRow = [...tbody.rows].find((tr) =>
+      tr.dataset.host === focused.host && tr.dataset.type === focused.type && tr.dataset.value === focused.value);
     const adjacentRow = tbody.rows[Math.min(focusedRowIndex, rows.length - 1)];
-    const record = removedExclusions.get(exclusionKey(focused.type, focused.value));
+    const record = removedExclusions.get(exclusionKey(focused.type, focused.value, focused.host));
     const removedHere = Boolean(record) && seq > record.clickedSeq;
     const nextRow = sameRow || (focused.control === 'a' || removedHere ? adjacentRow : null);
     const target = nextRow?.querySelector(focused.control) ?? document.getElementById('panel-exclusions');
@@ -800,7 +810,7 @@ async function renderExclusions() {
   }
   // 自分で削除した記録は、保存のあとに始まった描画で外す。削除のあとの自分の描画が
   // storage.onChangedからの描画に追い越されても、追い越した側の描画で「自分で削除した」と分かる
-  const listedKeys = new Set(rows.map(({ type, value }) => exclusionKey(type, value)));
+  const listedKeys = new Set(rows.map(({ host, type, value }) => exclusionKey(type, value, host)));
   for (const [key, { clickedSeq, savedSeq }] of removedExclusions) {
     const gone = seq > clickedSeq && !listedKeys.has(key);
     const readded = savedSeq !== null && seq > savedSeq && listedKeys.has(key);
@@ -808,8 +818,8 @@ async function renderExclusions() {
   }
 }
 
-async function removeExclusion(type, value) {
-  const key = exclusionKey(type, value);
+async function removeExclusion(type, value, host = DEFAULT_EXCLUSION_HOST) {
+  const key = exclusionKey(type, value, host);
   if (removingExclusions.has(key)) return;
   removingExclusions.add(key);
   const errorText = document.getElementById('exclusions-error');
@@ -817,7 +827,7 @@ async function removeExclusion(type, value) {
   const record = { clickedSeq: exclusionsRenderSeq, savedSeq: null };
   removedExclusions.set(key, record);
   try {
-    await saveExclusion(type, value, false);
+    await saveExclusion(type, value, false, host);
     record.savedSeq = exclusionsRenderSeq;
   } catch (e) {
     console.error('[GitHub UI Translator] 除外の設定を保存できませんでした', e);
@@ -834,6 +844,125 @@ chrome.storage.onChanged?.addListener((changes, area) => {
   if (area !== 'local' || !Object.keys(changes).some(isExclusionKey)) return;
   renderExclusions();
 });
+
+// ==== GitHub Enterprise Cloud（*.ghe.com） ====
+//
+// ブラウザーに個別に許可されたホストを表示する。一括許可は翻訳に使わず、ここから取り消せるようにする
+const enterpriseInput = document.getElementById('enterprise-host');
+const enterpriseAdd = document.getElementById('enterprise-allow');
+const enterpriseSites = document.getElementById('enterprise-sites');
+const enterpriseError = document.getElementById('enterprise-error');
+const enterpriseRetry = document.getElementById('enterprise-retry');
+const enterpriseWildcard = document.getElementById('enterprise-wildcard');
+const enterpriseFirefoxNote = document.getElementById('enterprise-firefox-note');
+const removeWildcard = document.getElementById('enterprise-revoke-all');
+let grantedGheOrigins = [];
+let enterpriseRenderSeq = 0;
+let changingPermission = false;
+let permissionsLoaded = false;
+
+function updateEnterpriseControls() {
+  const disabled = changingPermission || !permissionsLoaded;
+  enterpriseFirefoxNote.hidden = location.protocol !== 'moz-extension:' || !permissionsLoaded || !enterpriseWildcard.hidden;
+  enterpriseAdd.disabled = enterpriseInput.disabled = disabled || !enterpriseWildcard.hidden;
+  removeWildcard.disabled = disabled;
+  enterpriseSites.querySelectorAll('button').forEach((button) => { button.disabled = disabled; });
+}
+
+function renderEnterpriseSite(origin) {
+  const row = document.createElement('li');
+  row.className = 'actions';
+  const name = document.createElement('code');
+  name.textContent = new URL(origin).hostname;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'danger';
+  button.textContent = getMessage('enterpriseRevokeButton');
+  button.setAttribute('aria-label', `${button.textContent} (${name.textContent})`);
+  button.addEventListener('click', () => changeGhePermission('remove', origin));
+  row.append(name, button);
+  return row;
+}
+
+// 権限の変更イベントと操作後の再描画が重なったら、最後に始めた読み込みだけを反映する
+async function renderEnterprise() {
+  const seq = ++enterpriseRenderSeq;
+  const status = document.getElementById('enterprise-status');
+  let origins;
+  try {
+    ({ origins = [] } = await chrome.permissions.getAll());
+  } catch (e) {
+    if (seq !== enterpriseRenderSeq) return;
+    console.error('[GitHub UI Translator] 権限を確認できませんでした', e);
+    permissionsLoaded = false;
+    enterpriseSites.replaceChildren();
+    enterpriseWildcard.hidden = true;
+    status.textContent = getMessage('enterpriseLoadError');
+    enterpriseRetry.hidden = false;
+    updateEnterpriseControls();
+    return;
+  }
+  if (seq !== enterpriseRenderSeq) return;
+  permissionsLoaded = true;
+  grantedGheOrigins = gheOriginsOf(origins);
+  enterpriseWildcard.hidden = !origins.includes(GHE_ALL_ORIGIN);
+  enterpriseSites.replaceChildren(...grantedGheOrigins.map(renderEnterpriseSite));
+  updateEnterpriseControls();
+
+  // 登録と解除のどちらも失敗しうるので、許可が0件のときも再試行できるようにする
+  let registered = false;
+  try {
+    const response = await chrome.runtime.sendMessage({ type: 'syncGheContentScripts' });
+    registered = response?.ok === true;
+  } catch (e) {
+    console.error('[GitHub UI Translator] Enterpriseの登録を確認できませんでした', e);
+  }
+  if (seq !== enterpriseRenderSeq) return;
+  enterpriseRetry.hidden = registered;
+  if (!registered) status.textContent = getMessage('enterpriseRegistrationError');
+  else status.textContent = getMessage(grantedGheOrigins.length ? 'enterpriseAllowedStatus' : 'enterpriseNotAllowedStatus');
+}
+
+async function changeGhePermission(method, origin) {
+  if (changingPermission || !permissionsLoaded) return;
+  changingPermission = true;
+  updateEnterpriseControls();
+  enterpriseError.textContent = '';
+  try {
+    // Firefoxのユーザー操作の要件を満たすため、requestは最初のawaitより前に呼ぶ
+    const changed = await chrome.permissions[method]({ origins: [origin] });
+    if (changed && method === 'request') enterpriseInput.value = '';
+    if (!changed) enterpriseError.textContent = getMessage(method === 'request' ? 'enterpriseDenied' : 'enterprisePermissionError');
+  } catch (e) {
+    console.error('[GitHub UI Translator] 権限を変更できませんでした', e);
+    enterpriseError.textContent = getMessage('enterprisePermissionError');
+  } finally {
+    await renderEnterprise();
+    changingPermission = false;
+    updateEnterpriseControls();
+    if (!enterpriseInput.disabled && document.activeElement === document.body) enterpriseInput.focus();
+  }
+}
+
+enterpriseInput.addEventListener('input', () => { enterpriseError.textContent = ''; });
+document.getElementById('enterprise-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (enterpriseAdd.disabled) return;
+  const origin = gheOriginFromInput(enterpriseInput.value);
+  if (!origin || grantedGheOrigins.includes(origin)) {
+    enterpriseError.textContent = getMessage(origin ? 'enterpriseDuplicate' : 'enterpriseInvalidHost');
+    enterpriseInput.focus();
+    return;
+  }
+  changeGhePermission('request', origin);
+});
+removeWildcard.addEventListener('click', () => changeGhePermission('remove', GHE_ALL_ORIGIN));
+enterpriseRetry.addEventListener('click', () => {
+  enterpriseError.textContent = '';
+  renderEnterprise();
+});
+chrome.permissions.onAdded.addListener(renderEnterprise);
+chrome.permissions.onRemoved.addListener(renderEnterprise);
 
 // ==== タブ ====
 //
@@ -892,6 +1021,7 @@ selectTab(tabFromHash());
 async function initialize() {
   localizeDocument();
   showVersion();
+  renderEnterprise();
   await renderExclusions();
   let languages;
   try {

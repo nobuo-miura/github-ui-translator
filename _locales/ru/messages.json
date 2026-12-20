@@ -324,5 +324,56 @@
   },
   "exclusionLoadError": {
     "message": "Не удалось загрузить список страниц без перевода."
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "Отозвать разрешение"
+  },
+  "enterpriseRetryButton": {
+    "message": "Повторить"
+  },
+  "enterprisePermissionError": {
+    "message": "Не удалось изменить разрешение."
+  },
+  "enterpriseDescription": {
+    "message": "Разрешите доступ к каждому сайту GitHub Enterprise Cloud с резидентностью данных отдельно. Если вставить URL страницы, разрешение будет действовать для всего сайта. GitHub Enterprise Server не поддерживается."
+  },
+  "enterpriseFirefoxNote": {
+    "message": "Разрешать доступ к *.ghe.com в менеджере дополнений Firefox не нужно. Добавьте здесь по одному все сайты, которые хотите переводить."
+  },
+  "enterpriseHostLabel": {
+    "message": "Поддомен, имя хоста или HTTPS-адрес предприятия"
+  },
+  "enterpriseAllowButton": {
+    "message": "Добавить сайт"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "Ниже перечислены разрешённые сайты. Перезагрузите уже открытые страницы."
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "Ни для одного сайта не выдано отдельное разрешение."
+  },
+  "enterpriseInvalidHost": {
+    "message": "Введите поддомен, имя хоста или HTTPS-адрес, например octo, octo.ghe.com или https://octo.ghe.com/orgs/x."
+  },
+  "enterpriseDuplicate": {
+    "message": "Доступ к этому сайту уже разрешён."
+  },
+  "enterpriseDenied": {
+    "message": "В доступе отказано."
+  },
+  "enterpriseLoadError": {
+    "message": "Не удалось проверить разрешения."
+  },
+  "enterpriseRegistrationError": {
+    "message": "Не удалось обновить список сайтов для перевода. Повторите попытку."
+  },
+  "enterpriseWildcard": {
+    "message": "Для перевода требуется отдельное разрешение для каждого сайта. Перед добавлением сайтов отзовите разрешение для *.ghe.com."
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "Отозвать разрешение для *.ghe.com"
   }
 }

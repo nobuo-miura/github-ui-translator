@@ -58,7 +58,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 **1. 所有词典的键必须完全一致。** 这是最容易出错的地方。如果只在 `ja.json` 中添加条目而忘记添加到其他词典，CI 会以 `missing keys` 失败。请在同一个 Pull Request 中把条目添加到*所有*词典。如果你无法提供不熟悉的语言的译文，请在 Pull Request 中说明，而不是缺少这个键。
 
-**2. 键必须与英文原文严格一致。** 匹配前会去除首尾空白。此外，仅对于**可见文字**，包括换行在内的连续空白会被规范化为一个空格，因此写在一行中的键也能匹配 GitHub 中折成多行显示的文字。**属性值不会被规范化，只会执行 `trim()`。** `aria-label`、`placeholder`、按钮的 `value` 和 `data-disable-with` 在去除首尾空白后按原样匹配，因此针对这些属性的键必须按原文还原内部空白。键的首尾有空白时验证脚本会报错，但是否与 GitHub 原文及内部空白一致，需要在审查时确认。
+**2. 键必须与英文原文严格一致。** 匹配前，扩展会去除首尾空白，并将包括换行符在内的连续空白合并为一个空格。此规则适用于可见文本和 `aria-label`、`placeholder`、按钮的 `value`、`data-disable-with` 等属性值。验证脚本会将首尾有空白的键视为错误。审核时，请确认每个键与规范化后的英文原文一致。
 
 **3. 只能使用整行注释。** 文件是带有 `//` 行注释的 JSON（JSONC 形式）。`JSON.parse` 不支持注释，因此扩展会在解析前移除注释行。写在值同一行末尾的注释会导致解析错误。
 
@@ -114,7 +114,7 @@ pnpm run validate
 pnpm test
 ```
 
-词典验证（`pnpm run validate`）会检查词典格式和元数据、重复键、空键或首尾有空白的键、所有词典之间的键一致性、所有 `_locales` 之间的键一致性、`manifest.json` 中的 `__MSG_*__` 占位符是否全部能够解析，以及 `shared.js` 是否先于 `content.js` 加载。它还会对自我映射和下一次处理时译文仍会变化的翻译链发出警告，并将长度为 2 以上的翻译循环视为错误。成功时会显示每种语言的条目数，以及相应的提示性警告。它也会检查行内标签的类型和顺序是否与原文一致。
+词典验证（`pnpm run validate`）会检查词典格式和元数据、重复键、空键或首尾有空白的键、所有词典之间的键一致性、所有 `_locales` 之间的键一致性、`manifest.json` 中的 `__MSG_*__` 占位符是否全部能够解析，以及第一个 `content_scripts` 条目中 `shared.js` 是否先于 `content.js` 加载。它还会检查为支持 GitHub Enterprise Cloud（`*.ghe.com`）而在 `manifest.json` 中做的设置：静态 content script 和公开资源（`web_accessible_resources`）是否只针对 `github.com`，安装时是否不要求主机权限，可选主机权限是否只有 `https://*.ghe.com/*`，是否有 `scripting` 权限，`background.scripts` 的最后一项是否与 `background.service_worker` 为同一文件并通过 `importScripts` 加载前面的文件，以及这些文件是否包含在 `build.sh` 生成的 zip 中。它还会对自我映射和下一次处理时译文仍会变化的翻译链发出警告，并将长度为 2 以上的翻译循环视为错误。成功时会显示每种语言的条目数，以及相应的提示性警告。它也会检查行内标签的类型和顺序是否与原文一致。
 
 另一方面，它**不会检查**分区的放置位置、键的缩进，以及区域设置目录名与 `languages.json` 中代码的对应关系。这 3 点需要人工确认。
 

@@ -37,13 +37,17 @@ GitHub UI Translator 是一款适用于 Chrome、Edge 和 Firefox 的浏览器�
 ## 限制
 
 - 目前支持日语、简体中文、繁体中文、西班牙语、德语、巴西葡萄牙语、韩语、法语和俄语。随着翻译覆盖范围逐步完善，今后还会增加其他语言。
-- 不翻译包含数字或日期的动态文本，例如“3 commits”或“opened 2 days ago”。用户名等用户创建的内容也不在翻译范围内。详情请参阅[翻译范围](docs/translation-scope.md)。
-- 仅支持 `github.com`，不支持 GitHub Enterprise 或其他自定义域名。
+- GitHub 通过 `<relative-time>` 显示的日期和相对时间会使用所选语言。时间前后的词语（如 `opened`）和包含数量的文本（如 `3 commits`）可能仍显示为英文。用户名等用户创建的内容也不在翻译范围内。详情请参阅[翻译范围](docs/translation-scope.md)。
+- 支持 `github.com` 上的 GitHub Enterprise Cloud。如果使用数据驻留，请在选项页面的“GitHub Enterprise”标签页中逐个添加企业主机名（例如 `octo.ghe.com`）并允许访问。不支持 GitHub Enterprise Server。
+  - 也可以直接粘贴地址栏中的 HTTPS 网址（例如 `https://octo.ghe.com/orgs/x`）。授权适用于整个站点。
+  - 无需在 Firefox 附加组件管理器中允许访问 `*.ghe.com`。如果已授予此权限，请先在“GitHub Enterprise”标签页中撤销该权限，再添加站点。
 - 已在 Chrome、Edge 和 Firefox 上完成测试。其他基于 Chromium 的浏览器可能也能正常使用，但尚未进行明确测试。
 
 ## 安装
 
 ### Chrome
+
+需要 Chrome 121 或更高版本。
 
 请从 [Chrome 应用商店](https://chromewebstore.google.com/detail/github-ui-translator/igdplojdbbpfbedgoaokfcagpkofmngk)安装 GitHub UI Translator。
 
@@ -90,7 +94,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ### 不翻译的页面
 
 - 在弹出窗口中开启“不翻译此页面”，即可不再翻译当前页面。开启“不翻译此仓库”，则该仓库的所有页面（Issue、Pull Request、代码等）都不再翻译。
-- 页面按 URL 路径区分，`?tab=...` 等查询参数和 `#` 之后的内容不作区分。
+- 排除设置按主机分别保存。页面按 URL 路径区分，`?tab=...` 等查询参数和 `#` 之后的内容不作区分。
 - 更改设置的标签页会立即生效（设为不翻译时会重新加载）。其他已打开的 GitHub 标签页不会重新加载，以免丢失正在输入的内容；在下次切换页面时生效。取消设置后，已打开的标签页会立即开始翻译。
 - 在选项页面的“不翻译的页面”中可以查看不翻译的页面和仓库，删除后将重新翻译。
 
@@ -121,7 +125,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ```
 
 - 词典文件采用带有 `//` 行注释的 JSON（类似 JSONC）。仅支持整行注释，不支持在值后添加行尾注释。标准的 `JSON.parse` 和 `fetch().json()` 无法解析注释，因此扩展会先移除注释行再解析文件。
-- 词典键必须与原始英文文本**完全一致**。匹配可见文本和支持的属性值时，都会忽略首尾空白。仅对于可见文本，连续空白（包括换行）会折叠为一个空格。匹配 `aria-label`、`placeholder`、按钮 `value` 和 `data-disable-with` 等属性值时，会保留其内部空白。词典键本身不得包含首尾空白。
+- 词典键必须与原始英文文本**完全一致**。匹配前，扩展会去除首尾空白，并将包括换行符在内的连续空白合并为一个空格。此规则适用于可见文本和 `aria-label`、`placeholder`、按钮的 `value`、`data-disable-with` 等属性值。词典键本身不得包含首尾空白。
 - 编辑词典后，请重新加载扩展：Chrome 使用 `chrome://extensions`，Edge 使用 `edge://extensions`，Firefox 使用 `about:debugging`。
 
 ### 添加新语言
@@ -139,6 +143,7 @@ github-ui-translator/
 ├─ manifest.json
 ├─ shared.js        # 共享语言列表和扩展界面本地化辅助函数
 ├─ languages.json   # 内置的 GitHub 翻译语言
+├─ background.js    # 管理 Enterprise 权限、注册内容脚本和加载词典
 ├─ content.js       # 使用允许列表扫描 DOM 的翻译引擎
 ├─ popup.html/js    # 带有翻译开关的工具栏弹出窗口
 ├─ options.html/js  # 词典信息和版本显示

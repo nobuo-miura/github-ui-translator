@@ -1,5 +1,5 @@
 const {
-  applyExclusionChanges,
+  DEFAULT_EXCLUSION_HOST,
   createExclusionLoader,
   exclusionKey,
   exclusionsFromItems,
@@ -28,18 +28,20 @@ const exclusionUnavailable = document.getElementById('exclusion-unavailable');
 const exclusionError = document.getElementById('exclusion-error');
 const exclusionLoadError = document.getElementById('exclusion-load-error');
 
-// 表示中のタブと、content.jsが返したそのページの情報（{ path, repository }）。
+// 表示中のタブと、content.jsが返したそのページの情報（{ host, path, repository }）。
 // GitHub以外のタブや、拡張機能の更新前から開いているタブでは取れずnullになる
 let activeTabId = null;
 let pageInfo = null;
-// 保存済みの除外設定
-const NO_EXCLUSIONS = { excludedPages: [], excludedRepos: [] };
+// 保存済みの除外設定。除外はホストごとに保存するので、すべてのホストの除外の項目（キー -> 保存値）を持ち、
+// 表示中のページのホストの一覧はcurrentExclusionsで作る。ページの情報より先に読み込み終わることがあるため、
+// 読み込んだ時点ではホストを決めずに持っておく
+const NO_EXCLUSION_ITEMS = {};
 // 除外の一覧の読み込み。読み込みの途中で受け取った変更は、読み込んだ一覧に重ねて返す
-// （shared.jsのcreateExclusionLoaderを参照）。読み込んだ結果は、受け取ってすぐexclusionsへ入れる
+// （shared.jsのcreateExclusionLoaderを参照）。読み込んだ結果は、受け取ってすぐexclusionItemsへ入れる
 const exclusionLoader = createExclusionLoader();
 // initializeが終わったか。終わる前は、storage.onChangedを受けても表示を作らない
 let initialized = false;
-let exclusions = NO_EXCLUSIONS;
+let exclusionItems = NO_EXCLUSION_ITEMS;
 // 保存済みの除外設定を読み込めたか。読み込めないうちは、スイッチの状態が分からないので操作できなくする
 let exclusionsLoaded = false;
 // 保存したあとの読み直しに失敗し、保存した1件だけを手元に反映した暫定の表示か。ほかの画面での変更が
@@ -129,7 +131,8 @@ async function requestPageInfo() {
   if (activeTabId === null) return null;
   try {
     const info = await chrome.tabs.sendMessage(activeTabId, { type: 'getPageInfo' });
-    return info && typeof info.path === 'string' ? info : null;
+    if (!info || typeof info.path !== 'string') return null;
+    return { ...info, host: typeof info.host === 'string' ? info.host : DEFAULT_EXCLUSION_HOST };
   } catch {
     // content.jsがないタブ（GitHub以外や、読み込み中のページなど）では受け手がいないため失敗する
     return null;
@@ -137,7 +140,25 @@ async function requestPageInfo() {
 }
 
 function isSamePage(a, b) {
-  return (a?.path ?? null) === (b?.path ?? null) && (a?.repository ?? null) === (b?.repository ?? null);
+  return (a?.host ?? null) === (b?.host ?? null) &&
+    (a?.path ?? null) === (b?.path ?? null) &&
+    (a?.repository ?? null) === (b?.repository ?? null);
+}
+
+// 表示中のページのホストで除外したページとリポジトリの一覧
+function currentExclusions() {
+  return exclusionsFromItems(exclusionItems, pageInfo?.host);
+}
+
+// 除外の項目に、storage.onChangedの形の変更を反映した新しい項目を返す
+function applyExclusionItemChanges(items, changes) {
+  const next = { ...items };
+  for (const [key, change] of Object.entries(changes)) {
+    if (!isExclusionKey(key)) continue;
+    if (change?.newValue === undefined) delete next[key];
+    else next[key] = change.newValue;
+  }
+  return next;
 }
 
 // ポップアップを開いたまま、タブのページが「戻る」やリンクで変わることがある。開いたときの情報のままだと、
@@ -198,10 +219,10 @@ function scheduleRefresh() {
   });
 }
 
-// 除外設定を読み込む。失敗したらnullを返す（エラーは表示で知らせる）
+// 除外設定（すべてのホストの除外の項目）を読み込む。失敗したらnullを返す（エラーは表示で知らせる）
 async function loadExclusionsForDisplay() {
   try {
-    return exclusionsFromItems(await exclusionLoader.loadItems());
+    return await exclusionLoader.loadItems();
   } catch (e) {
     console.error('[GitHub UI Translator] 除外の設定を読み込めませんでした', e);
     return null;
@@ -213,7 +234,7 @@ async function loadExclusionsForDisplay() {
 function setExclusions(loaded) {
   exclusionsLoaded = Boolean(loaded);
   exclusionsStale = false;
-  exclusions = loaded ?? NO_EXCLUSIONS;
+  exclusionItems = loaded ?? NO_EXCLUSION_ITEMS;
 }
 
 // ポップアップを開いたまま、オプション画面などほかの場所で除外が変わったら、手元の一覧に反映して表示を合わせる。
@@ -229,7 +250,7 @@ chrome.storage.onChanged?.addListener((changes, area) => {
     }
   }
   if (!exclusionsLoaded) return;
-  exclusions = applyExclusionChanges(exclusions, changes);
+  exclusionItems = applyExclusionItemChanges(exclusionItems, changes);
   if (!initialized) return;
   renderExclusions();
   updateStatus(toggle.checked);
@@ -263,6 +284,7 @@ function renderExclusions() {
   excludePageTarget.textContent = pageInfo?.path ?? '';
   excludePageTarget.title = pageInfo?.path ?? '';
   excludeRepoTarget.textContent = pageInfo?.repository ?? '';
+  const exclusions = currentExclusions();
   excludePageToggle.checked = Boolean(pageInfo) && exclusions.excludedPages.includes(pageInfo.path);
   excludeRepoToggle.checked = Boolean(pageInfo?.repository) && exclusions.excludedRepos.includes(pageInfo.repository);
 }
@@ -271,16 +293,17 @@ function renderExclusions() {
 // オプション画面などほかの場所での変更を打ち消さない（shared.jsのsaveExclusionを参照）。
 // タブには値を送らず、content.jsが保存済みの最新の値を読み直して、除外したならリロードし、
 // 解除したならその場で翻訳を始める（ほかのタブはstorage.onChangedで、次にページを移ったときに反映する）
-async function updateExclusion(type, value, excluded) {
+async function updateExclusion(type, value, excluded, host) {
   exclusionError.hidden = true;
+  const key = exclusionKey(type, value, host);
   let saved = true;
   try {
-    const savedId = await saveExclusion(type, value, excluded);
+    const savedId = await saveExclusion(type, value, excluded, host);
     // 保存できたら、このあとの表示の更新が失敗しても伝えるよう、ここで予約する。
     // タブには、キューに残っている操作も終わってからnotifyTabで伝える
     notifyPending = true;
-    if (excluded) addedExclusions.set(exclusionKey(type, value), savedId);
-    else addedExclusions.delete(exclusionKey(type, value));
+    if (excluded) addedExclusions.set(key, savedId);
+    else addedExclusions.delete(key);
   } catch (e) {
     console.error('[GitHub UI Translator] 除外の設定を保存できませんでした', e);
     saved = false;
@@ -288,15 +311,14 @@ async function updateExclusion(type, value, excluded) {
   }
   // スイッチと状態の表示は、保存済みの最新の値に合わせる（保存に失敗したときは元に戻る）
   try {
-    setExclusions(exclusionsFromItems(await exclusionLoader.loadItems()));
+    setExclusions(await exclusionLoader.loadItems());
   } catch (e) {
     // 読み直せなくても、保存できた1件の変更は分かっているので、手元の一覧に反映して暫定の表示にする。
     // ほかの画面での変更は入っていないかもしれないので、次の定期的な問い合わせで一覧を読み直す
     console.error('[GitHub UI Translator] 除外の設定を読み直せませんでした', e);
     exclusionsStale = true;
     if (saved) {
-      const key = exclusionKey(type, value);
-      exclusions = applyExclusionChanges(exclusions, { [key]: excluded ? { newValue: {} } : { oldValue: {} } });
+      exclusionItems = applyExclusionItemChanges(exclusionItems, { [key]: excluded ? { newValue: {} } : { oldValue: {} } });
     }
   }
   renderExclusions();
@@ -331,7 +353,7 @@ async function handleExclusionToggle(type, checked, displayed) {
     return;
   }
   const value = type === 'page' ? latest?.path : latest?.repository;
-  if (value) await updateExclusion(type, value, checked);
+  if (value) await updateExclusion(type, value, checked, latest.host);
 }
 
 // スイッチが押されたら、キューで順番を待つ前に、タブが判定中のリロードを取り消させる。前の通知でタブが
@@ -401,7 +423,7 @@ function updateStatus(enabled) {
   if (!enabled) {
     status.textContent = getMessage('translationDisabledStatus');
     status.dataset.state = 'off';
-  } else if (pageInfo && isPathExcluded(pageInfo.path, exclusions)) {
+  } else if (pageInfo && isPathExcluded(pageInfo.path, currentExclusions())) {
     status.textContent = getMessage('pageExcludedStatus');
     status.dataset.state = 'off';
   } else if (languageSelect.value === AUTO_LANGUAGE && autoLanguageUnsupported) {

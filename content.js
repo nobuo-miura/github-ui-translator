@@ -10,6 +10,57 @@
 // - 一致しない場合は原文表示のまま（翻訳失敗時のフォールバック）
 
 (() => {
+  const { DEFAULT_EXCLUSION_HOST, GHE_RECHECK_KEY, isGheHost } = globalThis.GitHubUITranslator;
+  const isEnterprise = location.hostname !== DEFAULT_EXCLUSION_HOST;
+  // 古い一括登録が残っていても、Enterprise本体以外のページには触れない
+  if (isEnterprise && (!isGheHost(location.hostname) || location.protocol !== 'https:' || location.port)) return;
+
+  // 同じページで二重に動かさない。GitHub Enterprise Cloud（*.ghe.com）用のcontent scriptは、権限を許可したときに
+  // background.jsが動的に登録する。登録し直しが重なるなどして同じページに2回読み込まれても、2つ目は何もしない
+  if (globalThis.__gitHubUITranslatorContentLoaded) return;
+  globalThis.__gitHubUITranslatorContentLoaded = true;
+
+  // ==== 停止 ====
+  //
+  // *.ghe.com へのアクセスの権限が取り消されると、background.jsが登録を外し、開いているタブに知らせる。
+  // 登録を外しても読み込み済みのcontent scriptは動き続けるので、このページで監視をやめ、以降は何も翻訳しない。
+  // 書きかけの内容を失わないよう、リロードはせず、翻訳済みの表示はそのまま残す。
+  // 訳の編集ダイアログは閉じ、開く途中・保存の途中のものも取りやめる
+  let stopped = false;
+  const stopController = new AbortController();
+  // addEventListenerに渡す。停止するとまとめて外れる
+  const stopSignal = stopController.signal;
+  // ページ全体を監視し続けるObserverとタイマー。hydration待ちのパーシャルごとのObserverはここに入れない
+  // （ページの移動で消えた要素まで持ち続けてしまうため）。それらは停止後に呼ばれたときに自分で外れる
+  const stoppableObservers = new Set();
+  const stoppableIntervals = new Set();
+
+  function trackObserver(observer) {
+    stoppableObservers.add(observer);
+    return observer;
+  }
+
+  // 初回・ページ移動時・タブの再表示時は、権限を確認するまで翻訳やリロードを保留する
+  let accessCheckPending = isEnterprise;
+  let accessCheckSeq = 0;
+  let inBFCache = false;
+  const isPaused = () => stopped || accessCheckPending;
+
+  function stopContentScript() {
+    if (stopped) return;
+    stopped = true;
+    reloadDecisionSeq++;
+    accessCheckSeq++;
+    stopController.abort();
+    stoppableObservers.forEach((observer) => observer.disconnect());
+    stoppableObservers.clear();
+    stoppableIntervals.forEach((id) => clearInterval(id));
+    stoppableIntervals.clear();
+    // 開く途中の編集ダイアログを取りやめ、開いているものは閉じる
+    editorSeq++;
+    closeEditor();
+  }
+
   const GLOBAL_HEADER_SELECTOR = 'header[role="banner"]';
   let translateGlobalHeader = false;
 
@@ -1559,6 +1610,16 @@
     }
   }
 
+  // 一時停止中に捨てた変更の分も含めて、原文を記録済みの要素をすべて再検証する。
+  // originalTitlesはWeakMapで一覧できないため、titleの付いた要素から引く
+  function revalidateAllOriginals() {
+    if (!showOriginalOnHover) return;
+    document.querySelectorAll('[title]').forEach((el) => {
+      const record = originalTitles.get(el);
+      if (record) refreshOriginalTitle(el, record);
+    });
+  }
+
   // テキストノードの原文を、そのノードの親要素に記録する
   function recordTextNodeOriginal(node, original, dictKey = original) {
     const el = node.parentElement;
@@ -1621,6 +1682,23 @@
   }
 
   let editorHost = null;
+  // 保存は同時に1件だけ。権限確認・辞書の読み込み中はキャンセルできるが、書き込み開始後は完了を待つ
+  let editorSave = null;
+  // 設定変更と訳の保存によるリロードをまとめる。保存に失敗した場合も、入力とエラーを消さない。
+  // 除外によるリロードだけは、編集中に解除されたり別のページへ移ったりしたら取り消す
+  let deferReloadUntilClose = false;
+  let reloadRequested = false;
+  let deferredExclusionPath = null;
+  function reloadIfReady() {
+    if (isPaused() || deferReloadUntilClose) return false;
+    const reloadExcluded = deferredExclusionPath === location.pathname && isCurrentPageExcluded();
+    deferredExclusionPath = null;
+    if (!reloadRequested && !reloadExcluded) return false;
+    reloadRequested = false;
+    location.reload();
+    return true;
+  }
+
   // openEditorを呼ぶたびに増やす。ユーザー辞書の読み込みを待つ間に次のAlt+クリックが
   // あれば、古い呼び出しはダイアログを作らずに終える（2つ重なって片方が残らないように）
   let editorSeq = 0;
@@ -1628,14 +1706,18 @@
   let focusBeforeEditor = null;
 
   function closeEditor() {
-    if (!editorHost) return;
+    if (!editorHost || (editorSave?.writing && !stopped)) return;
+    editorSave?.resume?.();
+    editorSave = null;
     // 先にnullにする。取り除くとdialogのcloseイベントが発生し、ここへ再び入るため
     const host = editorHost;
     editorHost = null;
+    deferReloadUntilClose = false;
     host.remove();
     const previous = focusBeforeEditor;
     focusBeforeEditor = null;
     if (previous?.isConnected && typeof previous.focus === 'function') previous.focus();
+    reloadIfReady();
   }
 
   // Tab・Shift+Tabでフォーカスがダイアログの外（GitHubのページ）へ出ないよう、端で反対側へ戻す
@@ -1668,7 +1750,7 @@
 
     // ほかのタブやオプションページで保存された訳を表示するよう、開くたびに読み直す
     const entries = { ...(await loadUserDictionary(language)) };
-    if (seq !== editorSeq) return;
+    if (seq !== editorSeq || isPaused() || editorSave) return;
     closeEditor();
     focusBeforeEditor = previousFocus;
     const theme = editorTheme();
@@ -1770,33 +1852,75 @@
       return keepCheckbox.checked ? null : textarea.value;
     }
 
+    function setSaving(saving) {
+      for (const control of [keySelect, keepCheckbox, issueButton, saveButton]) control.disabled = saving;
+      textarea.disabled = saving || keepCheckbox.checked;
+      resetButton.disabled = saving || !entries[currentKey()];
+      cancelButton.disabled = false;
+      // 操作中のボタンを無効にしても、Escなどのキー操作をダイアログ内で受け取れるようにする
+      if (saving) cancelButton.focus();
+      else (textarea.disabled ? keepCheckbox : textarea).focus();
+    }
+
     // 保存したらこのタブだけをリロードして反映する（ほかのタブはリロードしない。
     // 理由はファイル末尾のstorage.onChangedを参照）。保存するのは編集した項目だけなので、
     // ほかのタブやオプションページで同時に保存された別の項目は消えない。
     // 保存に失敗したら（容量超過など）、ダイアログと入力を残してエラーを表示する
     async function commit(value) {
+      if (stopped || editorHost !== host || editorSave) return;
+      // 原文と訳はボタンを押した時点の組み合わせを使う
       const key = currentKey();
       const result = updateUserEntry({}, key, bundled[key], value);
       if (result.error) {
         errorBox.textContent = getMessage(result.error);
         return;
       }
-      // ほかの自分の訳と循環して（A -> B -> A）反映されない訳は保存しない。
-      // ほかのタブで保存された訳も含めて確かめるため、読み直してから判定する
+      const save = { writing: false, resume: null };
+      editorSave = save;
+      deferReloadUntilClose = true;
+      setSaving(true);
+      errorBox.textContent = '';
       try {
-        const cycle = validateNoCycle(bundled, await loadUserDictionary(language), key, result.entries[key]);
-        if (cycle) {
-          errorBox.textContent = getMessage(cycle);
+        while (editorSave === save) {
+          if (accessCheckPending) {
+            // 許可、またはダイアログを閉じたときに再開する。閉じていればループを抜ける
+            await new Promise((resolve) => { save.resume = resolve; });
+            save.resume = null;
+            continue;
+          }
+          // 読み込み中に権限確認が始まったら、ほかのタブの変更も含めて最新の辞書で循環を判定し直す
+          const seq = accessCheckSeq;
+          const latest = await loadUserDictionary(language);
+          if (editorSave !== save) return;
+          if (!host.isConnected) {
+            closeEditor();
+            return;
+          }
+          if (seq !== accessCheckSeq) continue;
+          const cycle = validateNoCycle(bundled, latest, key, result.entries[key]);
+          if (cycle) {
+            errorBox.textContent = getMessage(cycle);
+            return;
+          }
+          save.writing = true;
+          cancelButton.disabled = true;
+          await saveUserEntries(language, { [key]: result.entries[key] });
+          if (editorSave !== save) return;
+          editorSave = null;
+          reloadRequested = true;
+          closeEditor();
           return;
         }
-        await saveUserEntries(language, { [key]: result.entries[key] });
       } catch (e) {
+        if (editorSave !== save) return;
         console.error('[GitHub UI Translator] 訳を保存できませんでした', e);
         errorBox.textContent = getMessage('userDictSaveError');
-        return;
+      } finally {
+        if (editorSave === save) {
+          editorSave = null;
+          setSaving(false);
+        }
       }
-      closeEditor();
-      location.reload();
     }
     saveButton.addEventListener('click', () => commit(pendingValue()));
     resetButton.addEventListener('click', () => commit(undefined));
@@ -1865,9 +1989,9 @@
     // キャプチャーで先に受け取り、リンクの遷移やAlt+クリックでのダウンロードを止める。
     // 訳文を表示していない場所のAlt+クリックには何もしない
     window.addEventListener('click', (event) => {
-      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+      if (isPaused() || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
       checkNavigation();
-      if (reloadPendingPath !== null) return;
+      if (isPaused() || reloadPendingPath !== null) return;
       if (editorHost && event.composedPath().includes(editorHost)) return;
       const keys = findTranslatedKeys(event.target).filter((key) => key in bundled);
       if (keys.length === 0) return;
@@ -1876,7 +2000,7 @@
       openEditor(keys, language, bundled).catch((e) => {
         console.error('[GitHub UI Translator] 編集ダイアログを開けませんでした', e);
       });
-    }, true);
+    }, { capture: true, signal: stopSignal });
   }
 
   // 同梱辞書を読み込み、ユーザー辞書（オプションページやAlt+クリックで編集した訳）を
@@ -2224,6 +2348,8 @@
   // 翻訳したあとで除外したページへ移ったときはリロードする。翻訳前の原文はすべてのテキストに
   // ついて持っているわけではない（writtenTextsが持つのは書き込んだ値）ため、元に戻すより確実
   let exclusions = { excludedPages: [], excludedRepos: [] };
+  // 除外はホストごとに保存する（github.comと *.ghe.com で同じパスでも別のページ）
+  const exclusionHost = location.hostname;
   // 翻訳が有効で言語も決まったときの設定。nullなら翻訳しない（除外の切り替えも何もしない）
   let activeSettings = null;
   // 辞書を読み込み中か。読み込み中はstartTranslationを重ねて呼ばない
@@ -2238,6 +2364,10 @@
   // 翻訳を始めたあと、ページ全体を翻訳し直す関数（startTranslationが設定する）
   let retranslatePage = null;
   let lastPath = location.pathname;
+  // 権限は、除外と同じくパスが変わったときだけ確認し直す。クエリやハッシュだけの変化（?tab=… や行番号の
+  // #L10 など）でも確認すると、そのたびにbackgroundへの往復とページ全体の翻訳し直しが起きる。
+  // 取り消しは、タブへの直接の知らせ・storageの合図・タブの再表示・BFCacheからの復帰でも確認する
+  let lastCheckedPath = location.pathname;
 
   // 除外の読み込みに失敗しても、翻訳そのもの（同梱辞書による翻訳）は止めない。除外なしとして翻訳を始め、
   // 少し間をおいて読み直す。読み込めたら反映する（翻訳済みのページは、ほかのタブで除外したときと同じく
@@ -2252,20 +2382,20 @@
   let popupExclusionsApplied = false;
 
   async function loadInitialExclusions(attempt = 0) {
-    if (popupExclusionsApplied) return;
+    if (stopped || popupExclusionsApplied) return;
     let items;
     try {
       items = await exclusionLoader.loadItems();
     } catch (e) {
-      if (popupExclusionsApplied) return;
+      if (stopped || popupExclusionsApplied) return;
       console.error('[GitHub UI Translator] 除外の設定を読み込めませんでした', e);
       if (attempt < EXCLUSION_RETRY_DELAYS.length) {
         setTimeout(() => loadInitialExclusions(attempt + 1), EXCLUSION_RETRY_DELAYS[attempt]);
       }
       return;
     }
-    if (popupExclusionsApplied) return;
-    exclusions = exclusionsFromItems(items);
+    if (stopped || popupExclusionsApplied) return;
+    exclusions = exclusionsFromItems(items, exclusionHost);
     applyExclusions({ reloadIfExcluded: false });
   }
 
@@ -2277,17 +2407,20 @@
   // reloadIfExcluded: 翻訳済みのページが除外されていたらリロードするか。ほかのタブで設定を
   // 変えたときは、書きかけのコメントなどを失わないようリロードせず、次にページを移ったときに反映する
   function applyExclusions({ reloadIfExcluded }) {
-    if (!activeSettings) return;
+    if (!activeSettings || isPaused()) return;
     const excluded = isCurrentPageExcluded();
     if (!excluded) {
+      deferredExclusionPath = null;
       if (reloadPendingPath !== null) {
         reloadPendingPath = null;
         retranslatePage?.();
       }
       if (!retranslatePage && !dictionaryLoading && !dictionaryUnavailable) startTranslation(activeSettings);
     } else if (retranslatePage && reloadIfExcluded && reloadPendingPath !== location.pathname) {
+      // 訳の保存でリロードを保留する場合も、除外が決まった時点で新しい要素の翻訳を止める
       reloadPendingPath = location.pathname;
-      location.reload();
+      deferredExclusionPath = location.pathname;
+      reloadIfReady();
     }
   }
 
@@ -2296,6 +2429,13 @@
   // DOMを変えずにURLだけを変える移動はこれらでは分からないため、一定間隔でも比べる
   const NAVIGATION_POLL_INTERVAL = 500;
   function checkNavigation() {
+    if (isPaused()) return;
+    if (isEnterprise && location.pathname !== lastCheckedPath) {
+      checkGheAccess();
+      return;
+    }
+    // Turboなどがbodyごと差し替えたときは、待機中の編集を残さない
+    if (editorHost && !editorHost.isConnected) closeEditor();
     if (location.pathname === lastPath) return;
     lastPath = location.pathname;
     applyExclusions({ reloadIfExcluded: true });
@@ -2311,10 +2451,10 @@
         checkNavigation();
       });
     };
-    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
-    window.addEventListener('popstate', schedule);
-    document.addEventListener('turbo:load', schedule);
-    setInterval(checkNavigation, NAVIGATION_POLL_INTERVAL);
+    trackObserver(new MutationObserver(schedule)).observe(document.documentElement, { childList: true, subtree: true });
+    window.addEventListener('popstate', schedule, { signal: stopSignal });
+    document.addEventListener('turbo:load', schedule, { signal: stopSignal });
+    stoppableIntervals.add(setInterval(checkNavigation, NAVIGATION_POLL_INTERVAL));
   }
 
   // 表示中のページが属するリポジトリ（owner/repo）。パスの形だけでは /customer-terms/general-terms
@@ -2340,18 +2480,26 @@
   // - 判定の途中でポップアップのスイッチがまた押された（holdExclusionReload）。押された操作が終わったあと、
   //   ポップアップが改めて通知する
   let reloadDecisionSeq = 0;
+  // 復帰時の権限確認とポップアップの操作が重なったら、確認後に保存済みのidを改めて照合する
+  let pendingPopupChange = null;
 
   function decideReloadAfterPopupChange(added, attempt) {
     const seq = ++reloadDecisionSeq;
+    pendingPopupChange = accessCheckPending ? added : null;
+    if (accessCheckPending) return;
     const { isExclusionKey, isPathExcluded } = globalThis.GitHubUITranslator;
     const candidates = added.filter((entry) => isExclusionKey(entry?.key) && typeof entry.id === 'string');
     exclusionLoader.loadItems()
       .then((items) => {
         if (seq !== reloadDecisionSeq) return;
+        if (accessCheckPending) {
+          pendingPopupChange = added;
+          return;
+        }
         popupExclusionsApplied = true;
-        exclusions = exclusionsFromItems(items);
+        exclusions = exclusionsFromItems(items, exclusionHost);
         const stillAdded = candidates.filter(({ key, id }) => items[key]?.id === id);
-        const addedExclusions = exclusionsFromItems(Object.fromEntries(stillAdded.map(({ key }) => [key, items[key]])));
+        const addedExclusions = exclusionsFromItems(Object.fromEntries(stillAdded.map(({ key }) => [key, items[key]])), exclusionHost);
         applyExclusions({ reloadIfExcluded: isPathExcluded(location.pathname, addedExclusions) });
       })
       .catch((e) => {
@@ -2366,11 +2514,19 @@
   }
 
   // ポップアップからの問い合わせに答える。ポップアップは"tabs"権限がなくタブのURLを
-  // 読めないため、表示中のページのパスとリポジトリはcontent.jsが返す
+  // 読めないため、表示中のページのホスト・パス・リポジトリはcontent.jsが返す
   chrome.runtime.onMessage?.addListener((message, sender, sendResponse) => {
     if (sender?.id && sender.id !== chrome.runtime.id) return;
+    if (stopped) return;
+    if (message?.type === 'gheAccessRemoved') {
+      if (isEnterprise && message.removed?.includes(`${location.origin}/*`)) stopContentScript();
+      return;
+    }
     if (message?.type === 'getPageInfo') {
+      if (isEnterprise) checkNavigation();
+      if (accessCheckPending) return;
       sendResponse({
+        host: exclusionHost,
         path: globalThis.GitHubUITranslator.normalizePagePath(location.pathname),
         repository: currentRepository()
       });
@@ -2378,19 +2534,21 @@
       // ポップアップでスイッチが押された。判定中の読み込み結果の反映とリロードを取り消す。
       // 取り消した判定の追加は、ポップアップが次の通知に含め直す
       reloadDecisionSeq++;
+      pendingPopupChange = null;
     } else if (message?.type === 'applyExclusions') {
       decideReloadAfterPopupChange(Array.isArray(message.added) ? message.added : [], 0);
     }
   });
 
-  (async () => {
+  async function initialize() {
     const settings = await getSettings();
-    if (!settings.enabled || !settings.language) return;
+    // 設定の読み込み（言語の自動判定など）を待つ間に停止したら、監視を始めない
+    if (stopped || !settings.enabled || !settings.language) return;
     activeSettings = settings;
     // 翻訳用のMutationObserverより先に作り、ページ移動の判定を翻訳より先に行う
     watchNavigation();
     applyExclusions({ reloadIfExcluded: false });
-  })();
+  }
 
   async function startTranslation(settings) {
     dictionaryLoading = true;
@@ -2405,6 +2563,7 @@
 
     const { dict, bundled } = await loadDictionary(language);
     dictionaryLoading = false;
+    if (stopped) return;
     // 辞書を読み込む間に、ほかのタブでこのページが除外されたり、除外したページへ移ったりしていたら
     // 始めない。あとで除外していないページへ移るか除外が解除されたら、applyExclusionsが始め直す
     if (isCurrentPageExcluded()) return;
@@ -2459,6 +2618,10 @@
       if (watchedPartials.has(partial)) return;
       watchedPartials.add(partial);
       const hydrationObserver = new MutationObserver(() => {
+        if (stopped) {
+          hydrationObserver.disconnect();
+          return;
+        }
         if (!partial.classList.contains('loaded')) return;
         hydrationObserver.disconnect();
         // パーシャル自体が許可リスト要素の内側にある場合（Appearanceの#settings-frame等）、
@@ -2477,9 +2640,11 @@
     }
 
     function handleMutations(mutations) {
+      // 一時停止中の変更は捨てる。権限を確かめ終えたら、ページ全体を翻訳し直す
+      if (isPaused()) return;
       // 日付はミューテーションの処理中にも書き換えるため、再走査を待たずに除外を確認する
       checkNavigation();
-      if (reloadPendingPath !== null) return;
+      if (isPaused() || reloadPendingPath !== null) return;
       for (const mutation of mutations) {
         if (showOriginalOnHover) {
           // characterDataは変更されたテキストノードの親要素、childListは子ノードの
@@ -2510,15 +2675,16 @@
       });
     }
 
-    const observer = new MutationObserver(handleMutations);
+    const observer = trackObserver(new MutationObserver(handleMutations));
 
     // 翻訳した直後、拡張自身の書き込みによるレコードだけを捨てる。翻訳処理は同期的で
     // その間にGitHub側のスクリプトは走らないが、属性の書き換えでカスタム要素の
     // コールバックが同期的にDOMを変えうるため、それ以外のレコードは通常どおり処理する
     function translateAndFlush(roots) {
+      if (isPaused()) return;
       // 除外したページへ移った直後なら、翻訳せずにリロードを待つ
       checkNavigation();
-      if (reloadPendingPath !== null) {
+      if (isPaused() || reloadPendingPath !== null) {
         observer.takeRecords();
         selfWrittenNodes.clear();
         return;
@@ -2541,19 +2707,74 @@
 
     // 初回やリロードの取り消し後に、監視を始めていないhydration待ちパーシャルも拾う
     retranslatePage = () => {
+      revalidateAllOriginals();
       watchPendingPartials(document.body);
       translateAndFlush([document.body]);
     };
     retranslatePage();
+  }
 
-    // ブラウザの「戻る/進む」でbfcacheからページが復元された場合、
-    // DOM変更を伴わないことがありMutationObserverだけでは検知できないため、
-    // pageshowイベントでも再翻訳する。
+  let initialized = false;
+
+  // 古い問い合わせが復帰後に届いても、新しい権限確認の結果だけを使う
+  async function checkGheAccess() {
+    const seq = ++accessCheckSeq;
+    const path = location.pathname;
+    accessCheckPending = true;
+    let allowed = false;
+    try {
+      const response = await chrome.runtime.sendMessage({ type: 'getGheAccess' });
+      allowed = response?.allowed === true;
+    } catch (e) {
+      console.error('[GitHub UI Translator] Enterpriseの権限を確認できませんでした', e);
+    }
+    if (seq !== accessCheckSeq || stopped) return;
+    if (!allowed) {
+      stopContentScript();
+      return;
+    }
+    // 問い合わせ中にさらに移動していたら、移動先での確認が終わるまで保留する
+    if (path !== location.pathname) return checkGheAccess();
+    lastCheckedPath = path;
+    accessCheckPending = false;
+    editorSave?.resume?.();
+    if (reloadIfReady()) return;
+    if (pendingPopupChange) decideReloadAfterPopupChange(pendingPopupChange, 0);
+    if (!initialized) {
+      initialized = true;
+      await initialize();
+      return;
+    }
+    // 確認中に除外が解除されることもある。同じパスでも判定し直し、
+    // 追加されたhydration待ちのパーシャルも含めて監視を再開する
+    const moved = lastPath !== location.pathname;
+    lastPath = location.pathname;
+    applyExclusions({ reloadIfExcluded: moved });
+    retranslatePage?.();
+  }
+
+  // BFCacheにある間は権限の取り消し通知を受け取れない。退避時点から処理を保留する
+  if (isEnterprise) {
+    // 開いたままのタブが取り消し通知を受け取れなかった場合にも、再表示時に確認する。
+    // BFCacheからの復帰時はpageshowで確認する
+    document.addEventListener('visibilitychange', () => {
+      if (!inBFCache && document.visibilityState === 'visible') checkGheAccess();
+    }, { signal: stopSignal });
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) return;
+      inBFCache = true;
+      accessCheckSeq++;
+      accessCheckPending = true;
+    }, { signal: stopSignal });
     window.addEventListener('pageshow', (event) => {
-      if (event.persisted) {
-        translateAndFlush([document.body]);
-      }
-    });
+      if (!event.persisted) return;
+      inBFCache = false;
+      checkGheAccess();
+    }, { signal: stopSignal });
+  } else {
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) retranslatePage?.();
+    }, { signal: stopSignal });
   }
 
   // ポップアップで設定（ON/OFF・言語）を変更したら、このタブ自身をリロードして
@@ -2565,10 +2786,13 @@
   // 書きかけのコメントなどが失われるおそれがある。Alt+クリックで保存したタブだけは
   // 保存後に自分でリロードし、ほかのタブには次に読み込んだときに反映する
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
+    if (area !== 'local' || stopped) return;
+    // タブへの直接通知が失敗した場合の合図。合図の削除時には再確認しない
+    if (isEnterprise && !inBFCache && changes[GHE_RECHECK_KEY]?.newValue !== undefined) checkGheAccess();
     const reloadKeys = ['enabled', 'language', 'translateGlobalHeader', 'showOriginalOnHover', 'editOnAltClick'];
     if (reloadKeys.some((key) => key in changes)) {
-      location.reload();
+      reloadRequested = true;
+      reloadIfReady();
       return;
     }
     // 除外の設定はほかのタブ（ポップアップ・オプションページ）での変更。除外を解除したページは
@@ -2576,8 +2800,10 @@
     const { applyExclusionChanges, isExclusionKey } = globalThis.GitHubUITranslator;
     if (Object.keys(changes).some(isExclusionKey)) {
       exclusionLoader.recordChanges(changes);
-      exclusions = applyExclusionChanges(exclusions, changes);
+      exclusions = applyExclusionChanges(exclusions, changes, exclusionHost);
       applyExclusions({ reloadIfExcluded: false });
     }
   });
+  if (isEnterprise) checkGheAccess();
+  else initialize();
 })();
