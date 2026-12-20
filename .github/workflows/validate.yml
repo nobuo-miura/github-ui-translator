@@ -31,6 +31,7 @@ jobs:
           node --check popup.js
           node --check options.js
           node --check scripts/validate.mjs
+          node --check scripts/manifest-for.mjs
           node scripts/validate.mjs
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

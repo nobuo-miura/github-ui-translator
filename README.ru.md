@@ -53,7 +53,7 @@ GitHub UI Translator — расширение для Chrome, Edge и Firefox, к
 
 Если Интернет-магазин Chrome недоступен в вашей среде, например на устройстве под управлением организации:
 
-1. Скачайте файл `.zip` из [последнего выпуска](https://github.com/nobuo-miura/github-ui-translator/releases/latest) и распакуйте его.
+1. Скачайте файл, имя которого заканчивается на `-chromium.zip`, из [последнего выпуска](https://github.com/nobuo-miura/github-ui-translator/releases/latest) и распакуйте его.
 2. Откройте `chrome://extensions` в Chrome и включите режим разработчика.
 3. Нажмите «Загрузить распакованное расширение» и выберите распакованную папку.
 

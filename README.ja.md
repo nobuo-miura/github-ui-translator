@@ -53,7 +53,7 @@ Chrome 121以降が必要です。
 
 社内端末など、Chrome ウェブストアを利用できない環境では、以下の手順で手動インストールできます。
 
-1. [最新リリース](https://github.com/nobuo-miura/github-ui-translator/releases/latest)から `.zip` ファイルをダウンロードして展開する
+1. [最新リリース](https://github.com/nobuo-miura/github-ui-translator/releases/latest)から、名前が `-chromium.zip` で終わるファイルをダウンロードして展開する
 2. Chromeで `chrome://extensions` を開き、右上の「デベロッパーモード」をONにする
 3. 「パッケージ化されていない拡張機能を読み込む」をクリックし、展開したフォルダを選択する
 

@@ -238,7 +238,8 @@ for (const resource of ['dictionaries/*.json', 'languages.json']) {
 
 // ChromeはbackgroundのService Worker（1ファイル）、Firefoxはscripts（複数可）を使う。scriptsの最後を
 // service_workerと同じファイルにし、それより前のファイルはservice_workerがimportScriptsで読み込む。
-// どのファイルも配布用のzipに入れる
+// どのファイルも配布用のzipに入れる。リポジトリのmanifest.jsonには両方を書き、zipでは片方だけにする
+// （zipの中身はtest/manifest-for.test.mjsでbuild.shを実際に動かして確かめる）
 if (manifest.optional_host_permissions?.length > 0) {
   const worker = manifest.background?.service_worker;
   const scripts = manifest.background?.scripts ?? [];
