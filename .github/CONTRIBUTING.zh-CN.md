@@ -40,7 +40,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## 编辑词典
 
-翻译位于 `dictionaries/<语言代码>.json`。目前共有 9 个：[`ja.json`](/dictionaries/ja.json)、[`zh-CN.json`](/dictionaries/zh-CN.json)、[`zh-TW.json`](/dictionaries/zh-TW.json)、[`es.json`](/dictionaries/es.json)、[`de.json`](/dictionaries/de.json)、[`pt-BR.json`](/dictionaries/pt-BR.json)、[`ko.json`](/dictionaries/ko.json)、[`fr.json`](/dictionaries/fr.json)、[`ru.json`](/dictionaries/ru.json)。
+翻译位于 `dictionaries/<语言代码>.json`。目前共有 10 个：[`ja.json`](/dictionaries/ja.json)、[`zh-CN.json`](/dictionaries/zh-CN.json)、[`zh-TW.json`](/dictionaries/zh-TW.json)、[`es.json`](/dictionaries/es.json)、[`de.json`](/dictionaries/de.json)、[`pt-BR.json`](/dictionaries/pt-BR.json)、[`ko.json`](/dictionaries/ko.json)、[`fr.json`](/dictionaries/fr.json)、[`ru.json`](/dictionaries/ru.json)、[`uk.json`](/dictionaries/uk.json)。
 
 ```jsonc
 {
@@ -99,6 +99,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 | 韩语 | `ko` | `_locales/ko` |
 | 法语 | `fr` | `_locales/fr` |
 | 俄语 | `ru` | `_locales/ru` |
+| 乌克兰语 | `uk` | `_locales/uk` |
 
 浏览器会忽略名为 `_locales/zh-CN` 或 `_locales/pt-BR` 的目录，而且没有机制能发现这一点。[`scripts/validate.mjs`](/scripts/validate.mjs) 只比较现有区域设置目录之间的消息键，并不检查它们与 `languages.json` 中代码的对应关系。扩展的界面和元数据会悄悄回退到英文。
 

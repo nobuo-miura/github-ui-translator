@@ -141,7 +141,6 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ```text
 github-ui-translator/
 ├─ manifest.json
-├─ README.uk.md    # Українська документація
 ├─ shared.js        # Спільний список мов і допоміжні функції локалізації
 ├─ background.js    # Дозволи Enterprise, реєстрація content script і завантаження словників
 ├─ languages.json   # Вбудовані мови перекладу GitHub

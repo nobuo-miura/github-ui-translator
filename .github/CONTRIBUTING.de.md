@@ -40,7 +40,7 @@ Für die Wörterbuchvalidierung und die Tests brauchst du Node.js. Installiere d
 
 ## Wörterbücher bearbeiten
 
-Die Übersetzungen liegen in `dictionaries/<Code>.json`. Derzeit sind es neun: [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json) und [`ru.json`](/dictionaries/ru.json).
+Die Übersetzungen liegen in `dictionaries/<Code>.json`. Derzeit sind es zehn: [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json), [`ru.json`](/dictionaries/ru.json) und [`uk.json`](/dictionaries/uk.json).
 
 ```jsonc
 {
@@ -99,6 +99,7 @@ Werte müssen nicht leere Strings sein. Doppelte Schlüssel innerhalb einer Date
 | Koreanisch | `ko` | `_locales/ko` |
 | Französisch | `fr` | `_locales/fr` |
 | Russisch | `ru` | `_locales/ru` |
+| Ukrainisch | `uk` | `_locales/uk` |
 
 Der Browser ignoriert Verzeichnisse mit den Namen `_locales/zh-CN` oder `_locales/pt-BR`, und nichts erkennt das. [`scripts/validate.mjs`](/scripts/validate.mjs) vergleicht nur die Nachrichtenschlüssel zwischen den vorhandenen Locale-Verzeichnissen und prüft nicht, ob sie zu den Codes in `languages.json` passen. Oberfläche und Metadaten der Erweiterung fallen dann stillschweigend auf Englisch zurück.
 
