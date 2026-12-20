@@ -8,6 +8,7 @@
     { "code": "pt-BR", "name": "Português (Brasil)" },
     { "code": "ko", "name": "한국어" },
     { "code": "fr", "name": "Français" },
-    { "code": "ru", "name": "Русский" }
+    { "code": "ru", "name": "Русский" },
+    { "code": "uk", "name": "Українська" }
   ]
 }

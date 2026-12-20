@@ -19,6 +19,9 @@ describe('resolveDefaultLanguage', () => {
   for (const [uiLanguage, expected] of [
     ['ja', 'ja'],
     ['de', 'de'],
+    ['uk', 'uk'],
+    ['uk-UA', 'uk'],
+    ['uk_UA', 'uk'],
     ['pt-BR', 'pt-BR'],
     ['zh-CN', 'zh-CN'],
     ['zh-TW', 'zh-TW'],

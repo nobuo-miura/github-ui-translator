@@ -329,7 +329,8 @@
     'pt-BR': 'Portuguese (Brazil)',
     ko: 'Korean',
     fr: 'French',
-    ru: 'Russian'
+    ru: 'Russian',
+    uk: 'Ukrainian'
   };
   // まとめて送る件数の上限。URLが長すぎるとGitHubが受け付けないため
   const MAX_ISSUE_ENTRIES = 20;
