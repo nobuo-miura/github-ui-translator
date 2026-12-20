@@ -37,13 +37,17 @@ A primeira linha mostra a interface original do GitHub em inglês; as linhas seg
 ## Limitações
 
 - Atualmente há suporte para japonês, chinês simplificado, chinês tradicional, espanhol, alemão, português do Brasil, coreano, francês e russo. Outros idiomas serão adicionados à medida que a cobertura de tradução aumentar.
-- Textos dinâmicos que contêm números ou datas, como “3 commits” ou “opened 2 days ago”, não são traduzidos. Conteúdo criado por usuários, como nomes de usuário, também fica de fora. Consulte o [escopo da tradução](docs/translation-scope.md) para saber mais.
-- Somente `github.com` é compatível. GitHub Enterprise e outros domínios personalizados não são compatíveis.
+- As datas e os horários relativos que o GitHub exibe com `<relative-time>` aparecem no idioma selecionado. Palavras ao redor, como `opened`, e contagens como `3 commits` podem permanecer em inglês. Conteúdo criado por usuários, como nomes de usuário, também fica de fora. Consulte o [escopo da tradução](docs/translation-scope.md) para saber mais.
+- O GitHub Enterprise Cloud é compatível em `github.com`. Se você usa residência de dados, adicione cada host da empresa (por exemplo, `octo.ghe.com`) na aba "GitHub Enterprise" da página de opções e permita o acesso. O GitHub Enterprise Server não é compatível.
+  - Você também pode colar uma URL HTTPS da barra de endereços (por exemplo, `https://octo.ghe.com/orgs/x`). A permissão vale para o site inteiro.
+  - Não é preciso permitir o acesso a `*.ghe.com` no gerenciador de extensões do Firefox. Se você já permitiu o acesso, remova essa permissão na aba "GitHub Enterprise" antes de adicionar sites.
 - A extensão foi testada no Chrome, Edge e Firefox. Outros navegadores baseados em Chromium também podem funcionar, mas não foram testados explicitamente.
 
 ## Instalação
 
 ### Chrome
+
+É necessário usar o Chrome 121 ou uma versão mais recente.
 
 Instale o [GitHub UI Translator pela Chrome Web Store](https://chromewebstore.google.com/detail/github-ui-translator/igdplojdbbpfbedgoaokfcagpkofmngk).
 
@@ -90,7 +94,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ### Páginas não traduzidas
 
 - Ative "Não traduzir esta página" no pop-up para deixar de traduzir a página atual. Ative "Não traduzir este repositório" para deixar de traduzir todas as páginas desse repositório (issues, pull requests, código etc.).
-- As páginas são identificadas pelo caminho da URL. Parâmetros como `?tab=...` e tudo o que vem depois de `#` são ignorados.
+- As exclusões são salvas separadamente para cada host. As páginas são identificadas pelo caminho da URL. Parâmetros como `?tab=...` e tudo o que vem depois de `#` são ignorados.
 - A aba em que você altera a configuração a aplica imediatamente (ela é recarregada quando você deixa de traduzir). As outras abas abertas do GitHub não são recarregadas, para que você não perca o que está digitando; elas aplicam a alteração na próxima vez que você mudar de página. Ao desativar a configuração, as abas abertas começam a traduzir imediatamente.
 - A página de opções lista as páginas e os repositórios excluídos em "Páginas não traduzidas". Remova um para traduzi-lo novamente.
 
@@ -121,7 +125,7 @@ As entradas são agrupadas por tela do GitHub (navegação do repositório, conf
 ```
 
 - O arquivo usa JSON com comentários de linha `//` (estilo JSONC). Somente comentários que ocupam a linha inteira são aceitos; comentários depois de um valor na mesma linha não são compatíveis. Como `JSON.parse` e `fetch().json()` não processam comentários, a extensão remove as linhas comentadas antes de analisar o arquivo.
-- As chaves do dicionário precisam corresponder **exatamente** ao texto original em inglês. Espaços no início e no fim são ignorados tanto no texto visível quanto nos valores de atributos compatíveis. Somente no texto visível, espaços consecutivos — inclusive quebras de linha — são reduzidos a um único espaço. Valores de atributos como `aria-label`, `placeholder`, `value` de botões e `data-disable-with` mantêm os espaços internos durante a comparação. As próprias chaves do dicionário não podem conter espaços no início ou no fim.
+- As chaves do dicionário precisam corresponder **exatamente** ao texto original em inglês. Antes da comparação, a extensão remove os espaços no início e no fim e reduz sequências de espaços, incluindo quebras de linha, a um único espaço. Isso vale para o texto visível e os valores de atributos como `aria-label`, `placeholder`, `value` de botões e `data-disable-with`. As próprias chaves do dicionário não podem conter espaços no início ou no fim.
 - Depois de editar o dicionário, recarregue a extensão em `chrome://extensions` no Chrome, `edge://extensions` no Edge ou `about:debugging` no Firefox.
 
 ### Adição de um idioma
@@ -139,6 +143,7 @@ github-ui-translator/
 ├─ manifest.json
 ├─ shared.js        # Lista compartilhada de idiomas e utilitários de localização da interface
 ├─ languages.json   # Idiomas incluídos para a tradução do GitHub
+├─ background.js    # Permissões do Enterprise, registro de scripts de conteúdo e carregamento de dicionários
 ├─ content.js       # Mecanismo de tradução que percorre o DOM usando uma lista de permissões
 ├─ popup.html/js    # Pop-up da barra de ferramentas com o botão de tradução
 ├─ options.html/js  # Informações dos dicionários e exibição da versão

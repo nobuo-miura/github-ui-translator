@@ -324,5 +324,56 @@
   },
   "exclusionLoadError": {
     "message": "無法載入不翻譯的頁面設定。"
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "撤銷權限"
+  },
+  "enterpriseRetryButton": {
+    "message": "再試一次"
+  },
+  "enterprisePermissionError": {
+    "message": "無法變更權限。"
+  },
+  "enterpriseDescription": {
+    "message": "可分別允許存取使用資料落地的各個 GitHub Enterprise Cloud 網站。即使貼上的是某個頁面的網址，授權範圍仍涵蓋整個網站。不支援 GitHub Enterprise Server。"
+  },
+  "enterpriseFirefoxNote": {
+    "message": "不需要在 Firefox 附加元件管理員中允許存取 *.ghe.com。請在這裡逐一新增要翻譯的網站。"
+  },
+  "enterpriseHostLabel": {
+    "message": "企業子網域、主機名稱或 HTTPS 網址"
+  },
+  "enterpriseAllowButton": {
+    "message": "新增網站"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "以下是已允許存取的網站。請重新載入已開啟的頁面。"
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "尚未個別授權任何網站。"
+  },
+  "enterpriseInvalidHost": {
+    "message": "請輸入子網域、主機名稱或 HTTPS 網址，例如 octo、octo.ghe.com 或 https://octo.ghe.com/orgs/x。"
+  },
+  "enterpriseDuplicate": {
+    "message": "已允許存取此網站。"
+  },
+  "enterpriseDenied": {
+    "message": "存取遭拒。"
+  },
+  "enterpriseLoadError": {
+    "message": "無法檢查權限。"
+  },
+  "enterpriseRegistrationError": {
+    "message": "無法更新要翻譯的網站清單。請再試一次。"
+  },
+  "enterpriseWildcard": {
+    "message": "翻譯需要個別授權每個網站。新增網站前，請先撤銷對 *.ghe.com 的整體授權。"
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "撤銷對 *.ghe.com 的整體授權"
   }
 }

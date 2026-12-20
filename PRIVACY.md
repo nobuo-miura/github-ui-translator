@@ -2,11 +2,11 @@
 
 [English](PRIVACY.md) | [日本語](PRIVACY.ja.md)
 
-Last updated: December 10, 2026
+Last updated: December 20, 2026
 
 ## Summary
 
-**GitHub UI Translator does not collect or transmit personal or sensitive user data. It stores only your settings, the translations you edit yourself (your user dictionary), and the pages and repositories you choose not to translate locally on your device.**
+**GitHub UI Translator does not collect or transmit personal or sensitive user data. It stores your settings, the translations you edit yourself (your user dictionary), and the pages and repositories you choose not to translate locally on your device.**
 
 ## Details
 
@@ -30,7 +30,7 @@ The extension stores the following using the browser's extension storage (`chrom
 
 - Settings: the translation on/off state, the selected language, the global header translation on/off state, whether to show the original text on hover, and whether to edit translations with Alt+click
 - Your user dictionary: translations you changed on the options page or with Alt+click, including the English UI text they apply to, the bundled translation at the time of the edit, and the time of the edit
-- Pages not translated: the URL paths (for example, `/owner/repo/pull/1`) and repository names (for example, `owner/repo`) you chose with "Don't translate this page" or "Don't translate this repository" in the popup, along with when each was added and a random identifier created for each addition (used to tell an entry apart from an earlier one that was removed and added again). If you choose a page in a private repository, its repository name is included. Query strings (after `?`) and anything after `#` are not stored. You can remove each entry under "Pages not translated" on the options page
+- Pages not translated: the URL paths (for example, `/owner/repo/pull/1`) and repository names (for example, `owner/repo`) you chose with "Don't translate this page" or "Don't translate this repository" in the popup, along with when each was added and a random identifier created for each addition (used to tell an entry apart from an earlier one that was removed and added again). If you choose a page in a private repository, its repository name is included. If you choose a page on GitHub Enterprise Cloud (`*.ghe.com`), its host name (for example, `octo.ghe.com`) is also stored. Query strings (after `?`) and anything after `#` are not stored. You can remove each entry under "Pages not translated" on the options page
 
 This data remains on your device, and the extension never transmits it automatically. Parts of your user dictionary are sent only when you choose "Suggest on GitHub" (see the next section). The extension does not use `storage.sync`, so it is not synchronized across devices. When you export your user dictionary, the file is saved only where you choose.
 
@@ -40,8 +40,10 @@ When you choose "Suggest on GitHub", the extension opens GitHub's new issue page
 
 ### Permissions
 
-- **storage**: Used solely to save the settings, user dictionary, and pages not translated described above.
+- **storage**: Used to save the settings, user dictionary, and translation exclusions described above. If direct notification of a permission revocation fails, the extension writes a random number to trigger a permission check and immediately removes it. This signal contains no host names or URLs.
 - **Host access to `https://github.com/*`**: Required to run the translation script on GitHub pages. It is used only to replace UI text with translations from the bundled dictionaries, to reload GitHub tabs when you change settings, and to pass the current page's path and repository name to the popup so you can choose pages not to translate (this stays within the extension).
+- **Host access to `https://*.ghe.com/*` (optional)**: Used for GitHub Enterprise Cloud with data residency. The extension requests access only when you add an individual host (for example, `octo.ghe.com`) on the "GitHub Enterprise" tab of the options page. Your browser manages these permissions. The extension translates only individually authorized enterprise hosts and checks the requesting host and its permission before providing the bundled dictionary. You can revoke access on the same tab. This stops further translation on open pages of that host. Existing translations remain until you reload the page.
+- **scripting**: Used to register the translation script for individually authorized enterprise hosts and to update or remove registrations when permissions change. The extension uses only tab IDs to notify open tabs of revocations. It does not read or store tab URLs for this purpose.
 
 ### Sending data to third parties
 

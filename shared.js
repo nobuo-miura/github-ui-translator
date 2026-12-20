@@ -7,7 +7,17 @@
       .join('\n');
   }
 
+  // Enterpriseのページには辞書を公開しない。許可済みのcontent scriptだけがbackground経由で取得する
+  function isGhePage() {
+    return globalThis.location?.protocol === 'https:' && isGheHost(location.hostname);
+  }
+
   async function loadLanguages() {
+    if (isGhePage()) {
+      const result = await chrome.runtime.sendMessage({ type: 'getGheLanguages' });
+      if (!Array.isArray(result?.languages)) throw new Error('Failed to load languages');
+      return result.languages;
+    }
     const url = chrome.runtime.getURL('languages.json');
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Failed to load languages: ${res.status}`);
@@ -76,6 +86,11 @@
   // オブジェクトで返す。通常オブジェクトだと画面上のテキストが "toString" や
   // "hasOwnProperty" のときObject.prototypeの継承プロパティが辞書ヒット扱いになるため
   async function loadBundledDictionary(language) {
+    if (isGhePage()) {
+      const result = await chrome.runtime.sendMessage({ type: 'getGheDictionary', language });
+      if (!result?.translations) throw new Error('Failed to load dictionary');
+      return Object.assign(Object.create(null), result.translations);
+    }
     const url = chrome.runtime.getURL(`dictionaries/${language}.json`);
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -359,12 +374,20 @@
   //
   // ポップアップで選んだページ（パス）とリポジトリ（owner/repo）を、chrome.storage.localに
   // 1件ごとに別のキー "exclude:page:<パス>"・"exclude:repo:<owner/repo>" で、値 { at: 追加日時, id: 保存ごとの識別子 }
-  // として保存する。idは、削除して同じ除外を再追加したときに、前の追加と見分けるために使う。
+  // として保存する。github.com以外のホスト（GitHub Enterprise Cloudの *.ghe.com）では、同じ名前のパスや
+  // リポジトリでもgithub.comとは別のものなので、キーにホストを入れて "exclude@<ホスト>:page:<パス>" とする。
+  // github.comのキーにホストを入れないのは、すでに保存されている除外をそのまま使えるようにするため。idは、削除して同じ除外を再追加したときに、前の追加と見分けるために使う。
   // 1つの配列にまとめると、ポップアップとオプション画面がそれぞれ読み込んでから書き戻す間に、
   // もう一方の変更を打ち消してしまう。1件ごとのキーなら追加はset、削除はremoveの1回で済み、
   // 読み込みと書き戻しの間の競合が起きない（ユーザー辞書と同じ考え方）。
   // 判定ではクエリ（?tab=…）とハッシュは見ず、パスだけを見る
-  const EXCLUSION_KEY_PATTERN = /^exclude:(page|repo):(.+)$/;
+  const EXCLUSION_KEY_PATTERN = /^exclude(?:@([a-z0-9.-]+))?:(page|repo):(.+)$/;
+  // キーにホストを入れないホスト
+  const DEFAULT_EXCLUSION_HOST = 'github.com';
+
+  function normalizeExclusionHost(host) {
+    return String(host || DEFAULT_EXCLUSION_HOST).toLowerCase();
+  }
 
   // 1区間目がこれらのパスは、ユーザー・Organizationではなく、GitHub自体のページ。
   // GitHubはこれらの名前をユーザー名として登録させないため、/settings/profile などを
@@ -402,40 +425,62 @@
     return Boolean(repository) && Array.isArray(excludedRepos) && excludedRepos.includes(repository);
   }
 
-  // type: 'page'（パス）または 'repo'（owner/repo）
-  function exclusionKey(type, value) {
-    return `exclude:${type}:${value}`;
+  // type: 'page'（パス）または 'repo'（owner/repo）。host: ページのホスト名（省略するとgithub.com）
+  function exclusionKey(type, value, host = DEFAULT_EXCLUSION_HOST) {
+    const normalizedHost = normalizeExclusionHost(host);
+    const scope = normalizedHost === DEFAULT_EXCLUSION_HOST ? 'exclude' : `exclude@${normalizedHost}`;
+    return `${scope}:${type}:${value}`;
+  }
+
+  // 除外のキーを { host, type, value } に分ける。除外のキーでなければnullを返す。
+  // github.comにホストを入れた "exclude@github.com:…" は、exclusionKeyが作らない形なので除外のキーとして扱わない
+  function parseExclusionKey(key) {
+    const match = typeof key === 'string' ? key.match(EXCLUSION_KEY_PATTERN) : null;
+    if (!match || match[1] === DEFAULT_EXCLUSION_HOST) return null;
+    return { host: match[1] ?? DEFAULT_EXCLUSION_HOST, type: match[2], value: match[3] };
   }
 
   function isExclusionKey(key) {
-    return EXCLUSION_KEY_PATTERN.test(key);
+    return parseExclusionKey(key) !== null;
   }
 
-  // chrome.storage.localの全項目から、除外したページとリポジトリの一覧を作る（追加した順）
-  function exclusionsFromItems(items) {
+  // chrome.storage.localの全項目から、すべてのホストの除外を { host, type, value, at } の配列にする（追加した順）
+  function exclusionEntriesFromItems(items) {
     const entries = [];
     for (const [key, entry] of Object.entries(items || {})) {
-      const match = key.match(EXCLUSION_KEY_PATTERN);
-      if (match) entries.push({ type: match[1], value: match[2], at: String(entry?.at ?? '') });
+      const parsed = parseExclusionKey(key);
+      if (parsed) entries.push({ ...parsed, at: String(entry?.at ?? '') });
     }
-    entries.sort((a, b) => a.at.localeCompare(b.at));
+    return entries.sort((a, b) => a.at.localeCompare(b.at));
+  }
+
+  // chrome.storage.localの全項目から、指定したホストで除外したページとリポジトリの一覧を作る（追加した順）
+  function exclusionsFromItems(items, host = DEFAULT_EXCLUSION_HOST) {
+    const normalizedHost = normalizeExclusionHost(host);
+    const entries = exclusionEntriesFromItems(items).filter((entry) => entry.host === normalizedHost);
     const valuesOf = (type) => entries.filter((entry) => entry.type === type).map((entry) => entry.value);
     return { excludedPages: valuesOf('page'), excludedRepos: valuesOf('repo') };
   }
 
-  async function loadExclusions() {
-    return exclusionsFromItems(await storageCall('get', null));
+  async function loadExclusions(host = DEFAULT_EXCLUSION_HOST) {
+    return exclusionsFromItems(await storageCall('get', null), host);
   }
 
-  // storage.onChangedで届いた変更を、手元の一覧に反映した新しい一覧を返す
-  function applyExclusionChanges(exclusions, changes) {
+  // すべてのホストの除外を読み込む（オプション画面の一覧用）
+  async function loadExclusionEntries() {
+    return exclusionEntriesFromItems(await storageCall('get', null));
+  }
+
+  // storage.onChangedで届いた変更のうち、指定したホストのものを手元の一覧に反映した新しい一覧を返す
+  function applyExclusionChanges(exclusions, changes, host = DEFAULT_EXCLUSION_HOST) {
+    const normalizedHost = normalizeExclusionHost(host);
     const next = { excludedPages: [...exclusions.excludedPages], excludedRepos: [...exclusions.excludedRepos] };
     for (const [key, change] of Object.entries(changes || {})) {
-      const match = key.match(EXCLUSION_KEY_PATTERN);
-      if (!match) continue;
-      const listName = match[1] === 'page' ? 'excludedPages' : 'excludedRepos';
-      next[listName] = next[listName].filter((value) => value !== match[2]);
-      if (change?.newValue !== undefined) next[listName].push(match[2]);
+      const parsed = parseExclusionKey(key);
+      if (!parsed || parsed.host !== normalizedHost) continue;
+      const listName = parsed.type === 'page' ? 'excludedPages' : 'excludedRepos';
+      next[listName] = next[listName].filter((value) => value !== parsed.value);
+      if (change?.newValue !== undefined) next[listName].push(parsed.value);
     }
     return next;
   }
@@ -476,8 +521,8 @@
 
   // 1件の除外を追加（excluded=true）または削除する。保存に失敗したらrejectする。
   // 追加したときは、保存した除外の識別子（id）を返す
-  async function saveExclusion(type, value, excluded) {
-    const key = exclusionKey(type, value);
+  async function saveExclusion(type, value, excluded, host = DEFAULT_EXCLUSION_HOST) {
+    const key = exclusionKey(type, value, host);
     if (!excluded) {
       await storageCall('remove', key);
       return null;
@@ -487,7 +532,50 @@
     return id;
   }
 
+  // ==== GitHub Enterprise Cloud（*.ghe.com）の権限 ====
+  //
+  // 企業のホストは1ラベルだけ。認証用のauth.ghe.comや、企業の配下にあるPages・APIなどには登録しない。
+  // Firefoxのアドオンマネージャーなどでの一括許可は、個別の権限とは分けて扱う
+  const GHE_RECHECK_KEY = 'gheAccessRecheck';
+  const GHE_ALL_ORIGIN = 'https://*.ghe.com/*';
+  const GHE_HOST_PATTERN = /^(?!auth\.)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.ghe\.com$/;
+
+  function isGheHost(host) {
+    return typeof host === 'string' && GHE_HOST_PATTERN.test(host);
+  }
+
+  // HTTPSのページURLを貼り付けた場合も、権限の要求にはホスト名だけを使う
+  function gheOriginFromInput(value) {
+    const input = value.trim();
+    let host;
+    if (/^https:\/\//i.test(input)) {
+      // URLの正規化で消える空のユーザー名や既定ポート（:443）も、入力時点で除外する
+      const authority = input.slice('https://'.length).split(/[/?#]/, 1)[0];
+      if (!/^[a-z0-9.-]+$/i.test(authority)) return null;
+      try {
+        host = new URL(input).hostname;
+      } catch {
+        return null;
+      }
+    } else {
+      host = (input.includes('.') ? input.replace(/\/$/, '') : `${input}.ghe.com`).toLowerCase();
+    }
+    return isGheHost(host) ? `https://${host}/*` : null;
+  }
+
+  function isGheOrigin(origin) {
+    const match = typeof origin === 'string' && origin.match(/^https:\/\/([^/]+)\/\*$/);
+    return Boolean(match && isGheHost(match[1]));
+  }
+
+  function gheOriginsOf(origins) {
+    return [...new Set((origins || []).filter(isGheOrigin))].sort();
+  }
+
   globalThis.GitHubUITranslator = {
+    DEFAULT_EXCLUSION_HOST,
+    GHE_ALL_ORIGIN,
+    GHE_RECHECK_KEY,
     ISSUE_LANGUAGE_LABELS,
     MAX_ISSUE_ENTRIES,
     buildIssueUrl,
@@ -495,12 +583,18 @@
     getDefaultLanguage,
     applyExclusionChanges,
     createExclusionLoader,
+    exclusionEntriesFromItems,
     exclusionKey,
     exclusionsFromItems,
     getMessage,
+    gheOriginFromInput,
+    gheOriginsOf,
     isExclusionKey,
+    isGheHost,
+    isGheOrigin,
     isPathExcluded,
     loadBundledDictionary,
+    loadExclusionEntries,
     loadExclusions,
     loadLanguages,
     loadUserDictionary,
@@ -508,6 +602,7 @@
     mergeDictionaries,
     normalizePagePath,
     normalizeTranslation,
+    parseExclusionKey,
     repositoryFromPath,
     resolveDefaultLanguage,
     saveExclusion,

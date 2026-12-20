@@ -37,13 +37,17 @@ The first row is GitHub's original English UI; each row below shows the translat
 ## Limitations
 
 - Japanese, Simplified Chinese, Traditional Chinese, Spanish, German, Brazilian Portuguese, Korean, French, and Russian are currently supported. Additional languages are planned as coverage expands.
-- Dynamic text containing numbers or dates, such as "3 commits" or "opened 2 days ago", is not translated. User-created content such as user names is also excluded. See [Translation scope](docs/translation-scope.md) for details.
-- Only `github.com` is supported. GitHub Enterprise and other custom domains are not supported.
+- Dates and relative times displayed by GitHub’s `<relative-time>` element use the selected language. Surrounding words such as `opened` and counts such as `3 commits` may remain in English. User-created content such as user names is also excluded. See [Translation scope](docs/translation-scope.md) for details.
+- GitHub Enterprise Cloud on `github.com` is supported. For data residency, add each enterprise host (e.g. `octo.ghe.com`) on the "GitHub Enterprise" tab of the options page and allow access. GitHub Enterprise Server is not supported.
+  - You can also paste an HTTPS URL from the address bar (e.g. `https://octo.ghe.com/orgs/x`). Access applies to the entire site.
+  - You don’t need to grant access to `*.ghe.com` in the Firefox Add-ons Manager. If you’ve already granted it, remove that permission on the "GitHub Enterprise" tab before adding sites.
 - Tested on Chrome, Edge, and Firefox. Other Chromium-based browsers should also work but have not been explicitly tested.
 
 ## Installation
 
 ### Chrome
+
+Chrome 121 or later is required.
 
 Install [GitHub UI Translator from the Chrome Web Store](https://chromewebstore.google.com/detail/github-ui-translator/igdplojdbbpfbedgoaokfcagpkofmngk).
 
@@ -90,7 +94,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ### Pages not translated
 
 - Turn on "Don't translate this page" in the popup to stop translating the current page. Turn on "Don't translate this repository" to stop translating every page of that repository (issues, pull requests, code, and so on).
-- Pages are matched by their URL path. Query strings such as `?tab=...` and anything after `#` are ignored.
+- Exclusions are saved separately for each host. Pages are matched by their URL path. Query strings such as `?tab=...` and anything after `#` are ignored.
 - The tab where you change the setting applies it right away (it reloads when you stop translating). Other open GitHub tabs do not reload, so you don't lose anything you are typing; they apply the change the next time you move to another page. When you turn the setting off, open tabs start translating right away.
 - The options page lists the pages and repositories you excluded under "Pages not translated". Remove one to translate it again.
 
@@ -121,7 +125,7 @@ Entries are grouped into sections by GitHub screen (repository navigation, repos
 ```
 
 - The file is JSON with `//` line comments (JSONC-style). Only whole-line comments are supported — trailing comments after a value on the same line are not. The extension strips comment lines before parsing, since standard `JSON.parse`/`fetch().json()` do not support comments.
-- Dictionary keys must match the original English text exactly. Leading and trailing whitespace is ignored for both visible text and supported attribute values. For visible text only, consecutive whitespace—including line breaks—is collapsed to a single space. Attribute values such as `aria-label`, `placeholder`, button `value`, and `data-disable-with` retain their internal whitespace when matched. Dictionary keys themselves must not contain leading or trailing whitespace.
+- Dictionary keys must match the original English text exactly. For both visible text and attribute values such as `aria-label`, `placeholder`, button `value`, and `data-disable-with`, the extension trims leading and trailing whitespace and collapses runs of whitespace, including line breaks, to a single space before matching. Dictionary keys themselves must not contain leading or trailing whitespace.
 - After editing the dictionary, reload the extension (`chrome://extensions` on Chrome, `edge://extensions` on Edge, or `about:debugging` on Firefox).
 
 ### Adding a new language
@@ -139,6 +143,7 @@ github-ui-translator/
 ├─ manifest.json
 ├─ shared.js        # Shared language list and extension UI localization helpers
 ├─ languages.json   # Bundled GitHub translation languages
+├─ background.js    # Enterprise permissions, content script registration, and dictionary loading
 ├─ content.js       # Translation engine that scans the DOM using an allowlist
 ├─ popup.html/js    # Toolbar popup with the translation toggle
 ├─ options.html/js  # Dictionary information and version display

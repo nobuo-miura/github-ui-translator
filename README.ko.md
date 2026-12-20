@@ -37,13 +37,17 @@ GitHub UI Translator는 로컬 사전을 사용해 GitHub의 영어 UI를 일본
 ## 제한 사항
 
 - 현재 일본어, 중국어 간체, 중국어 번체, 스페인어, 독일어, 브라질 포르투갈어, 한국어, 프랑스어, 러시아어를 지원합니다. 번역 범위가 충분히 갖춰지는 대로 다른 언어도 추가할 예정입니다.
-- “3 commits”나 “opened 2 days ago”처럼 숫자 또는 날짜가 포함된 동적 문구는 번역하지 않습니다. 사용자 이름 등 사용자가 작성한 콘텐츠도 번역 대상에서 제외됩니다. 자세한 내용은 [번역 범위](docs/translation-scope.md)를 참고하세요.
-- `github.com`만 지원합니다. GitHub Enterprise 및 기타 사용자 지정 도메인은 지원하지 않습니다.
+- GitHub에서 `<relative-time>`으로 표시하는 날짜와 상대 시간은 선택한 언어로 표시됩니다. 시간 앞뒤의 `opened` 같은 단어나 `3 commits`처럼 개수를 나타내는 문구는 영어로 남을 수 있습니다. 사용자 이름 등 사용자가 작성한 콘텐츠도 번역 대상에서 제외됩니다. 자세한 내용은 [번역 범위](docs/translation-scope.md)를 참고하세요.
+- `github.com`에서 GitHub Enterprise Cloud를 지원합니다. 데이터 레지던시를 사용하는 경우 옵션 페이지의 "GitHub Enterprise" 탭에서 기업 호스트 이름(예: `octo.ghe.com`)을 하나씩 추가하고 접근을 허용하세요. GitHub Enterprise Server는 지원하지 않습니다.
+  - 주소 표시줄에서 HTTPS URL(예: `https://octo.ghe.com/orgs/x`)을 복사해 붙여넣어도 됩니다. 접근 권한은 사이트 전체에 적용됩니다.
+  - Firefox 부가 기능 관리자에서 `*.ghe.com`에 대한 접근을 허용할 필요는 없습니다. 이미 허용했다면 "GitHub Enterprise" 탭에서 해당 권한을 취소한 후 사이트를 추가하세요.
 - Chrome, Edge 및 Firefox에서 테스트했습니다. 다른 Chromium 기반 브라우저에서도 작동할 수 있지만 명시적으로 테스트하지는 않았습니다.
 
 ## 설치
 
 ### Chrome
+
+Chrome 121 이상이 필요합니다.
 
 [Chrome 웹 스토어](https://chromewebstore.google.com/detail/github-ui-translator/igdplojdbbpfbedgoaokfcagpkofmngk)에서 GitHub UI Translator를 설치하세요.
 
@@ -90,7 +94,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ### 번역하지 않는 페이지
 
 - 팝업에서 "이 페이지 번역 안 함"을 켜면 현재 페이지를 번역하지 않습니다. "이 리포지토리 번역 안 함"을 켜면 해당 리포지토리의 모든 페이지(이슈, 풀 리퀘스트, 코드 등)를 번역하지 않습니다.
-- 페이지는 URL 경로로 구분합니다. `?tab=...` 같은 쿼리와 `#` 뒤의 내용은 구분하지 않습니다.
+- 번역 제외 설정은 호스트별로 저장됩니다. 페이지는 URL 경로로 구분합니다. `?tab=...` 같은 쿼리와 `#` 뒤의 내용은 구분하지 않습니다.
 - 설정을 바꾼 탭에는 바로 적용됩니다(번역하지 않도록 설정하면 새로고침됩니다). 열려 있는 다른 GitHub 탭은 작성 중인 내용이 사라지지 않도록 새로고침하지 않으며, 다음에 다른 페이지로 이동할 때 적용됩니다. 설정을 해제하면 열려 있는 탭에서도 바로 번역을 시작합니다.
 - 옵션 페이지의 "번역하지 않는 페이지"에서 번역하지 않는 페이지와 리포지토리를 확인할 수 있으며, 삭제하면 다시 번역합니다.
 
@@ -121,7 +125,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ```
 
 - 이 파일은 `//` 줄 주석이 포함된 JSON(JSONC 형식)입니다. 줄 전체가 주석인 경우만 지원하며 값 뒤에 이어지는 인라인 주석은 지원하지 않습니다. 표준 `JSON.parse`와 `fetch().json()`은 주석을 처리하지 못하므로 확장 프로그램이 주석 줄을 제거한 뒤 파일을 파싱합니다.
-- 사전 키는 원본 영어 텍스트와 **정확히 일치**해야 합니다. 표시 텍스트와 지원되는 속성 값 모두 앞뒤 공백을 무시합니다. 표시 텍스트에 한해서는 줄바꿈을 포함한 연속 공백을 하나의 공백으로 합칩니다. `aria-label`, `placeholder`, 버튼의 `value`, `data-disable-with` 같은 속성 값은 비교할 때 내부 공백을 유지합니다. 사전 키 자체에는 앞뒤 공백을 넣을 수 없습니다.
+- 사전 키는 원본 영어 텍스트와 **정확히 일치**해야 합니다. 표시 텍스트와 `aria-label`, `placeholder`, 버튼의 `value`, `data-disable-with` 같은 속성 값은 모두 비교 전에 앞뒤 공백을 제거하고 줄바꿈을 포함한 연속 공백을 공백 하나로 합칩니다. 사전 키 자체에는 앞뒤 공백을 넣을 수 없습니다.
 - 사전을 편집한 뒤 확장 프로그램을 다시 로드하세요. Chrome은 `chrome://extensions`, Edge는 `edge://extensions`, Firefox는 `about:debugging`을 사용합니다.
 
 ### 새 언어 추가
@@ -139,6 +143,7 @@ github-ui-translator/
 ├─ manifest.json
 ├─ shared.js        # 공통 언어 목록 및 확장 프로그램 UI 현지화 도우미
 ├─ languages.json   # 포함된 GitHub 번역 언어
+├─ background.js    # Enterprise 권한 관리, 콘텐츠 스크립트 등록 및 사전 로드
 ├─ content.js       # 허용 목록을 사용해 DOM을 탐색하는 번역 엔진
 ├─ popup.html/js    # 번역 스위치가 있는 도구 모음 팝업
 ├─ options.html/js  # 사전 정보 및 버전 표시

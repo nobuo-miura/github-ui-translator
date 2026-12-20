@@ -324,5 +324,56 @@
   },
   "exclusionLoadError": {
     "message": "Impossible de charger les pages non traduites."
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "Retirer l'autorisation"
+  },
+  "enterpriseRetryButton": {
+    "message": "Réessayer"
+  },
+  "enterprisePermissionError": {
+    "message": "Impossible de modifier l'autorisation."
+  },
+  "enterpriseDescription": {
+    "message": "Autorisez l’accès à chaque site GitHub Enterprise Cloud avec résidence des données. Si vous collez l’URL d’une page, l’autorisation s’applique à l’ensemble du site. GitHub Enterprise Server n’est pas pris en charge."
+  },
+  "enterpriseFirefoxNote": {
+    "message": "Il n’est pas nécessaire d’autoriser l’accès à *.ghe.com dans le gestionnaire de modules complémentaires de Firefox. Ajoutez ici un à un les sites que vous souhaitez traduire."
+  },
+  "enterpriseHostLabel": {
+    "message": "Sous-domaine, nom d’hôte ou URL HTTPS de l’entreprise"
+  },
+  "enterpriseAllowButton": {
+    "message": "Ajouter un site"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "Sites autorisés ci-dessous. Rechargez les pages déjà ouvertes."
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "Aucun site n’a été autorisé individuellement."
+  },
+  "enterpriseInvalidHost": {
+    "message": "Saisissez un sous-domaine, un nom d’hôte ou une URL HTTPS, par exemple octo, octo.ghe.com ou https://octo.ghe.com/orgs/x."
+  },
+  "enterpriseDuplicate": {
+    "message": "L’accès à ce site est déjà autorisé."
+  },
+  "enterpriseDenied": {
+    "message": "L’accès a été refusé."
+  },
+  "enterpriseLoadError": {
+    "message": "Impossible de vérifier les autorisations."
+  },
+  "enterpriseRegistrationError": {
+    "message": "Impossible de mettre à jour la liste des sites à traduire. Réessayez."
+  },
+  "enterpriseWildcard": {
+    "message": "La traduction nécessite une autorisation par site. Retirez l’autorisation pour *.ghe.com avant d’ajouter des sites."
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "Retirer l’autorisation pour *.ghe.com"
   }
 }

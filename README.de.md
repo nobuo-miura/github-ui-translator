@@ -37,13 +37,17 @@ Die erste Zeile zeigt die englische Originaloberfläche von GitHub. Darunter ist
 ## Einschränkungen
 
 - Derzeit werden Japanisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Spanisch, Deutsch, brasilianisches Portugiesisch, Koreanisch, Französisch und Russisch unterstützt. Weitere Sprachen sind geplant, sobald die jeweilige Abdeckung ausreichend ist.
-- Dynamische Texte mit Zahlen oder Datumsangaben wie „3 commits“ oder „opened 2 days ago“ werden nicht übersetzt. Auch benutzergenerierte Inhalte wie Benutzernamen bleiben unverändert. Weitere Informationen enthält der [Übersetzungsumfang](docs/translation-scope.md).
-- Es wird ausschließlich `github.com` unterstützt. GitHub Enterprise und andere benutzerdefinierte Domains werden nicht unterstützt.
+- Datumsangaben und relative Zeitangaben im GitHub-Element `<relative-time>` erscheinen in der gewählten Sprache. Begleitende Wörter wie `opened` und Angaben wie `3 commits` können auf Englisch bleiben. Auch benutzergenerierte Inhalte wie Benutzernamen bleiben unverändert. Weitere Informationen enthält der [Übersetzungsumfang](docs/translation-scope.md).
+- GitHub Enterprise Cloud auf `github.com` wird unterstützt. Bei Datenresidenz füge jeden Unternehmenshost (z. B. `octo.ghe.com`) im Tab „GitHub Enterprise“ der Optionsseite hinzu und erlaube den Zugriff. GitHub Enterprise Server wird nicht unterstützt.
+  - Du kannst auch eine HTTPS-URL aus der Adressleiste einfügen (z. B. `https://octo.ghe.com/orgs/x`). Die Berechtigung gilt für die gesamte Website.
+  - Du musst den Zugriff auf `*.ghe.com` in der Add-ons-Verwaltung von Firefox nicht erlauben. Falls du ihn bereits erlaubt hast, entferne diese Berechtigung im Tab „GitHub Enterprise“, bevor du Websites hinzufügst.
 - Die Erweiterung wurde mit Chrome, Edge und Firefox getestet. Andere Chromium-basierte Browser funktionieren möglicherweise ebenfalls, wurden jedoch nicht ausdrücklich getestet.
 
 ## Installation
 
 ### Chrome
+
+Chrome 121 oder neuer ist erforderlich.
 
 Installiere [GitHub UI Translator aus dem Chrome Web Store](https://chromewebstore.google.com/detail/github-ui-translator/igdplojdbbpfbedgoaokfcagpkofmngk).
 
@@ -90,7 +94,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ### Nicht übersetzte Seiten
 
 - Aktiviere im Pop-up „Diese Seite nicht übersetzen“, um die aktuelle Seite nicht mehr zu übersetzen. Mit „Dieses Repository nicht übersetzen“ werden alle Seiten dieses Repositorys (Issues, Pull Requests, Code usw.) nicht mehr übersetzt.
-- Seiten werden anhand des URL-Pfads erkannt. Abfragen wie `?tab=...` und alles nach `#` werden ignoriert.
+- Ausnahmen werden für jeden Host separat gespeichert. Seiten werden anhand des URL-Pfads erkannt. Abfragen wie `?tab=...` und alles nach `#` werden ignoriert.
 - Der Tab, in dem du die Einstellung änderst, übernimmt sie sofort (er wird neu geladen, wenn du die Übersetzung ausschaltest). Andere geöffnete GitHub-Tabs werden nicht neu geladen, damit nichts verloren geht, was du gerade schreibst; sie übernehmen die Änderung, sobald du zu einer anderen Seite wechselst. Schaltest du die Einstellung wieder aus, beginnen geöffnete Tabs sofort mit der Übersetzung.
 - Auf der Optionsseite findest du die ausgenommenen Seiten und Repositorys unter „Nicht übersetzte Seiten“. Entferne einen Eintrag, um ihn wieder zu übersetzen.
 
@@ -121,7 +125,7 @@ Die Einträge sind nach GitHub-Seiten gruppiert (Repository-Navigation, Reposito
 ```
 
 - Die Datei ist JSON mit `//`-Zeilenkommentaren (JSONC-Stil). Unterstützt werden nur vollständige Kommentarzeilen, nicht jedoch Kommentare hinter einem Wert. Da `JSON.parse` und `fetch().json()` keine Kommentare unterstützen, entfernt die Erweiterung die Kommentarzeilen vor dem Einlesen.
-- Wörterbuchschlüssel müssen **exakt** dem englischen Originaltext entsprechen. Führende und nachgestellte Leerzeichen werden sowohl bei sichtbarem Text als auch bei unterstützten Attributwerten ignoriert. Nur bei sichtbarem Text werden aufeinanderfolgende Leerzeichen einschließlich Zeilenumbrüchen zu einem Leerzeichen zusammengefasst. Attributwerte wie `aria-label`, `placeholder`, die Schaltflächen-Eigenschaft `value` und `data-disable-with` behalten beim Abgleich ihre inneren Leerzeichen. Die Wörterbuchschlüssel selbst dürfen keine führenden oder nachgestellten Leerzeichen enthalten.
+- Wörterbuchschlüssel müssen **exakt** dem englischen Originaltext entsprechen. Vor dem Abgleich entfernt die Erweiterung bei sichtbarem Text und bei Attributwerten wie `aria-label`, `placeholder`, `value` von Schaltflächen und `data-disable-with` Leerraum am Anfang und Ende. Aufeinanderfolgende Leerzeichen und Zeilenumbrüche fasst sie zu einem Leerzeichen zusammen. Die Wörterbuchschlüssel selbst dürfen keine führenden oder nachgestellten Leerzeichen enthalten.
 - Lade die Erweiterung nach der Bearbeitung neu (`chrome://extensions` in Chrome, `edge://extensions` in Edge oder `about:debugging` in Firefox).
 
 ### Neue Sprache hinzufügen
@@ -139,6 +143,7 @@ github-ui-translator/
 ├─ manifest.json
 ├─ shared.js        # Gemeinsame Sprachliste und Hilfsfunktionen zur Lokalisierung der Erweiterungsoberfläche
 ├─ languages.json   # Enthaltene Sprachen für die GitHub-Übersetzung
+├─ background.js    # Enterprise-Berechtigungen, Registrierung von Inhaltsskripten und Laden der Wörterbücher
 ├─ content.js       # Übersetzungsmodul, das das DOM anhand einer Positivliste durchsucht
 ├─ popup.html/js    # Symbolleisten-Pop-up mit Übersetzungsschalter
 ├─ options.html/js  # Wörterbuchinformationen und Versionsanzeige

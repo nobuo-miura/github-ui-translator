@@ -205,17 +205,62 @@ for (const match of JSON.stringify(manifest).matchAll(/__MSG_([A-Za-z0-9_]+)__/g
   if (!defaultMessageKeys.has(match[1])) errors.push(`manifest.json: missing default locale message: ${match[1]}`);
 }
 
-if (!manifest.content_scripts?.some((entry) => {
-  const sharedIndex = entry.js?.indexOf('shared.js') ?? -1;
-  const contentIndex = entry.js?.indexOf('content.js') ?? -1;
-  return sharedIndex >= 0 && contentIndex >= 0 && sharedIndex < contentIndex;
-})) {
-  errors.push('manifest.json: shared.js must load before content.js');
+// background.jsは、*.ghe.com用のcontent scriptを先頭のcontent_scriptsと同じファイル・順番で動的に登録する。
+// そのため、先頭のエントリーでshared.jsがcontent.jsより前にあることを確かめる
+const firstContentScript = manifest.content_scripts?.[0];
+const sharedIndex = firstContentScript?.js?.indexOf('shared.js') ?? -1;
+const contentIndex = firstContentScript?.js?.indexOf('content.js') ?? -1;
+if (sharedIndex < 0 || contentIndex < 0 || sharedIndex > contentIndex) {
+  errors.push('manifest.json: the first content_scripts entry must load shared.js before content.js');
 }
 
-// content.jsは初期言語の判定でlanguages.jsonをfetchするため、公開リソースに含める必要がある
-if (!manifest.web_accessible_resources?.some((entry) => entry.resources?.includes('languages.json'))) {
-  errors.push('manifest.json: languages.json must be listed in web_accessible_resources');
+// Enterpriseの辞書はbackground経由で渡す。静的な登録とリソース公開はgithub.comに限定する
+const githubOrigin = 'https://github.com/*';
+const staticOrigins = (manifest.content_scripts ?? []).flatMap((entry) => entry.matches ?? []);
+if (!firstContentScript?.matches?.includes(githubOrigin) || staticOrigins.some((origin) => origin !== githubOrigin)) {
+  errors.push('manifest.json: static content scripts must match github.com only');
+}
+if (manifest.host_permissions?.length) {
+  errors.push('manifest.json: do not require host permissions at install time');
+}
+if (manifest.optional_host_permissions?.length !== 1 || manifest.optional_host_permissions[0] !== 'https://*.ghe.com/*') {
+  errors.push('manifest.json: expected optional host permission for https://*.ghe.com/*');
+}
+const publicResources = manifest.web_accessible_resources ?? [];
+if (publicResources.some((entry) => entry.matches?.some((origin) => origin !== githubOrigin))) {
+  errors.push('manifest.json: only github.com may access public resources');
+}
+for (const resource of ['dictionaries/*.json', 'languages.json']) {
+  if (!publicResources.some((entry) => entry.resources?.includes(resource) && entry.matches?.includes(githubOrigin))) {
+    errors.push('manifest.json: missing public resource for github.com: ' + resource);
+  }
+}
+
+// ChromeはbackgroundのService Worker（1ファイル）、Firefoxはscripts（複数可）を使う。scriptsの最後を
+// service_workerと同じファイルにし、それより前のファイルはservice_workerがimportScriptsで読み込む。
+// どのファイルも配布用のzipに入れる
+if (manifest.optional_host_permissions?.length > 0) {
+  const worker = manifest.background?.service_worker;
+  const scripts = manifest.background?.scripts ?? [];
+  const buildFiles = readText('build.sh').split(/\s+/);
+  if (!worker || scripts.at(-1) !== worker) {
+    errors.push('manifest.json: the last background.scripts entry must be background.service_worker');
+  } else if (!fs.existsSync(path.join(root, worker))) {
+    errors.push(`manifest.json: background file not found: ${worker}`);
+  } else {
+    const workerSource = readText(worker);
+    for (const script of scripts.slice(0, -1)) {
+      if (!workerSource.includes(`importScripts('${script}')`)) {
+        errors.push(`${worker}: must importScripts('${script}') to match background.scripts`);
+      }
+    }
+  }
+  for (const script of scripts) {
+    if (!buildFiles.includes(script)) errors.push(`build.sh: ${script} must be included in the zip`);
+  }
+  if (!manifest.permissions?.includes('scripting')) {
+    errors.push('manifest.json: the scripting permission is required to register content scripts for optional hosts');
+  }
 }
 
 if (warnings.length > 0) {

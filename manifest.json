@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
+  "minimum_chrome_version": "121",
   "name": "__MSG_extensionName__",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "action": {
@@ -27,7 +28,12 @@
       }
     }
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "scripting"],
+  "optional_host_permissions": ["https://*.ghe.com/*"],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["shared.js", "background.js"]
+  },
   "content_scripts": [
     {
       "matches": ["https://github.com/*"],

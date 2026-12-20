@@ -37,13 +37,17 @@ GitHubの英語UIを、ローカル辞書を使って日本語・簡体字中国
 ## 制限事項
 
 - 現在対応している言語は日本語・簡体字中国語・繁体字中国語・スペイン語・ドイツ語・ブラジルポルトガル語・韓国語・フランス語・ロシア語です。今後も対応範囲が整い次第、ほかの言語を追加する予定です
-- "3 commits" や "opened 2 days ago" のような、数値・日付を含む動的な文言は翻訳されません。ユーザー名などのユーザー作成コンテンツも対象外です。詳しくは[翻訳対象の範囲](docs/translation-scope.ja.md)を参照してください
-- `github.com` 以外のドメイン（GitHub Enterprise等）には対応していません
+- GitHub が `<relative-time>` で表示する日付や相対時刻は、選択した言語で表示されます。時刻の前後にある `opened` などの語や、`3 commits` のように件数を含む文言は英語のまま残ることがあります。ユーザー名などのユーザー作成コンテンツも対象外です。詳しくは[翻訳対象の範囲](docs/translation-scope.ja.md)を参照してください
+- `github.com` 上の GitHub Enterprise Cloud に対応しています。データレジデンシーを利用している場合は、オプション画面の「GitHub Enterprise」タブで企業のホスト名（例: `octo.ghe.com`）を1件ずつ追加し、アクセスを許可してください。GitHub Enterprise Server には対応していません
+  - アドレスバーから HTTPS URL（例: `https://octo.ghe.com/orgs/x`）を貼り付けることもできます。許可はサイト全体に適用されます
+  - Firefox のアドオンマネージャーで `*.ghe.com` へのアクセスを許可する必要はありません。一括許可が有効な場合は、「GitHub Enterprise」タブで取り消してからサイトを追加してください
 - Chrome・Edge・Firefoxで動作確認済みです。その他のChromium系ブラウザも動くと思われますが、明示的な検証はしていません
 
 ## インストール方法
 
 ### Chrome
+
+Chrome 121以降が必要です。
 
 [Chrome ウェブストア](https://chromewebstore.google.com/detail/github-ui-translator/igdplojdbbpfbedgoaokfcagpkofmngk)からインストールしてください。
 
@@ -91,7 +95,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ### 翻訳しないページ
 
 - Popupの「このページを翻訳しない」をONにすると、表示中のページを翻訳しない。「このリポジトリを翻訳しない」をONにすると、そのリポジトリのすべてのページ（イシュー、プルリクエスト、コードなど）を翻訳しない
-- ページはURLのパスで判定する。`?tab=...` などのクエリや `#` 以降の違いは区別しない
+- 除外はホストごとに保存し、ページはURLのパスで判定する。`?tab=...` などのクエリや `#` 以降の違いは区別しない
 - 切り替えたタブにはすぐに反映される（翻訳しない設定にすると再読み込みされる）。ほかに開いているGitHubのタブは、書きかけの内容が消えないよう再読み込みせず、次にページを移動したときに反映される。設定を解除した場合は、開いているタブでもすぐに翻訳が始まる
 - 翻訳しないページとリポジトリは、オプション画面の「翻訳しないページ」で一覧でき、削除すると再び翻訳される
 
@@ -122,7 +126,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ```
 
 - このファイルは`//`行コメント付きのJSON（JSONC形式）です。行全体がコメントである場合のみ対応しており、値の後ろに続けて書くコメントには対応していません。標準の`JSON.parse`/`fetch().json()`はコメントを解釈できないため、拡張機能側でコメント行を除去してから読み込んでいます
-- キーは英語の原文と**完全一致**している必要があります。表示テキストと対応する属性値は、どちらも前後の空白を無視して照合します。表示テキストに限り、改行を含む連続空白を単一スペースに正規化します。`aria-label`・`placeholder`・ボタンの`value`・`data-disable-with`などの属性値は、内部の空白を維持したまま照合します。辞書のキー自体に前後の空白を含めることはできません
+- キーは英語の原文と**完全一致**している必要があります。表示テキストも、`aria-label`・`placeholder`・ボタンの `value`・`data-disable-with` などの属性値も、照合前に前後の空白を取り除き、改行を含む連続した空白を半角スペース1つにまとめます。辞書のキー自体に前後の空白を含めることはできません
 - 編集後は拡張機能を再読み込みしてください（Chromeは`chrome://extensions`、Edgeは`edge://extensions`、Firefoxは`about:debugging`から）
 
 ### 新しい言語を追加する場合
@@ -140,6 +144,7 @@ github-ui-translator/
 ├─ manifest.json
 ├─ shared.js        … 言語一覧・拡張機能UIローカライズの共通処理
 ├─ languages.json   … 同梱するGitHub翻訳言語の一覧
+├─ background.js    … Enterprise の権限管理・翻訳スクリプトの登録・辞書の読み込み
 ├─ content.js       … 翻訳エンジン本体（許可リスト方式でDOMを走査）
 ├─ popup.html/js    … ツールバーのON/OFFトグル
 ├─ options.html/js  … 辞書情報・バージョン表示

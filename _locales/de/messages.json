@@ -324,5 +324,56 @@
   },
   "exclusionLoadError": {
     "message": "Die nicht zu übersetzenden Seiten konnten nicht geladen werden."
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "Berechtigung entfernen"
+  },
+  "enterpriseRetryButton": {
+    "message": "Erneut versuchen"
+  },
+  "enterprisePermissionError": {
+    "message": "Die Berechtigung konnte nicht geändert werden."
+  },
+  "enterpriseDescription": {
+    "message": "Erlaube den Zugriff für jede GitHub Enterprise Cloud-Website mit Datenresidenz einzeln. Wenn du eine Seiten-URL einfügst, gilt die Berechtigung für die gesamte Website. GitHub Enterprise Server wird nicht unterstützt."
+  },
+  "enterpriseFirefoxNote": {
+    "message": "Du musst den Zugriff auf *.ghe.com in der Add-ons-Verwaltung von Firefox nicht erlauben. Füge hier jede Website einzeln hinzu, die du übersetzen möchtest."
+  },
+  "enterpriseHostLabel": {
+    "message": "Subdomain, Hostname oder HTTPS-URL des Unternehmens"
+  },
+  "enterpriseAllowButton": {
+    "message": "Website hinzufügen"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "Zugriff auf die folgenden Websites erlaubt. Lade bereits geöffnete Seiten neu."
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "Bisher wurde für keine Website einzeln Zugriff gewährt."
+  },
+  "enterpriseInvalidHost": {
+    "message": "Gib eine Subdomain, einen Hostnamen oder eine HTTPS-URL ein, z. B. octo, octo.ghe.com oder https://octo.ghe.com/orgs/x."
+  },
+  "enterpriseDuplicate": {
+    "message": "Der Zugriff auf diese Website ist bereits erlaubt."
+  },
+  "enterpriseDenied": {
+    "message": "Der Zugriff wurde verweigert."
+  },
+  "enterpriseLoadError": {
+    "message": "Die Berechtigungen konnten nicht überprüft werden."
+  },
+  "enterpriseRegistrationError": {
+    "message": "Die Liste der zu übersetzenden Websites konnte nicht aktualisiert werden. Versuche es erneut."
+  },
+  "enterpriseWildcard": {
+    "message": "Für die Übersetzung ist eine Berechtigung pro Website erforderlich. Entferne die Berechtigung für *.ghe.com, bevor du Websites hinzufügst."
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "Berechtigung für *.ghe.com entfernen"
   }
 }

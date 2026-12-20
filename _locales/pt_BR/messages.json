@@ -324,5 +324,56 @@
   },
   "exclusionLoadError": {
     "message": "Não foi possível carregar as páginas não traduzidas."
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "Remover permissão"
+  },
+  "enterpriseRetryButton": {
+    "message": "Tentar novamente"
+  },
+  "enterprisePermissionError": {
+    "message": "Não foi possível alterar a permissão."
+  },
+  "enterpriseDescription": {
+    "message": "Permita o acesso a cada site do GitHub Enterprise Cloud com residência de dados. Se você colar a URL de uma página, a permissão valerá para o site inteiro. O GitHub Enterprise Server não é compatível."
+  },
+  "enterpriseFirefoxNote": {
+    "message": "Não é preciso permitir o acesso a *.ghe.com no gerenciador de extensões do Firefox. Adicione aqui, um por vez, os sites que você quer traduzir."
+  },
+  "enterpriseHostLabel": {
+    "message": "Subdomínio, nome do host ou URL HTTPS da empresa"
+  },
+  "enterpriseAllowButton": {
+    "message": "Adicionar site"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "Sites permitidos abaixo. Recarregue as páginas que já estavam abertas."
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "Nenhum site foi autorizado individualmente."
+  },
+  "enterpriseInvalidHost": {
+    "message": "Digite um subdomínio, um nome de host ou uma URL HTTPS, como octo, octo.ghe.com ou https://octo.ghe.com/orgs/x."
+  },
+  "enterpriseDuplicate": {
+    "message": "O acesso a este site já foi permitido."
+  },
+  "enterpriseDenied": {
+    "message": "O acesso foi negado."
+  },
+  "enterpriseLoadError": {
+    "message": "Não foi possível verificar as permissões."
+  },
+  "enterpriseRegistrationError": {
+    "message": "Não foi possível atualizar a lista de sites a traduzir. Tente novamente."
+  },
+  "enterpriseWildcard": {
+    "message": "A tradução exige uma permissão por site. Remova a permissão para *.ghe.com antes de adicionar sites."
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "Remover permissão para *.ghe.com"
   }
 }

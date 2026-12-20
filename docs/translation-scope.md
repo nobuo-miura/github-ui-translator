@@ -10,7 +10,7 @@ The extension uses its dictionary only for fixed GitHub UI text. User-created co
 ## Core principles
 
 - **Allowlist-based scanning**: The extension scans only semantic HTML elements and ARIA roles such as `nav`, `header`, `button`, and `role="tab"`. The allowlist generally does not rely on CSS class names or `data-testid` attributes.
-- **Exact matches only**: Visible text and supported attribute values are replaced only when they exactly match a dictionary key after trimming leading and trailing whitespace. For visible text only, consecutive whitespace—including line breaks—is also collapsed to a single space before lookup. Attribute values such as `aria-label`, `placeholder`, button `value`, and `data-disable-with` retain their internal whitespace. If there is no match, the original value remains unchanged.
+- **Exact dictionary matching** is the default. For both visible text and supported attributes (`aria-label`, `placeholder`, button `value`, and `data-disable-with`), the extension trims leading and trailing whitespace and collapses runs of whitespace, including line breaks, to a single space before matching. One exception is the `Target: main` button on the release creation page, where only the fixed prefix is translated and the selected branch name is preserved.
 - **User-created content is excluded**: The extension actively excludes content such as READMEs, issue bodies, comments, code blocks, file names, repository names, user names, and Wiki page titles, even when the text exactly matches a dictionary key.
 - **Submitted values stay in English**: `<input type="submit">` uses `value` both as the label and as the submitted value. A submit button with a `name` sends its `value` when pressed, and form data can be built on any path (for example, in a click handler outside the `submit` event), so the extension does not translate its `value` or `data-disable-with`. Submit buttons without a `name`, and `type="button"` / `"reset"`, are not submitted, so they are translated.
 
@@ -25,14 +25,17 @@ The main supported areas, corresponding to section headings in `dictionaries/ja.
 - **Personal and organization areas**: User settings including Public profile, Account, Appearance, Accessibility, Notifications, Billing, Emails, Password and authentication, SSH and GPG keys, Credentials, Repositories, Organizations, Code security, Applications, Codespaces, and Packages; as well as organization landing pages, Settings, People, Repositories, Sponsoring, Packages, and Actions Insights
 - **Other areas**: Models, search, feedback, cookie consent, the footer, and common UI text
 
+### Dates and relative times
+
+Dates and relative times rendered by GitHub’s `<relative-time>` element use the selected language. For example, in Japanese, `yesterday` appears as `昨日` and `2 days ago` as `一昨日`. Words outside the element are handled separately. In `opened 4 hours ago`, the word `opened` can remain in English while `4 hours ago` appears as `4 時間前`.
+
+The `localizeRelativeTimes` function in `content.js` sets the element’s `lang` attribute to the target language code. GitHub’s element uses `Intl` to update the display, so the extension does not need to edit text in the shadow DOM. If `prefix` is absent, the extension sets it to an empty string to suppress the default English `on`. It preserves any prefix GitHub explicitly sets. This behavior does not apply to dates rendered as plain text.
+
 ## What is not translated, and why
 
-### 1. Dynamic text containing numbers, dates, or counts
+### 1. Dynamic text containing counts
 
-Dynamic strings such as `"3 commits"` and `"opened 2 days ago"` are not translated.
-
-- Because translation requires an exact dictionary match, strings containing variable numbers do not match dictionary entries.
-- Relative times such as `opened 2 days ago` are rendered inside the Shadow DOM of GitHub's `<relative-time>` custom element. Standard DOM traversal cannot reach that text, and the element periodically renders it again, overwriting any attempted change.
+When a number and a word form a single string such as `3 commits`, the string stays in English unless the entire string matches a dictionary key. The extension does not extract numbers to select a plural form. If the count and label are separate elements, the label alone may be translated when it matches a dictionary entry.
 
 The extension briefly included a `patterns` mechanism that used regular expressions to translate text containing numbers, such as `"3 commits"`. It was removed for the following reasons:
 
@@ -110,21 +113,9 @@ The following sections are primarily intended for maintainers. They describe cas
 
 ### Text split across multiple nodes
 
-Even when text represents a single phrase, exact matching cannot handle it if GitHub splits the phrase across multiple text nodes.
+The extension normally looks up each text node separately. If `Save` and ` changes` are separate nodes, the key `Save changes` will not match the pair. If only one node matches, the result can mix languages, as in `保存 changes`.
 
-- Example: `"Save"` and `" changes"` are separate nodes. Because "Save" is also used independently on other pages, translating it alone would produce a mixed-language label such as "保存 changes."
-- Example: `"3"` and `" stars"` are separate nodes in a count label.
-- Example: `"Ruleset"` and `" Name"` are separate nodes.
-- Example: Links in a Wiki sidebar table of contents use user-created headings as their link text.
-
-`content.js` scans each text node independently. It trims surrounding whitespace, collapses consecutive whitespace—including line breaks—to a single space, and then checks whether the resulting string exactly matches a dictionary key.
-
-As a result:
-
-- It does not combine adjacent text nodes into a single phrase for translation.
-- Translating only one node could produce a confusing mixed-language label such as `"保存 changes"`.
-
-Supporting combined or reordered nodes would require a broader design change: the extension would need to determine which adjacent nodes form a single sentence and replace their content without breaking event handlers or React's DOM reconciliation. The added complexity is not justified by the limited benefit, so this behavior is intentionally unsupported.
+For sentences containing supported inline elements, `translateMixedContent` first looks up the entire sentence with its tags. It recognizes `<a>`, `<b>`, `<code>`, `<em>`, `<i>`, `<kbd>`, and `<strong>`. Translations must preserve tag types and order because the extension updates text in place without moving elements.
 
 ### Elements without ARIA attributes or semantic tags
 

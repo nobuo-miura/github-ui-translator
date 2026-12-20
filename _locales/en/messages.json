@@ -324,5 +324,56 @@
   },
   "exclusionLoadError": {
     "message": "Could not load the pages not to translate."
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "Remove permission"
+  },
+  "enterpriseRetryButton": {
+    "message": "Try again"
+  },
+  "enterprisePermissionError": {
+    "message": "Could not change the permission."
+  },
+  "enterpriseDescription": {
+    "message": "Allow access to each GitHub Enterprise Cloud site with data residency. If you paste a page URL, access applies to the entire site. GitHub Enterprise Server is not supported."
+  },
+  "enterpriseFirefoxNote": {
+    "message": "You don’t need to grant access to *.ghe.com in the Firefox Add-ons Manager. Add each site you want to translate here."
+  },
+  "enterpriseHostLabel": {
+    "message": "Enterprise subdomain, host name, or HTTPS URL"
+  },
+  "enterpriseAllowButton": {
+    "message": "Add site"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "Allowed sites are listed below. Reload any pages that were already open."
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "No sites have been individually authorized."
+  },
+  "enterpriseInvalidHost": {
+    "message": "Enter a subdomain, host name, or HTTPS URL, such as octo, octo.ghe.com, or https://octo.ghe.com/orgs/x."
+  },
+  "enterpriseDuplicate": {
+    "message": "Access to this site is already allowed."
+  },
+  "enterpriseDenied": {
+    "message": "Access was denied."
+  },
+  "enterpriseLoadError": {
+    "message": "Could not check permissions."
+  },
+  "enterpriseRegistrationError": {
+    "message": "Could not update the sites to translate. Try again."
+  },
+  "enterpriseWildcard": {
+    "message": "Translation requires individual site permissions. Remove the permission for *.ghe.com before adding sites."
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "Remove *.ghe.com permission"
   }
 }

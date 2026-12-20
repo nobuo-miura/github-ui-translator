@@ -324,5 +324,56 @@
   },
   "exclusionLoadError": {
     "message": "翻訳しないページの設定を読み込めませんでした。"
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "許可を取り消す"
+  },
+  "enterpriseRetryButton": {
+    "message": "もう一度試す"
+  },
+  "enterprisePermissionError": {
+    "message": "権限を変更できませんでした。"
+  },
+  "enterpriseDescription": {
+    "message": "GitHub Enterprise Cloud（データレジデンシー）のサイトごとにアクセスを許可できます。ページの URL を貼り付けた場合も、許可はサイト全体に適用されます。GitHub Enterprise Server には対応していません。"
+  },
+  "enterpriseFirefoxNote": {
+    "message": "Firefox のアドオンマネージャーで *.ghe.com へのアクセスを許可する必要はありません。翻訳したいサイトをここで1件ずつ追加してください。"
+  },
+  "enterpriseHostLabel": {
+    "message": "企業のサブドメイン、ホスト名、または HTTPS URL"
+  },
+  "enterpriseAllowButton": {
+    "message": "サイトを追加"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "許可済みのサイトです。すでに開いているページは再読み込みしてください。"
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "個別に許可したサイトはありません。"
+  },
+  "enterpriseInvalidHost": {
+    "message": "octo、octo.ghe.com、https://octo.ghe.com/orgs/x のいずれかの形式で入力してください。"
+  },
+  "enterpriseDuplicate": {
+    "message": "このサイトはすでに許可されています。"
+  },
+  "enterpriseDenied": {
+    "message": "アクセスが許可されませんでした。"
+  },
+  "enterpriseLoadError": {
+    "message": "権限を確認できませんでした。"
+  },
+  "enterpriseRegistrationError": {
+    "message": "翻訳対象のサイトを更新できませんでした。もう一度お試しください。"
+  },
+  "enterpriseWildcard": {
+    "message": "一括許可は翻訳に使用しません。個別にサイトを追加するには、先に *.ghe.com の一括許可を取り消してください。"
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "*.ghe.com の一括許可を取り消す"
   }
 }
