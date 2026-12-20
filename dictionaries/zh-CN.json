@@ -1305,7 +1305,7 @@
     "We <strong>will not</strong> set up redirects for your old profile page.": "我们<strong>不会</strong>为你的旧个人资料页面设置重定向。",
     "We <strong>will not</strong> set up redirects for Pages sites.": "我们<strong>不会</strong>为 Pages 站点设置重定向。",
     "We <strong>will</strong> create redirects for your repositories (web and git access).": "我们<strong>会</strong>为你的仓库创建重定向（Web 和 git 访问）。",
-    "Before you can delete your account, you must unpublish your Sponsors profile. This can be done from the <a>Sponsors Dashboard settings page</a>": "在删除账户之前，你必须取消发布你的 Sponsors 个人资料。可以在 <a>Sponsors 仪表板设置页面</a>中执行此操作。",
+    "Before you can delete your account, you must unpublish your Sponsors profile. This can be done from the <a>Sponsors Dashboard settings page</a>": "在删除账户之前，你必须先取消发布你的 Sponsors 个人资料。请前往 <a>Sponsors 仪表板设置页面</a>",
     "Notifications for workflow runs on repositories set up with <a>GitHub Actions</a>.": "针对设置了 <a>GitHub Actions</a> 的仓库中工作流运行的通知。",
     "We noticed that you are disabling your primary SMS method and have a fallback SMS number configured. By clicking \"Continue\", your fallback SMS number will become your primary SMS number. You will no longer be able to add a fallback SMS number. Read more about this change in <a>this blog post</a>.": "我们注意到你正在禁用主要 SMS 方式，并且已配置备用 SMS 号码。单击“继续”后，你的备用 SMS 号码将成为主要 SMS 号码。你将无法再添加备用 SMS 号码。在<a>这篇博客文章</a>中详细了解此变更。",
     "This action <strong>CANNOT</strong> be undone. This will permanently delete the SSH key and if you’d like to use it in the future, you will need to upload it again.": "此操作<strong>无法</strong>撤销。这将永久删除该 SSH 密钥，如果你以后想使用它，需要重新上传。",
