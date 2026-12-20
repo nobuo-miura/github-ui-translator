@@ -982,7 +982,7 @@ describe('オプションページの除外一覧', () => {
   });
 
   it('削除したあと、同じ位置の行の削除ボタンにフォーカスを移す', async () => {
-    options = await loadOptions({ settings: stored({ pages: ['/a', '/b', '/c'] }) });
+    options = await loadOptions({ settings: stored({ pages: ['/a', '/b', '/c'] }), hash: '#exclusions' });
     buttonOf('/b').focus();
     buttonOf('/b').click();
     await options.flush();
@@ -1002,7 +1002,7 @@ describe('オプションページの除外一覧', () => {
   });
 
   it('ほかの画面で別の項目が消えても、フォーカスしていた項目と操作にフォーカスを戻す', async () => {
-    options = await loadOptions({ settings: stored({ pages: ['/a', '/b', '/c'] }) });
+    options = await loadOptions({ settings: stored({ pages: ['/a', '/b', '/c'] }), hash: '#exclusions' });
     buttonOf('/b').focus();
     changeStored(options, { remove: ['exclude:page:/a'] });
     await options.flush();
@@ -1060,7 +1060,7 @@ describe('オプションページの除外一覧', () => {
   });
 
   it('削除のあとの描画がほかの画面からの描画に追い越されても、次の行の削除ボタンへ移す', async () => {
-    options = await loadOptions({ settings: stored({ pages: ['/a', '/b'] }) });
+    options = await loadOptions({ settings: stored({ pages: ['/a', '/b'] }), hash: '#exclusions' });
     const held = options.holdAllItemReads();
     buttonOf('/a').focus();
     buttonOf('/a').click();
