@@ -579,6 +579,26 @@ describe('*.ghe.com の権限を取り消されたページの後片付け（con
     assert.equal(editor(), null);
   });
 
+  it('日付表示（relative-time）の書き換えの監視をやめる', async () => {
+    page = await loadPage({
+      url: 'https://octo.ghe.com/octo/repo',
+      dict: DICT,
+      settings: { language: 'fr' },
+      body: NAV + '<relative-time id="time" format="micro" tense="past" datetime="2026-09-09T00:00:00Z"></relative-time>'
+    });
+    const el = page.document.querySelector('#time');
+    const root = el.attachShadow({ mode: 'open' });
+    // 実際の要素と同じく、Shadow DOMに表示を書いてからrelative-time-updatedを発火する
+    const render = (text) => {
+      root.innerHTML = `<span part="root">${text}</span>`;
+      el.dispatchEvent(new page.window.Event('relative-time-updated', { bubbles: true, composed: true }));
+      return root.textContent;
+    };
+    assert.equal(render('-3 sem.'), 'il y a 3 sem.');
+    revoke();
+    assert.equal(render('-3 sem.'), '-3 sem.');
+  });
+
   it('開く途中の編集ダイアログは開かない', async () => {
     page = await loadPage({ url: 'https://octo.ghe.com/octo/repo', dict: DICT, body: NAV });
     const reads = page.holdAllItemReads();
@@ -687,6 +707,26 @@ describe('*.ghe.com のページの権限の再確認（content.js）', () => {
       assert.equal(page.sendMessage({ type: 'getPageInfo' }), undefined);
       page.close();
     }
+  });
+
+  it('権限の確認中は日付表示（relative-time）の符号だけの表示を置き換えず、許可されたら置き換える', async () => {
+    const time = '<relative-time id="time" format="micro" tense="past" datetime="2026-01-01T00:00:00Z"></relative-time>';
+    await openEnterprise({ language: 'fr' }, NAV + time);
+    const el = page.document.querySelector('#time');
+    const root = el.attachShadow({ mode: 'open' });
+    const render = (text) => {
+      root.innerHTML = `<span part="root">${text}</span>`;
+      el.dispatchEvent(new page.window.Event('relative-time-updated', { bubbles: true, composed: true }));
+      return root.textContent;
+    };
+    assert.equal(render('-3 sem.'), 'il y a 3 sem.');
+    // タブの再表示で権限を問い合わせ、答えを保留する
+    page.document.dispatchEvent(new page.window.Event('visibilitychange'));
+    assert.equal(pending.length, 1);
+    assert.equal(render('-3 sem.'), '-3 sem.');
+    pending[0].resolve({ allowed: true });
+    await settle();
+    assert.equal(root.textContent, 'il y a 3 sem.');
   });
 
   it('取り消し通知が届かなくても、タブの再表示時に権限を確認する', async () => {

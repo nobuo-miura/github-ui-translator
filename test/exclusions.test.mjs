@@ -289,6 +289,22 @@ describe('除外したページの翻訳（content.js）', () => {
     assert.equal(page.reloads, 2);
   });
 
+  it('除外したページへ移ったら、日時（relative-time）の符号だけの表示を言葉に置き換えない', async () => {
+    page = await loadPage({ url: 'https://github.com/octo/repo', dict: DICT, body: NAV, settings: { language: 'fr', ...stored({ repos: ['other/repo'] }) } });
+    // 翻訳済みの要素（lang="fr"）がSPAの移動後も残り、表示を書き換えた場合を再現する
+    page.navigate('/other/repo', `${NAV}<relative-time id="time" lang="fr" format="micro" tense="past" datetime="2026-01-01T00:00:00Z"></relative-time>`);
+    const time = page.document.getElementById('time');
+    const root = time.attachShadow({ mode: 'open' });
+    root.innerHTML = '<span part="root">-3 sem.</span>';
+    // ページの移動を検知する前にイベントが届いても、そこで除外を確かめる
+    time.dispatchEvent(new page.window.Event('relative-time-updated', { bubbles: true, composed: true }));
+    assert.equal(root.textContent, '-3 sem.');
+    await settleNavigation(page);
+    assert.equal(page.reloads, 1);
+    time.dispatchEvent(new page.window.Event('relative-time-updated', { bubbles: true, composed: true }));
+    assert.equal(root.textContent, '-3 sem.');
+  });
+
   it('再読み込み待ちの除外ページで追加された日時は、除外を解除するまで翻訳しない', async () => {
     page = await loadPage({ url: 'https://github.com/octo/repo', dict: DICT, body: NAV, settings: stored({ repos: ['other/repo'] }) });
     const timeMarkup = '<relative-time id="time" datetime="2026-01-01T00:00:00Z"></relative-time>';
