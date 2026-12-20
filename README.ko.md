@@ -176,6 +176,15 @@ github-ui-translator/
 - 버그 신고나 기능 요청은 [이슈](https://github.com/nobuo-miura/github-ui-translator/issues/new/choose)에 남겨 주세요
 - 풀 리퀘스트를 보내기 전에 [기여 가이드](.github/CONTRIBUTING.ko.md)를 읽어 주세요
 
+### 번역 기여자
+
+번역에 도움을 주신 분들입니다. 감사합니다.
+
+| 언어 | 기여자 |
+| --- | --- |
+| Русский | <a href="https://github.com/valfutz"><img src="https://github.com/valfutz.png?size=48" width="24" height="24" alt=""> @valfutz</a> |
+| Українська | <a href="https://github.com/bigvovan"><img src="https://github.com/bigvovan.png?size=48" width="24" height="24" alt=""> @bigvovan</a> |
+
 ## 라이선스
 
 [MIT 라이선스](./LICENSE)

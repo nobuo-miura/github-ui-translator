@@ -176,6 +176,15 @@ Melhorias nas traduções e relatos de bugs são bem-vindos. Correções de fala
 - Relate bugs ou sugira funcionalidades nas [Issues](https://github.com/nobuo-miura/github-ui-translator/issues/new/choose)
 - Antes de abrir um pull request, leia o [guia de contribuição](.github/CONTRIBUTING.pt-BR.md)
 
+### Colaboradores das traduções
+
+Agradecemos a todas as pessoas que ajudaram com as traduções.
+
+| Idioma | Colaboradores |
+| --- | --- |
+| Русский | <a href="https://github.com/valfutz"><img src="https://github.com/valfutz.png?size=48" width="24" height="24" alt=""> @valfutz</a> |
+| Українська | <a href="https://github.com/bigvovan"><img src="https://github.com/bigvovan.png?size=48" width="24" height="24" alt=""> @bigvovan</a> |
+
 ## Licença
 
 [Licença MIT](./LICENSE)

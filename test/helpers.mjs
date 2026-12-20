@@ -459,6 +459,7 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
  *
  * @param {object} [options]
  * @param {Record<string, Record<string, string>>} [options.dicts] 言語コードごとの辞書（translationsの中身）
+ * @param {Array<object>|null} [options.languageList] languages.jsonのlanguagesの代わりに使う一覧（nullなら実ファイル）
  * @param {object} [options.settings] chrome.storage.localに保存済みの値
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
  * @param {boolean} [options.confirmResult] window.confirm()の戻り値
@@ -469,7 +470,7 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
  * @param {boolean} [options.permissionRequestResult] chrome.permissions.request()で利用者が許可するか
  * @param {boolean} [options.gheSyncOk] background.jsが *.ghe.com のcontent scriptを登録できたか
  */
-export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja', confirmResult = true, hash = '', firefox = false, failAllItemReads = 0, grantedOrigins = [], permissionRequestResult = true, gheSyncOk = true } = {}) {
+export async function loadOptions({ dicts = {}, languageList = null, settings = {}, uiLanguage = 'ja', confirmResult = true, hash = '', firefox = false, failAllItemReads = 0, grantedOrigins = [], permissionRequestResult = true, gheSyncOk = true } = {}) {
   const dom = new JSDOM(readRepoFile('options.html'), {
     url: `${firefox ? 'moz' : 'chrome'}-extension://test/options.html${hash}`,
     runScripts: 'outside-only'
@@ -478,7 +479,7 @@ export async function loadOptions({ dicts = {}, settings = {}, uiLanguage = 'ja'
   const store = JSON.parse(JSON.stringify(settings));
   const storageCalls = [];
   const openedUrls = [];
-  const languages = readRepoFile('languages.json');
+  const languages = languageList ? JSON.stringify({ languages: languageList }) : readRepoFile('languages.json');
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const changeListeners = [];
   // failStorageWrites()で設定する、書き込み失敗時のエラーメッセージ

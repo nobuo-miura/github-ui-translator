@@ -67,6 +67,9 @@
   "languageColumn": {
     "message": "Язык"
   },
+  "contributorsColumn": {
+    "message": "Участники"
+  },
   "entryCountColumn": {
     "message": "Записи"
   },

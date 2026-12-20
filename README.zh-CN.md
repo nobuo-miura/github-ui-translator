@@ -176,6 +176,15 @@ github-ui-translator/
 - 如需报告问题或提出功能建议，请提交 [Issue](https://github.com/nobuo-miura/github-ui-translator/issues/new/choose)
 - 提交 Pull Request 之前，请先阅读[贡献指南](.github/CONTRIBUTING.zh-CN.md)
 
+### 翻译贡献者
+
+感谢所有帮助翻译的贡献者。
+
+| 语言 | 贡献者 |
+| --- | --- |
+| Русский | <a href="https://github.com/valfutz"><img src="https://github.com/valfutz.png?size=48" width="24" height="24" alt=""> @valfutz</a> |
+| Українська | <a href="https://github.com/bigvovan"><img src="https://github.com/bigvovan.png?size=48" width="24" height="24" alt=""> @bigvovan</a> |
+
 ## 许可证
 
 [MIT 许可证](./LICENSE)

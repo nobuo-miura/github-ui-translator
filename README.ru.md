@@ -176,6 +176,15 @@ github-ui-translator/
 - Сообщайте об ошибках и предлагайте новые функции в разделе [Issues](https://github.com/nobuo-miura/github-ui-translator/issues/new/choose)
 - Перед отправкой запроса на слияние ознакомьтесь с [руководством для участников](.github/CONTRIBUTING.ru.md)
 
+### Участники перевода
+
+Спасибо всем, кто помог с переводом.
+
+| Язык | Участники |
+| --- | --- |
+| Русский | <a href="https://github.com/valfutz"><img src="https://github.com/valfutz.png?size=48" width="24" height="24" alt=""> @valfutz</a> |
+| Українська | <a href="https://github.com/bigvovan"><img src="https://github.com/bigvovan.png?size=48" width="24" height="24" alt=""> @bigvovan</a> |
+
 ## Лицензия
 
 [Лицензия MIT](./LICENSE)

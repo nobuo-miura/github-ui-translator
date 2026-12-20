@@ -176,6 +176,15 @@ Translation improvements and bug reports are welcome. Fixes from native speakers
 - Report bugs or request features in [Issues](https://github.com/nobuo-miura/github-ui-translator/issues/new/choose)
 - Before opening a pull request, please read the [contribution guide](.github/CONTRIBUTING.md)
 
+### Translation contributors
+
+Thanks to everyone who has helped translate GitHub UI Translator.
+
+| Language | Contributors |
+| --- | --- |
+| Русский | <a href="https://github.com/valfutz"><img src="https://github.com/valfutz.png?size=48" width="24" height="24" alt=""> @valfutz</a> |
+| Українська | <a href="https://github.com/bigvovan"><img src="https://github.com/bigvovan.png?size=48" width="24" height="24" alt=""> @bigvovan</a> |
+
 ## License
 
 [MIT License](./LICENSE)

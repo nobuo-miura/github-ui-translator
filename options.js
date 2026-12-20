@@ -26,12 +26,27 @@ const {
   validateTranslation
 } = globalThis.GitHubUITranslator;
 
+// 翻訳の協力者を、GitHubのプロフィールへのリンクで並べる。外部への通信を避けるため、アバター画像は使わない
+function renderContributors(td, contributors) {
+  for (const [i, login] of (Array.isArray(contributors) ? contributors : []).entries()) {
+    if (i > 0) td.append(', ');
+    const link = document.createElement('a');
+    link.href = `https://github.com/${encodeURIComponent(login)}`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = `@${login}`;
+    td.appendChild(link);
+  }
+}
+
 async function loadDictInfo(languages) {
   const tbody = document.getElementById('dict-info');
-  for (const { code, name } of languages) {
+  for (const { code, name, contributors } of languages) {
     const tr = document.createElement('tr');
     const tdName = document.createElement('td');
+    const tdContributors = document.createElement('td');
     const tdCount = document.createElement('td');
+    renderContributors(tdContributors, contributors);
     try {
       const url = chrome.runtime.getURL(`dictionaries/${code}.json`);
       const res = await fetch(url);
@@ -46,7 +61,7 @@ async function loadDictInfo(languages) {
       tdName.textContent = name;
       tdCount.textContent = getMessage('dictionaryLoadError');
     }
-    tr.append(tdName, tdCount);
+    tr.append(tdName, tdContributors, tdCount);
     tbody.appendChild(tr);
   }
 }
@@ -1031,7 +1046,7 @@ async function initialize() {
     const tbody = document.getElementById('dict-info');
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 2;
+    td.colSpan = 3;
     td.textContent = getMessage('languageListLoadError');
     tr.appendChild(td);
     tbody.appendChild(tr);
