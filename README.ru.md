@@ -15,11 +15,11 @@ GitHub UI Translator — расширение для Chrome, Edge и Firefox, к
 ![Результат перевода на русский язык](docs/images/screenshot-ru.png)
 
 <details>
-<summary>Снимки экрана на 9 языках</summary>
+<summary>Снимки экрана на 10 языках</summary>
 
 В первой строке показан исходный английский интерфейс GitHub, а в следующих строках — результат перевода на каждый язык.
 
-![Результаты перевода на 9 языков](docs/images/languages.png)
+![Результаты перевода на 10 языков](docs/images/languages.png)
 
 </details>
 

@@ -15,11 +15,11 @@ It does not rely on external translation APIs or cloud services; all translation
 ![Translation result for Japanese](docs/images/screenshot-ja.png)
 
 <details>
-<summary>Screenshots (9 languages)</summary>
+<summary>Screenshots (10 languages)</summary>
 
 The first row is GitHub's original English UI; each row below shows the translation for one language.
 
-![Translation results for 9 languages](docs/images/languages.png)
+![Translation results for 10 languages](docs/images/languages.png)
 
 </details>
 

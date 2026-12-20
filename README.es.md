@@ -15,11 +15,11 @@ No depende de API de traducción ni de servicios en la nube externos: toda la tr
 ![Resultado de la traducción al español](docs/images/screenshot-es.png)
 
 <details>
-<summary>Capturas de 9 idiomas</summary>
+<summary>Capturas de 10 idiomas</summary>
 
 La primera fila muestra la interfaz original de GitHub en inglés; las filas siguientes muestran el resultado en cada idioma.
 
-![Resultados de traducción en 9 idiomas](docs/images/languages.png)
+![Resultados de traducción en 10 idiomas](docs/images/languages.png)
 
 </details>
 

@@ -15,11 +15,11 @@ GitHub UI Translator 是一款适用于 Chrome、Edge 和 Firefox 的浏览器�
 ![简体中文翻译效果](docs/images/screenshot-zh-CN.png)
 
 <details>
-<summary>9 种语言的截图</summary>
+<summary>10 种语言的截图</summary>
 
 第一行是 GitHub 原始的英文界面，下面每一行分别展示一种语言的翻译效果。
 
-![9 种语言的翻译效果](docs/images/languages.png)
+![10 种语言的翻译效果](docs/images/languages.png)
 
 </details>
 
