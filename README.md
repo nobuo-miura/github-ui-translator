@@ -141,7 +141,6 @@ The popup, options page, and extension metadata use the browser extension `_loca
 ```text
 github-ui-translator/
 ├─ manifest.json
-├─ README.uk.md    # Ukrainian documentation
 ├─ shared.js        # Shared language list and extension UI localization helpers
 ├─ languages.json   # Bundled GitHub translation languages
 ├─ background.js    # Enterprise permissions, content script registration, and dictionary loading

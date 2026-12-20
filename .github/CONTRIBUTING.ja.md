@@ -40,7 +40,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## 辞書の編集
 
-翻訳は`dictionaries/<言語コード>.json`にあります。現在は[`ja.json`](/dictionaries/ja.json)、[`zh-CN.json`](/dictionaries/zh-CN.json)、[`zh-TW.json`](/dictionaries/zh-TW.json)、[`es.json`](/dictionaries/es.json)、[`de.json`](/dictionaries/de.json)、[`pt-BR.json`](/dictionaries/pt-BR.json)、[`ko.json`](/dictionaries/ko.json)、[`fr.json`](/dictionaries/fr.json)、[`ru.json`](/dictionaries/ru.json)の9つです。
+翻訳は`dictionaries/<言語コード>.json`にあります。現在は[`ja.json`](/dictionaries/ja.json)、[`zh-CN.json`](/dictionaries/zh-CN.json)、[`zh-TW.json`](/dictionaries/zh-TW.json)、[`es.json`](/dictionaries/es.json)、[`de.json`](/dictionaries/de.json)、[`pt-BR.json`](/dictionaries/pt-BR.json)、[`ko.json`](/dictionaries/ko.json)、[`fr.json`](/dictionaries/fr.json)、[`ru.json`](/dictionaries/ru.json)、[`uk.json`](/dictionaries/uk.json)の10個です。
 
 ```jsonc
 {
@@ -99,6 +99,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 | 韓国語 | `ko` | `_locales/ko` |
 | フランス語 | `fr` | `_locales/fr` |
 | ロシア語 | `ru` | `_locales/ru` |
+| ウクライナ語 | `uk` | `_locales/uk` |
 
 `_locales/zh-CN`や`_locales/pt-BR`というディレクトリ名はブラウザに無視されます。これを検出する仕組みはありません。[`scripts/validate.mjs`](/scripts/validate.mjs)は存在するロケールディレクトリ同士でメッセージキーを比較するだけで、`languages.json`のコードとの対応は検査していないためです。拡張機能のUIとメタデータは黙って英語にフォールバックします。
 

@@ -40,7 +40,7 @@ La validación de diccionarios y las pruebas necesitan Node.js. Instala las depe
 
 ## Editar los diccionarios
 
-Las traducciones están en `dictionaries/<código>.json`. Actualmente hay nueve: [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json) y [`ru.json`](/dictionaries/ru.json).
+Las traducciones están en `dictionaries/<código>.json`. Actualmente hay diez: [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json), [`ru.json`](/dictionaries/ru.json) y [`uk.json`](/dictionaries/uk.json).
 
 ```jsonc
 {
@@ -99,6 +99,7 @@ Los valores deben ser cadenas no vacías. Las claves duplicadas dentro de un mis
 | Coreano | `ko` | `_locales/ko` |
 | Francés | `fr` | `_locales/fr` |
 | Ruso | `ru` | `_locales/ru` |
+| Ucraniano | `uk` | `_locales/uk` |
 
 El navegador ignora los directorios llamados `_locales/zh-CN` o `_locales/pt-BR`, y no hay nada que lo detecte. [`scripts/validate.mjs`](/scripts/validate.mjs) solo compara las claves de mensaje entre los directorios de configuración regional que existen y no comprueba su correspondencia con los códigos de `languages.json`. La interfaz y los metadatos de la extensión vuelven al inglés sin avisar.
 

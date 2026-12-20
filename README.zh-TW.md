@@ -9,7 +9,7 @@
 [![Validation](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml/badge.svg)](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-GitHub UI Translator 是一款適用於 Chrome、Edge 和 Firefox 的瀏覽器擴充功能。它使用本機字典，將 GitHub 的英文介面翻譯成日語、簡體中文、繁體中文、西班牙語、德語、巴西葡萄牙語、韓語、法語或俄語。
+GitHub UI Translator 是一款適用於 Chrome、Edge 和 Firefox 的瀏覽器擴充功能。它使用本機字典，將 GitHub 的英文介面翻譯成日語、簡體中文、繁體中文、西班牙語、德語、巴西葡萄牙語、韓語、法語、俄語或烏克蘭語。
 本擴充功能不依賴外部翻譯 API 或雲端服務；所有翻譯均在瀏覽器內完成。
 
 ![繁體中文翻譯效果](docs/images/screenshot-zh-TW.png)
@@ -36,7 +36,7 @@ GitHub UI Translator 是一款適用於 Chrome、Edge 和 Firefox 的瀏覽器�
 
 ## 限制
 
-- 目前支援日語、簡體中文、繁體中文、西班牙語、德語、巴西葡萄牙語、韓語、法語和俄語。隨著翻譯覆蓋範圍逐步完善，今後還會增加其他語言。
+- 目前支援日語、簡體中文、繁體中文、西班牙語、德語、巴西葡萄牙語、韓語、法語、俄語和烏克蘭語。隨著翻譯覆蓋範圍逐步完善，今後還會增加其他語言。
 - GitHub 透過 `<relative-time>` 顯示的日期和相對時間會使用所選語言。時間前後的詞語（如 `opened`）和包含數量的文字（如 `3 commits`）仍可能顯示為英文。使用者名稱等使用者建立的內容也不在翻譯範圍內。詳情請參閱[翻譯範圍](docs/translation-scope.md)。
 - 支援 `github.com` 上的 GitHub Enterprise Cloud。若使用資料落地，請在選項頁面的「GitHub Enterprise」分頁中逐一新增企業主機名稱（例如 `octo.ghe.com`）並允許存取。不支援 GitHub Enterprise Server。
   - 也可以直接貼上網址列中的 HTTPS 網址（例如 `https://octo.ghe.com/orgs/x`）。授權範圍涵蓋整個網站。
@@ -84,7 +84,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## 使用方法
 
-- 點選工具列中的擴充功能圖示，可以開啟翻譯開關和語言選擇器。目前內建日語、簡體中文、繁體中文、西班牙語、德語、巴西葡萄牙語、韓語、法語和俄語；新增字典後，下拉式清單也可繼續擴充。
+- 點選工具列中的擴充功能圖示，可以開啟翻譯開關和語言選擇器。目前內建日語、簡體中文、繁體中文、西班牙語、德語、巴西葡萄牙語、韓語、法語、俄語和烏克蘭語；新增字典後，下拉式清單也可繼續擴充。
 - 在選擇語言之前，擴充功能會按瀏覽器的顯示語言進行翻譯；如果沒有對應的字典，則在你選擇語言之前不進行翻譯。在語言選擇器中選擇「自動」即可恢復此行為。
 - 更改翻譯開關或語言後，已開啟的 GitHub 分頁會重新載入，以套用新設定。
 - 彈出視窗還可設定是否翻譯全域頁首，並提供本儲存庫的連結。修改此選項也會重新載入已開啟的 GitHub 分頁。全域頁首翻譯預設開啟，並會等待 GitHub 的 React hydration 完成；如果全域搜尋無法開啟，可關閉此選項。
@@ -109,7 +109,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## 自訂字典
 
-直接編輯目標語言的字典檔案即可新增或修改翻譯，例如 `dictionaries/ja.json`、`dictionaries/zh-CN.json`、`dictionaries/zh-TW.json`、`dictionaries/es.json`、`dictionaries/de.json`、`dictionaries/pt-BR.json`、`dictionaries/ko.json`、`dictionaries/fr.json` 或 `dictionaries/ru.json`。
+直接編輯目標語言的字典檔案即可新增或修改翻譯，例如 `dictionaries/ja.json`、`dictionaries/zh-CN.json`、`dictionaries/zh-TW.json`、`dictionaries/es.json`、`dictionaries/de.json`、`dictionaries/pt-BR.json`、`dictionaries/ko.json`、`dictionaries/fr.json`、`dictionaries/ru.json` 或 `dictionaries/uk.json`。
 詞條按 GitHub 頁面分組（如儲存庫導覽、儲存庫設定和組織設定），每個分組前都有一行 `// ====` 註解，方便快速確認詞條所屬頁面，並及時發現 GitHub 介面文字的變化。
 
 ```jsonc
@@ -157,7 +157,8 @@ github-ui-translator/
 │  ├─ pt-BR.json    # 巴西葡萄牙語字典
 │  ├─ ko.json       # 韓語字典
 │  ├─ fr.json       # 法語字典
-│  └─ ru.json       # 俄語字典
+│  ├─ ru.json       # 俄語字典
+│  └─ uk.json       # 烏克蘭語字典
 ├─ docs/
 │  ├─ translation-scope.md     # 英文版
 │  └─ translation-scope.ja.md  # 日文版

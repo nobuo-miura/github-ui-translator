@@ -9,7 +9,7 @@
 [![Validation](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml/badge.svg)](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-GitHubの英語UIを、ローカル辞書を使って日本語・簡体字中国語・繁体字中国語・スペイン語・ドイツ語・ブラジルポルトガル語・韓国語・フランス語・ロシア語に翻訳するブラウザ拡張機能です（Chrome / Edge / Firefox対応）。
+GitHubの英語UIを、ローカル辞書を使って日本語・簡体字中国語・繁体字中国語・スペイン語・ドイツ語・ブラジルポルトガル語・韓国語・フランス語・ロシア語・ウクライナ語に翻訳するブラウザ拡張機能です（Chrome / Edge / Firefox対応）。
 外部の翻訳APIやクラウドサービスには一切依存せず、すべてブラウザ内で完結します。
 
 ![日本語翻訳結果](docs/images/screenshot-ja.png)
@@ -36,7 +36,7 @@ GitHubの英語UIを、ローカル辞書を使って日本語・簡体字中国
 
 ## 制限事項
 
-- 現在対応している言語は日本語・簡体字中国語・繁体字中国語・スペイン語・ドイツ語・ブラジルポルトガル語・韓国語・フランス語・ロシア語です。今後も対応範囲が整い次第、ほかの言語を追加する予定です
+- 現在対応している言語は日本語・簡体字中国語・繁体字中国語・スペイン語・ドイツ語・ブラジルポルトガル語・韓国語・フランス語・ロシア語・ウクライナ語です。今後も対応範囲が整い次第、ほかの言語を追加する予定です
 - GitHub が `<relative-time>` で表示する日付や相対時刻は、選択した言語で表示されます。時刻の前後にある `opened` などの語や、`3 commits` のように件数を含む文言は英語のまま残ることがあります。ユーザー名などのユーザー作成コンテンツも対象外です。詳しくは[翻訳対象の範囲](docs/translation-scope.ja.md)を参照してください
 - `github.com` 上の GitHub Enterprise Cloud に対応しています。データレジデンシーを利用している場合は、オプション画面の「GitHub Enterprise」タブで企業のホスト名（例: `octo.ghe.com`）を1件ずつ追加し、アクセスを許可してください。GitHub Enterprise Server には対応していません
   - アドレスバーから HTTPS URL（例: `https://octo.ghe.com/orgs/x`）を貼り付けることもできます。許可はサイト全体に適用されます
@@ -84,7 +84,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## 使い方
 
-- ツールバーの拡張機能アイコンをクリックすると、翻訳のON/OFFトグル、言語選択、グローバルヘッダー翻訳の設定が表示される（現時点では日本語・簡体字中国語・繁体字中国語・スペイン語・ドイツ語・ブラジルポルトガル語・韓国語・フランス語・ロシア語に対応）
+- ツールバーの拡張機能アイコンをクリックすると、翻訳のON/OFFトグル、言語選択、グローバルヘッダー翻訳の設定が表示される（現時点では日本語・簡体字中国語・繁体字中国語・スペイン語・ドイツ語・ブラジルポルトガル語・韓国語・フランス語・ロシア語・ウクライナ語に対応）
 - 言語を選ぶまでは、ブラウザの表示言語に合わせた言語で翻訳する（対応する辞書がない場合は、言語を選ぶまで翻訳しない）。言語選択で「自動」を選ぶと、この動作に戻せる
 - グローバルヘッダー翻訳は既定でON。GitHubのReact hydration完了後にのみ翻訳するため通常はグローバル検索と競合しないが、万一検索画面が開かない場合はOFFにできる
 - トグル、言語、グローバルヘッダー翻訳の設定を変更すると、開いているGitHubのタブが自動的に再読み込みされ、設定が反映される
@@ -110,7 +110,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## 辞書のカスタマイズ
 
-変更したい言語の辞書ファイル（例: `dictionaries/ja.json`、`dictionaries/zh-CN.json`、`dictionaries/zh-TW.json`、`dictionaries/es.json`、`dictionaries/de.json`、`dictionaries/pt-BR.json`、`dictionaries/ko.json`、`dictionaries/fr.json`、`dictionaries/ru.json`）を直接編集することで、翻訳される文言を追加・変更できます。
+変更したい言語の辞書ファイル（例: `dictionaries/ja.json`、`dictionaries/zh-CN.json`、`dictionaries/zh-TW.json`、`dictionaries/es.json`、`dictionaries/de.json`、`dictionaries/pt-BR.json`、`dictionaries/ko.json`、`dictionaries/fr.json`、`dictionaries/ru.json`、`dictionaries/uk.json`）を直接編集することで、翻訳される文言を追加・変更できます。
 エントリはGitHubの画面（リポジトリナビゲーション、リポジトリSettings、Organization Settingsなど）ごとにセクション分けされており、各セクションの先頭に `// ====` というコメント行を入れています。どの文言がどの画面のものか一目で分かり、GitHub側のUI変更にも気付きやすくなっています。
 
 ```jsonc
@@ -158,7 +158,8 @@ github-ui-translator/
 │  ├─ pt-BR.json    … ブラジルポルトガル語辞書
 │  ├─ ko.json       … 韓国語辞書
 │  ├─ fr.json       … フランス語辞書
-│  └─ ru.json       … ロシア語辞書
+│  ├─ ru.json       … ロシア語辞書
+│  └─ uk.json       … ウクライナ語辞書
 ├─ docs/
 │  ├─ translation-scope.md     … 英語版
 │  └─ translation-scope.ja.md  … 日本語版

@@ -9,7 +9,7 @@
 [![Validation](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml/badge.svg)](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-GitHub UI Translator는 로컬 사전을 사용해 GitHub의 영어 UI를 일본어, 중국어 간체, 중국어 번체, 스페인어, 독일어, 브라질 포르투갈어, 한국어, 프랑스어 또는 러시아어로 번역하는 Chrome, Edge 및 Firefox용 브라우저 확장 프로그램입니다.
+GitHub UI Translator는 로컬 사전을 사용해 GitHub의 영어 UI를 일본어, 중국어 간체, 중국어 번체, 스페인어, 독일어, 브라질 포르투갈어, 한국어, 프랑스어, 러시아어 또는 우크라이나어로 번역하는 Chrome, Edge 및 Firefox용 브라우저 확장 프로그램입니다.
 외부 번역 API나 클라우드 서비스에 의존하지 않으며 모든 번역은 브라우저 안에서 로컬로 처리됩니다.
 
 ![한국어 번역 결과](docs/images/screenshot-ko.png)
@@ -36,7 +36,7 @@ GitHub UI Translator는 로컬 사전을 사용해 GitHub의 영어 UI를 일본
 
 ## 제한 사항
 
-- 현재 일본어, 중국어 간체, 중국어 번체, 스페인어, 독일어, 브라질 포르투갈어, 한국어, 프랑스어, 러시아어를 지원합니다. 번역 범위가 충분히 갖춰지는 대로 다른 언어도 추가할 예정입니다.
+- 현재 일본어, 중국어 간체, 중국어 번체, 스페인어, 독일어, 브라질 포르투갈어, 한국어, 프랑스어, 러시아어, 우크라이나어를 지원합니다. 번역 범위가 충분히 갖춰지는 대로 다른 언어도 추가할 예정입니다.
 - GitHub에서 `<relative-time>`으로 표시하는 날짜와 상대 시간은 선택한 언어로 표시됩니다. 시간 앞뒤의 `opened` 같은 단어나 `3 commits`처럼 개수를 나타내는 문구는 영어로 남을 수 있습니다. 사용자 이름 등 사용자가 작성한 콘텐츠도 번역 대상에서 제외됩니다. 자세한 내용은 [번역 범위](docs/translation-scope.md)를 참고하세요.
 - `github.com`에서 GitHub Enterprise Cloud를 지원합니다. 데이터 레지던시를 사용하는 경우 옵션 페이지의 "GitHub Enterprise" 탭에서 기업 호스트 이름(예: `octo.ghe.com`)을 하나씩 추가하고 접근을 허용하세요. GitHub Enterprise Server는 지원하지 않습니다.
   - 주소 표시줄에서 HTTPS URL(예: `https://octo.ghe.com/orgs/x`)을 복사해 붙여넣어도 됩니다. 접근 권한은 사이트 전체에 적용됩니다.
@@ -84,7 +84,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## 사용 방법
 
-- 도구 모음에서 확장 프로그램 아이콘을 클릭하면 번역 켜기/끄기 스위치와 언어 선택기가 열립니다. 현재 일본어, 중국어 간체, 중국어 번체, 스페인어, 독일어, 브라질 포르투갈어, 한국어, 프랑스어, 러시아어가 포함되어 있으며 사전을 추가하면 목록에 새 언어를 더할 수 있습니다.
+- 도구 모음에서 확장 프로그램 아이콘을 클릭하면 번역 켜기/끄기 스위치와 언어 선택기가 열립니다. 현재 일본어, 중국어 간체, 중국어 번체, 스페인어, 독일어, 브라질 포르투갈어, 한국어, 프랑스어, 러시아어, 우크라이나어가 포함되어 있으며 사전을 추가하면 목록에 새 언어를 더할 수 있습니다.
 - 언어를 선택하기 전에는 브라우저 표시 언어에 맞춰 번역합니다. 해당 언어의 사전이 없으면 언어를 선택할 때까지 번역하지 않습니다. 언어 선택기에서 "자동"을 선택하면 이 동작으로 돌아갑니다.
 - 번역 스위치나 언어를 변경하면 열려 있는 GitHub 탭이 새로고침되어 새 설정이 적용됩니다.
 - 팝업에서는 전역 헤더 번역 여부를 선택할 수 있으며 이 저장소로 이동하는 링크도 제공합니다. 이 옵션을 변경해도 열려 있는 GitHub 탭이 새로고침됩니다. 전역 헤더 번역은 기본적으로 켜져 있고 GitHub의 React 하이드레이션이 끝날 때까지 기다린 뒤 동작합니다. 전역 검색이 열리지 않는 경우 이 옵션을 끄세요.
@@ -109,7 +109,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## 사전 사용자 지정
 
-원하는 언어의 사전 파일을 직접 편집하여 번역을 추가하거나 변경할 수 있습니다. 예: `dictionaries/ja.json`, `dictionaries/zh-CN.json`, `dictionaries/zh-TW.json`, `dictionaries/es.json`, `dictionaries/de.json`, `dictionaries/pt-BR.json`, `dictionaries/ko.json`, `dictionaries/fr.json`, `dictionaries/ru.json`.
+원하는 언어의 사전 파일을 직접 편집하여 번역을 추가하거나 변경할 수 있습니다. 예: `dictionaries/ja.json`, `dictionaries/zh-CN.json`, `dictionaries/zh-TW.json`, `dictionaries/es.json`, `dictionaries/de.json`, `dictionaries/pt-BR.json`, `dictionaries/ko.json`, `dictionaries/fr.json`, `dictionaries/ru.json`, `dictionaries/uk.json`.
 항목은 저장소 탐색, 저장소 Settings, 조직 Settings 등 GitHub 화면별로 그룹화되어 있으며 각 그룹 앞에는 `// ====` 주석 줄이 있습니다. 이를 통해 항목이 어느 화면에 속하는지 빠르게 파악하고 GitHub UI 문구 변경도 쉽게 발견할 수 있습니다.
 
 ```jsonc
@@ -157,7 +157,8 @@ github-ui-translator/
 │  ├─ pt-BR.json    # 브라질 포르투갈어 사전
 │  ├─ ko.json       # 한국어 사전
 │  ├─ fr.json       # 프랑스어 사전
-│  └─ ru.json       # 러시아어 사전
+│  ├─ ru.json       # 러시아어 사전
+│  └─ uk.json       # 우크라이나어 사전
 ├─ docs/
 │  ├─ translation-scope.md     # 영어 버전
 │  └─ translation-scope.ja.md  # 일본어 버전

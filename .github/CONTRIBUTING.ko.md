@@ -40,7 +40,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## 사전 편집
 
-번역은 `dictionaries/<언어 코드>.json`에 있습니다. 현재 [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json), [`ru.json`](/dictionaries/ru.json)의 9개가 있습니다.
+번역은 `dictionaries/<언어 코드>.json`에 있습니다. 현재 [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json), [`ru.json`](/dictionaries/ru.json), [`uk.json`](/dictionaries/uk.json)의 10개가 있습니다.
 
 ```jsonc
 {
@@ -99,6 +99,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 | 한국어 | `ko` | `_locales/ko` |
 | 프랑스어 | `fr` | `_locales/fr` |
 | 러시아어 | `ru` | `_locales/ru` |
+| 우크라이나어 | `uk` | `_locales/uk` |
 
 `_locales/zh-CN`이나 `_locales/pt-BR`라는 디렉터리 이름은 브라우저가 무시합니다. 이를 감지하는 장치는 없습니다. [`scripts/validate.mjs`](/scripts/validate.mjs)는 존재하는 로캘 디렉터리끼리 메시지 키를 비교할 뿐, `languages.json`의 코드와의 대응은 검사하지 않기 때문입니다. 확장 프로그램의 UI와 메타데이터는 아무 알림 없이 영어로 대체됩니다.
 

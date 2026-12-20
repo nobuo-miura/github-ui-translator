@@ -9,7 +9,7 @@
 [![Validation](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml/badge.svg)](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-GitHub UI Translator ist eine Browsererweiterung für Chrome, Edge und Firefox. Sie übersetzt die englische GitHub-Oberfläche mithilfe lokaler Wörterbücher auf Japanisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Spanisch, Deutsch, brasilianisches Portugiesisch, Koreanisch, Französisch oder Russisch.
+GitHub UI Translator ist eine Browsererweiterung für Chrome, Edge und Firefox. Sie übersetzt die englische GitHub-Oberfläche mithilfe lokaler Wörterbücher auf Japanisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Spanisch, Deutsch, brasilianisches Portugiesisch, Koreanisch, Französisch, Russisch oder Ukrainisch.
 Die Erweiterung benötigt weder externe Übersetzungs-APIs noch Cloud-Dienste; sämtliche Übersetzungen erfolgen lokal im Browser.
 
 ![Ergebnis der deutschen Übersetzung](docs/images/screenshot-de.png)
@@ -36,7 +36,7 @@ Die erste Zeile zeigt die englische Originaloberfläche von GitHub. Darunter ist
 
 ## Einschränkungen
 
-- Derzeit werden Japanisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Spanisch, Deutsch, brasilianisches Portugiesisch, Koreanisch, Französisch und Russisch unterstützt. Weitere Sprachen sind geplant, sobald die jeweilige Abdeckung ausreichend ist.
+- Derzeit werden Japanisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Spanisch, Deutsch, brasilianisches Portugiesisch, Koreanisch, Französisch, Russisch und Ukrainisch unterstützt. Weitere Sprachen sind geplant, sobald die jeweilige Abdeckung ausreichend ist.
 - Datumsangaben und relative Zeitangaben im GitHub-Element `<relative-time>` erscheinen in der gewählten Sprache. Begleitende Wörter wie `opened` und Angaben wie `3 commits` können auf Englisch bleiben. Auch benutzergenerierte Inhalte wie Benutzernamen bleiben unverändert. Weitere Informationen enthält der [Übersetzungsumfang](docs/translation-scope.md).
 - GitHub Enterprise Cloud auf `github.com` wird unterstützt. Bei Datenresidenz füge jeden Unternehmenshost (z. B. `octo.ghe.com`) im Tab „GitHub Enterprise“ der Optionsseite hinzu und erlaube den Zugriff. GitHub Enterprise Server wird nicht unterstützt.
   - Du kannst auch eine HTTPS-URL aus der Adressleiste einfügen (z. B. `https://octo.ghe.com/orgs/x`). Die Berechtigung gilt für die gesamte Website.
@@ -84,7 +84,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## Verwendung
 
-- Klicke auf das Erweiterungssymbol in der Symbolleiste, um den Übersetzungsschalter und die Sprachauswahl zu öffnen. Derzeit sind Japanisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Spanisch, Deutsch, brasilianisches Portugiesisch, Koreanisch, Französisch und Russisch enthalten. Die Auswahlliste lässt sich durch weitere Wörterbücher ergänzen.
+- Klicke auf das Erweiterungssymbol in der Symbolleiste, um den Übersetzungsschalter und die Sprachauswahl zu öffnen. Derzeit sind Japanisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Spanisch, Deutsch, brasilianisches Portugiesisch, Koreanisch, Französisch, Russisch und Ukrainisch enthalten. Die Auswahlliste lässt sich durch weitere Wörterbücher ergänzen.
 - Solange du keine Sprache auswählst, richtet sich die Erweiterung nach der Anzeigesprache deines Browsers. Gibt es dafür kein Wörterbuch, wird nichts übersetzt, bis du eine Sprache auswählst. Mit „Automatisch“ in der Sprachauswahl kehrst du zu diesem Verhalten zurück.
 - Wenn du den Schalter oder die Sprache änderst, werden geöffnete GitHub-Tabs neu geladen, damit die neue Einstellung wirksam wird.
 - Im Pop-up kannst du außerdem die Übersetzung des globalen Headers festlegen und dieses Repository öffnen. Auch eine Änderung dieser Option lädt geöffnete GitHub-Tabs neu. Die Header-Übersetzung ist standardmäßig aktiviert und wartet auf den Abschluss der React-Hydration von GitHub. Deaktiviere sie, falls sich die globale Suche nicht öffnen lässt.
@@ -109,7 +109,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## Wörterbuch anpassen
 
-Übersetzungen lassen sich hinzufügen oder ändern, indem du die Wörterbuchdatei der gewünschten Sprache direkt bearbeitest, zum Beispiel `dictionaries/ja.json`, `dictionaries/zh-CN.json`, `dictionaries/zh-TW.json`, `dictionaries/es.json`, `dictionaries/de.json`, `dictionaries/pt-BR.json`, `dictionaries/ko.json`, `dictionaries/fr.json` oder `dictionaries/ru.json`.
+Übersetzungen lassen sich hinzufügen oder ändern, indem du die Wörterbuchdatei der gewünschten Sprache direkt bearbeitest, zum Beispiel `dictionaries/ja.json`, `dictionaries/zh-CN.json`, `dictionaries/zh-TW.json`, `dictionaries/es.json`, `dictionaries/de.json`, `dictionaries/pt-BR.json`, `dictionaries/ko.json`, `dictionaries/fr.json`, `dictionaries/ru.json` oder `dictionaries/uk.json`.
 Die Einträge sind nach GitHub-Seiten gruppiert (Repository-Navigation, Repository-Einstellungen, Organisationseinstellungen usw.). Jede Gruppe beginnt mit einer `// ====`-Kommentarzeile. So ist sofort erkennbar, zu welcher Seite ein Eintrag gehört, und Änderungen an GitHubs Oberflächentexten fallen leichter auf.
 
 ```jsonc
@@ -157,7 +157,8 @@ github-ui-translator/
 │  ├─ pt-BR.json    # Wörterbuch für brasilianisches Portugiesisch
 │  ├─ ko.json       # Koreanisches Wörterbuch
 │  ├─ fr.json       # Französisches Wörterbuch
-│  └─ ru.json       # Russisches Wörterbuch
+│  ├─ ru.json       # Russisches Wörterbuch
+│  └─ uk.json       # Ukrainisches Wörterbuch
 ├─ docs/
 │  ├─ translation-scope.md     # Englische Version
 │  └─ translation-scope.ja.md  # Japanische Version

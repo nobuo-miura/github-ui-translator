@@ -40,7 +40,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## Редактирование словарей
 
-Переводы находятся в `dictionaries/<код>.json`. Сейчас их девять: [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json) и [`ru.json`](/dictionaries/ru.json).
+Переводы находятся в `dictionaries/<код>.json`. Сейчас их десять: [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json), [`ru.json`](/dictionaries/ru.json) и [`uk.json`](/dictionaries/uk.json).
 
 ```jsonc
 {
@@ -99,6 +99,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 | Корейский | `ko` | `_locales/ko` |
 | Французский | `fr` | `_locales/fr` |
 | Русский | `ru` | `_locales/ru` |
+| Украинский | `uk` | `_locales/uk` |
 
 Браузер игнорирует каталоги с именами `_locales/zh-CN` или `_locales/pt-BR`, и ничто это не обнаруживает. [`scripts/validate.mjs`](/scripts/validate.mjs) только сравнивает ключи сообщений между существующими каталогами локалей и не проверяет их соответствие кодам в `languages.json`. Интерфейс и метаданные расширения при этом молча переключаются на английский.
 

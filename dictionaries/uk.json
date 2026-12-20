@@ -1503,7 +1503,7 @@
     "Restrict transfers": "Обмежити перенесення",
     "Only allow users on the allow list to transfer repositories out of the organization.": "Дозволити переносити репозиторії за межі організації лише користувачам зі списку дозволених.",
     "Restrict names": "Обмежити назви",
-    "New repository names and name changes are limited to the specific patterns, unless the actor is on the allow list or is a transferred repository.": "Назви нових репозиторіїв і змінені назви мають відповідати зазначеним шаблонам, якщо суб’єкт не входить до списку дозволених або репозиторій не було перенесено.",
+    "New repository names and name changes are limited to the specific patterns, unless the actor is on the allow list or is a transferred repository.": "Назви нових репозиторіїв і змінені назви мають відповідати зазначеним шаблонам, якщо суб’єкт не входить до списку дозволених і репозиторій не було перенесено.",
     "Revert": "Повернути зміни",
     "Applies only to specifically selected repositories": "Застосовується лише до вибраних репозиторіїв",
     "Caution: This event runs with write permissions and access to secrets, even when triggered from a fork. Use with care.": "Увага: ця подія виконується з дозволами на запис і доступом до секретів, навіть якщо її ініційовано з форка. Використовуйте обережно.",
@@ -3402,7 +3402,7 @@
     "— optional": "— необов’язково",
 
     // ==== Додано у версії 0.4.0: Налаштування репозиторію > Copilot (перевірка коду / сервери MCP) ====
-    "Copilot reviews your pull requests, flagging bugs and suggesting improvements as inline comments. <a>Learn more about Copilot code review.</a>": "Copilot перевіряє ваші запити на злиття, позначає помилки та пропонує покращення у вигляді вбудованих коментарів. <a>Докладніше про перевірку коду Copilot</a>.",
+    "Copilot reviews your pull requests, flagging bugs and suggesting improvements as inline comments. <a>Learn more about Copilot code review.</a>": "Copilot перевіряє ваші запити на злиття, позначає помилки та пропонує покращення у вигляді вбудованих коментарів. <a>Докладніше про перевірку коду Copilot.</a>",
     "No Copilot code review access": "Немає доступу до перевірки коду Copilot",
     "Copilot code review isn't enabled for your account, but these settings still apply to people who have access to Copilot code review.": "Для вашого облікового запису перевірку коду Copilot не ввімкнено, але ці налаштування застосовуються до користувачів, які мають до неї доступ.",
     "Learn more about review effort level pricing.": "Докладніше про вартість різних рівнів ретельності перевірки.",
@@ -3428,7 +3428,7 @@
     "Show high only": "Показувати лише коментарі з високим рівнем критичності",
     "Filters out low and medium severity comments": "Приховує коментарі з низьким і середнім рівнем критичності",
     "Use custom instructions": "Використовувати власні інструкції",
-    "Copilot references instruction files in this repository. Organization custom instructions apply regardless of this setting. <a>Learn more about custom instructions.</a>": "Copilot враховує файли інструкцій у цьому репозиторії. Власні інструкції організації застосовуються незалежно від цього параметра. <a>Докладніше про власні інструкції</a>.",
+    "Copilot references instruction files in this repository. Organization custom instructions apply regardless of this setting. <a>Learn more about custom instructions.</a>": "Copilot враховує файли інструкцій у цьому репозиторії. Власні інструкції організації застосовуються незалежно від цього параметра. <a>Докладніше про власні інструкції.</a>",
     "Secret Protection AI Scan": "Сканування ШІ для захисту секретів",
     "Uses machine learning and known patterns to detect secrets when Copilot reviews pull requests. Scans use <a>Secret Protection AI credits</a>.": "Використовує машинне навчання та відомі шаблони для виявлення секретів під час перевірки Copilot запитів на злиття. Для сканування витрачаються <a>кредити ШІ для захисту секретів</a>.",
     "License compliance": "Відповідність ліцензіям",
@@ -3437,7 +3437,7 @@
     "Checks dependencies added in pull request diffs for known security vulnerabilities and advisories during code reviews. <a>Learn more about Dependabot alerts</a>. Scans add to the <a>AI credits a review uses</a>.": "Під час перевірки коду аналізує залежності, додані в змінах запиту на злиття, на наявність відомих вразливостей і попереджень безпеки. <a>Докладніше про сповіщення Dependabot</a>. Сканування збільшує витрати <a>кредитів ШІ на перевірку</a>.",
     "Copilot approvals can count toward merge requirements.": "Схвалення Copilot можуть зараховуватися до вимог для злиття.",
     "Automatic code review": "Автоматична перевірка коду",
-    "Use rulesets to request a review when a pull request is opened, on each new push, or while it is still a draft. <a>Learn more about automatic code review.</a>": "Використовуйте набори правил, щоб запитувати перевірку після відкриття запиту на злиття, кожного нового надсилання змін або ще на етапі чернетки. <a>Докладніше про автоматичну перевірку коду</a>.",
+    "Use rulesets to request a review when a pull request is opened, on each new push, or while it is still a draft. <a>Learn more about automatic code review.</a>": "Використовуйте набори правил, щоб запитувати перевірку після відкриття запиту на злиття, кожного нового надсилання змін або ще на етапі чернетки. <a>Докладніше про автоматичну перевірку коду.</a>",
     "View all rulesets": "Переглянути всі набори правил",
     "Access and licensing": "Доступ і ліцензування",
     "Block reviews requested with an external Copilot license": "Блокувати перевірки, запитані за зовнішньою ліцензією Copilot",
@@ -3474,7 +3474,7 @@
     "Supported agents": "Підтримувані агенти",
     "This MCP configuration applies to Copilot in the cloud and Copilot code review. IDEs and Copilot CLI use their own MCP configuration.": "Ця конфігурація MCP застосовується до Copilot у хмарі та перевірки коду Copilot. IDE та Copilot CLI використовують власні конфігурації MCP.",
     "With MCP, you can extend the capabilities of Copilot in the cloud and Copilot code review by connecting them to other tools and services. The <a>GitHub</a> and <a>Playwright</a> MCP servers are enabled by default.": "За допомогою MCP можна розширити можливості Copilot у хмарі та перевірки коду Copilot, підключивши їх до інших інструментів і служб. Сервери MCP <a>GitHub</a> і <a>Playwright</a> увімкнено за замовчуванням.",
-    "You can configure your own MCP servers by adding JSON configuration below. MCP servers can optionally access secrets defined in the repository's <code>copilot</code> environment. <a>Learn more about configuring MCP servers.</a>": "Нижче можна налаштувати власні сервери MCP, додавши конфігурацію JSON. За потреби сервери MCP можуть отримувати доступ до секретів, визначених у середовищі <code>copilot</code> репозиторію. <a>Докладніше про налаштування серверів MCP</a>.",
+    "You can configure your own MCP servers by adding JSON configuration below. MCP servers can optionally access secrets defined in the repository's <code>copilot</code> environment. <a>Learn more about configuring MCP servers.</a>": "Нижче можна налаштувати власні сервери MCP, додавши конфігурацію JSON. За потреби сервери MCP можуть отримувати доступ до секретів, визначених у середовищі <code>copilot</code> репозиторію. <a>Докладніше про налаштування серверів MCP.</a>",
     "Manage Dreaming for this repository. Only repository administrators can change this setting.": "Керуйте функцією Dreaming для цього репозиторію. Змінювати цей параметр можуть лише адміністратори репозиторію.",
     "Dreaming works in the background to improve the memories and guidance Copilot uses in future coding sessions and code reviews.": "Dreaming працює у фоновому режимі, щоб покращувати пам’ять і рекомендації, які Copilot використовує в майбутніх сеансах програмування та під час перевірки коду.",
     "<strong>Memories are fully managed.</strong> Dreaming applies memory changes automatically, without a pull request or manual approval.": "<strong>Пам’ять повністю керується автоматично.</strong> Dreaming автоматично застосовує зміни до пам’яті без запиту на злиття чи ручного схвалення.",
@@ -3496,7 +3496,7 @@
     // ==== Додано у версії 0.4.0: Нова сторінка запиту на злиття (огляд, блок злиття, бічна панель) ====
     "Ready to merge. Workflow approval is still pending. Click to view details in the merge panel.": "Готово до злиття. Очікується схвалення робочого процесу. Натисніть, щоб переглянути подробиці на панелі злиття.",
     "Some checks are waiting for approval": "Деякі перевірки очікують на схвалення",
-    "This workflow requires approval from a maintainer. <a>Learn more about approving workflows.</a>": "Цей робочий процес потребує схвалення супроводжувача. <a>Докладніше про схвалення робочих процесів</a>.",
+    "This workflow requires approval from a maintainer. <a>Learn more about approving workflows.</a>": "Цей робочий процес потребує схвалення супроводжувача. <a>Докладніше про схвалення робочих процесів.</a>",
     "Approve workflows to run": "Схвалити запуск робочих процесів",
     "First-time contributor": "Новий учасник",
     "Copy head branch name": "Копіювати назву вихідної гілки",
@@ -3566,7 +3566,7 @@
 
     // ==== Додано у версії 0.4.0: Налаштування репозиторію > хмарний агент Copilot ====
     "Copilot in the cloud": "Copilot у хмарі",
-    "With Copilot in the cloud, developers can delegate tasks to Copilot, freeing them to focus on the creative, complex, and high-impact work that matters most. Simply assign a task to Copilot, wait for the agent to request review, then leave feedback on the pull request to iterate. <a>Learn more in the docs.</a>": "З Copilot у хмарі розробники можуть доручати завдання Copilot і зосереджуватися на творчій, складній та найважливішій роботі. Просто призначте завдання Copilot, дочекайтеся запиту агента на перевірку, а потім залиште відгук у запиті на злиття, щоб продовжити роботу. <a>Докладніше в документації</a>.",
+    "With Copilot in the cloud, developers can delegate tasks to Copilot, freeing them to focus on the creative, complex, and high-impact work that matters most. Simply assign a task to Copilot, wait for the agent to request review, then leave feedback on the pull request to iterate. <a>Learn more in the docs.</a>": "З Copilot у хмарі розробники можуть доручати завдання Copilot і зосереджуватися на творчій, складній та найважливішій роботі. Просто призначте завдання Copilot, дочекайтеся запиту агента на перевірку, а потім залиште відгук у запиті на злиття, щоб продовжити роботу. <a>Докладніше в документації.</a>",
     "Choose which repositories Copilot in the cloud should be enabled in. You can select up to 500 repositories or enable all repositories. To be able to assign an issue to Copilot, the user must have access to Copilot in the cloud and it must be enabled for the repository.": "Виберіть репозиторії, у яких потрібно ввімкнути Copilot у хмарі. Можна вибрати до 500 репозиторіїв або ввімкнути його для всіх. Щоб призначити задачу Copilot, користувач повинен мати доступ до Copilot у хмарі, а цю функцію має бути ввімкнено для відповідного репозиторію.",
     "Let users with write access create automations that run on a schedule or in response to events.": "Дозволити користувачам із доступом на запис створювати автоматизації, які запускаються за розкладом або у відповідь на події.",
     "Let repositories decide": "Дозволити репозиторіям вирішувати самостійно",

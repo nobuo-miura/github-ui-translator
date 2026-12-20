@@ -9,7 +9,7 @@
 [![Validation](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml/badge.svg)](https://github.com/nobuo-miura/github-ui-translator/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-GitHub UI Translator é uma extensão para Chrome, Edge e Firefox que traduz a interface em inglês do GitHub para japonês, chinês simplificado, chinês tradicional, espanhol, alemão, português do Brasil, coreano, francês ou russo usando dicionários locais.
+GitHub UI Translator é uma extensão para Chrome, Edge e Firefox que traduz a interface em inglês do GitHub para japonês, chinês simplificado, chinês tradicional, espanhol, alemão, português do Brasil, coreano, francês, russo ou ucraniano usando dicionários locais.
 Ela não depende de APIs externas de tradução nem de serviços em nuvem: toda a tradução é feita localmente no navegador.
 
 ![Resultado da tradução para português](docs/images/screenshot-pt-BR.png)
@@ -36,7 +36,7 @@ A primeira linha mostra a interface original do GitHub em inglês; as linhas seg
 
 ## Limitações
 
-- Atualmente há suporte para japonês, chinês simplificado, chinês tradicional, espanhol, alemão, português do Brasil, coreano, francês e russo. Outros idiomas serão adicionados à medida que a cobertura de tradução aumentar.
+- Atualmente há suporte para japonês, chinês simplificado, chinês tradicional, espanhol, alemão, português do Brasil, coreano, francês, russo e ucraniano. Outros idiomas serão adicionados à medida que a cobertura de tradução aumentar.
 - As datas e os horários relativos que o GitHub exibe com `<relative-time>` aparecem no idioma selecionado. Palavras ao redor, como `opened`, e contagens como `3 commits` podem permanecer em inglês. Conteúdo criado por usuários, como nomes de usuário, também fica de fora. Consulte o [escopo da tradução](docs/translation-scope.md) para saber mais.
 - O GitHub Enterprise Cloud é compatível em `github.com`. Se você usa residência de dados, adicione cada host da empresa (por exemplo, `octo.ghe.com`) na aba "GitHub Enterprise" da página de opções e permita o acesso. O GitHub Enterprise Server não é compatível.
   - Você também pode colar uma URL HTTPS da barra de endereços (por exemplo, `https://octo.ghe.com/orgs/x`). A permissão vale para o site inteiro.
@@ -84,7 +84,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## Uso
 
-- Clique no ícone da extensão na barra de ferramentas para abrir o botão de ativação da tradução e o seletor de idioma. Japonês, chinês simplificado, chinês tradicional, espanhol, alemão, português do Brasil, coreano, francês e russo estão incluídos atualmente; a lista poderá receber novos idiomas quando outros dicionários forem adicionados.
+- Clique no ícone da extensão na barra de ferramentas para abrir o botão de ativação da tradução e o seletor de idioma. Japonês, chinês simplificado, chinês tradicional, espanhol, alemão, português do Brasil, coreano, francês, russo e ucraniano estão incluídos atualmente; a lista poderá receber novos idiomas quando outros dicionários forem adicionados.
 - Enquanto você não escolher um idioma, a extensão segue o idioma de exibição do navegador. Se não houver dicionário para esse idioma, nada é traduzido até você escolher um. Selecione "Automático" no seletor para voltar a esse comportamento.
 - Ao alterar o botão de ativação ou o idioma, as abas abertas do GitHub são recarregadas para aplicar a nova configuração.
 - O pop-up também permite escolher se o cabeçalho global será traduzido e contém um link para este repositório. Alterar essa opção também recarrega as abas do GitHub. A tradução do cabeçalho global fica ativada por padrão e aguarda o término da hidratação do React do GitHub; desative-a se a pesquisa global não abrir.
@@ -109,7 +109,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 
 ## Personalização do dicionário
 
-Você pode adicionar ou alterar traduções editando diretamente o arquivo de dicionário do idioma desejado, por exemplo, `dictionaries/ja.json`, `dictionaries/zh-CN.json`, `dictionaries/zh-TW.json`, `dictionaries/es.json`, `dictionaries/de.json`, `dictionaries/pt-BR.json`, `dictionaries/ko.json`, `dictionaries/fr.json` ou `dictionaries/ru.json`.
+Você pode adicionar ou alterar traduções editando diretamente o arquivo de dicionário do idioma desejado, por exemplo, `dictionaries/ja.json`, `dictionaries/zh-CN.json`, `dictionaries/zh-TW.json`, `dictionaries/es.json`, `dictionaries/de.json`, `dictionaries/pt-BR.json`, `dictionaries/ko.json`, `dictionaries/fr.json`, `dictionaries/ru.json` ou `dictionaries/uk.json`.
 As entradas são agrupadas por tela do GitHub (navegação do repositório, configurações do repositório, configurações da organização etc.). Cada grupo começa com uma linha de comentário `// ====`, facilitando a identificação da tela correspondente e a percepção de mudanças nos textos da interface do GitHub.
 
 ```jsonc
@@ -157,7 +157,8 @@ github-ui-translator/
 │  ├─ pt-BR.json    # Dicionário de português do Brasil
 │  ├─ ko.json       # Dicionário coreano
 │  ├─ fr.json       # Dicionário francês
-│  └─ ru.json       # Dicionário russo
+│  ├─ ru.json       # Dicionário russo
+│  └─ uk.json       # Dicionário ucraniano
 ├─ docs/
 │  ├─ translation-scope.md     # Versão em inglês
 │  └─ translation-scope.ja.md  # Versão em japonês
