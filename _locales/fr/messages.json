@@ -67,6 +67,9 @@
   "languageColumn": {
     "message": "Langue"
   },
+  "contributorsColumn": {
+    "message": "Contributeurs"
+  },
   "entryCountColumn": {
     "message": "Entrées"
   },

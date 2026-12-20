@@ -176,6 +176,15 @@ Las mejoras de las traducciones y los informes de errores son bienvenidos. Son e
 - Puedes informar de errores o solicitar funciones en [Issues](https://github.com/nobuo-miura/github-ui-translator/issues/new/choose)
 - Antes de abrir una pull request, lee la [guía de contribución](.github/CONTRIBUTING.es.md)
 
+### Colaboradores de las traducciones
+
+Gracias a todas las personas que han ayudado con las traducciones.
+
+| Idioma | Colaboradores |
+| --- | --- |
+| Русский | <a href="https://github.com/valfutz"><img src="https://github.com/valfutz.png?size=48" width="24" height="24" alt=""> @valfutz</a> |
+| Українська | <a href="https://github.com/bigvovan"><img src="https://github.com/bigvovan.png?size=48" width="24" height="24" alt=""> @bigvovan</a> |
+
 ## Licencia
 
 [Licencia MIT](./LICENSE)

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { contributorErrors, hasProfileLink } from './contributors.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -62,6 +63,22 @@ function compareKeys(label, expected, actual) {
   if (extra.length > 0) errors.push(`${label}: extra keys: ${extra.join(', ')}`);
 }
 
+const readmePaths = fs.readdirSync(root).filter((entry) => /^README(\.[A-Za-z-]+)?\.md$/.test(entry));
+
+// 翻訳の協力者（任意）の形式と、READMEの協力者の表（手で書く）にプロフィールへのリンクがあるかを確かめる
+function validateContributors(language) {
+  const formatErrors = contributorErrors(language);
+  errors.push(...formatErrors);
+  if (formatErrors.length > 0) return;
+  for (const login of language.contributors ?? []) {
+    for (const readme of readmePaths) {
+      if (!hasProfileLink(readText(readme), login)) {
+        errors.push(`${readme}: missing profile link for translation contributor ${login} (${language.code})`);
+      }
+    }
+  }
+}
+
 const manifest = readJson('manifest.json');
 const languageConfig = readJson('languages.json');
 
@@ -84,6 +101,7 @@ for (const language of Array.isArray(languages) ? languages : []) {
   }
   if (seenCodes.has(language.code)) errors.push(`languages.json: duplicate language code: ${language.code}`);
   seenCodes.add(language.code);
+  validateContributors(language);
 
   const dictionaryPath = `dictionaries/${language.code}.json`;
   if (!fs.existsSync(path.join(root, dictionaryPath))) {

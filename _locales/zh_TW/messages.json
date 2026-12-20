@@ -67,6 +67,9 @@
   "languageColumn": {
     "message": "語言"
   },
+  "contributorsColumn": {
+    "message": "貢獻者"
+  },
   "entryCountColumn": {
     "message": "詞條數"
   },
