@@ -1,0 +1,379 @@
+{
+  "extensionName": {
+    "message": "GitHub UI Translator"
+  },
+  "extensionDescription": {
+    "message": "Перекладає інтерфейс GitHub локально за допомогою вбудованих мовних словників."
+  },
+  "actionTitle": {
+    "message": "GitHub UI Translator"
+  },
+  "translationToggleLabel": {
+    "message": "Увімкнути або вимкнути переклад"
+  },
+  "translationEnabledStatus": {
+    "message": "УВІМКНЕНО: перекладати інтерфейс GitHub"
+  },
+  "translationDisabledStatus": {
+    "message": "ВИМКНЕНО: показувати оригінальний англійський інтерфейс"
+  },
+  "languageLabel": {
+    "message": "Мова"
+  },
+  "autoLanguageOption": {
+    "message": "Автоматично ($LANGUAGE$)",
+    "placeholders": {
+      "language": {
+        "content": "$1"
+      }
+    }
+  },
+  "noTranslationOption": {
+    "message": "без перекладу"
+  },
+  "unsupportedBrowserLanguageStatus": {
+    "message": "Для мови вашого браузера немає словника, тому переклад не виконується. Виберіть мову перекладу."
+  },
+  "globalHeaderTranslationLabel": {
+    "message": "Перекладати глобальну панель навігації"
+  },
+  "globalHeaderTranslationToggleLabel": {
+    "message": "Увімкнути або вимкнути переклад глобальної панелі навігації"
+  },
+  "globalHeaderTranslationWarning": {
+    "message": "Якщо глобальний пошук перестане відкриватися (наприклад, одразу після запуску браузера), вимкніть цей параметр."
+  },
+  "showOriginalLabel": {
+    "message": "Показувати оригінальний текст при наведенні"
+  },
+  "showOriginalToggleLabel": {
+    "message": "Увімкнути або вимкнути показ оригінального англійського тексту при наведенні"
+  },
+  "showOriginalHint": {
+    "message": "Наведіть вказівник на перекладений текст, щоб побачити англійський оригінал. Це допоможе запропонувати кращий переклад."
+  },
+  "translationRequestLink": {
+    "message": "Запропонувати переклад"
+  },
+  "repositoryLink": {
+    "message": "GitHub UI Translator на GitHub"
+  },
+  "settingsTitle": {
+    "message": "GitHub UI Translator — налаштування"
+  },
+  "dictionaryInfoHeading": {
+    "message": "Відомості про словники"
+  },
+  "languageColumn": {
+    "message": "Мова"
+  },
+  "entryCountColumn": {
+    "message": "Кількість записів"
+  },
+  "dictionaryCount": {
+    "message": "Записів: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dictionaryLoadError": {
+    "message": "Помилка завантаження"
+  },
+  "languageListLoadError": {
+    "message": "Не вдалося завантажити список мов"
+  },
+  "versionLabel": {
+    "message": "Версія: $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "altClickEditLabel": {
+    "message": "Редагувати переклад за допомогою Alt+клацання"
+  },
+  "altClickEditToggleLabel": {
+    "message": "Увімкнути або вимкнути редагування перекладу за допомогою Alt+клацання"
+  },
+  "altClickEditHint": {
+    "message": "Клацніть перекладений текст, утримуючи Alt (Option на Mac), щоб змінити переклад або запропонувати покращення."
+  },
+  "userDictionaryLink": {
+    "message": "Керувати власними перекладами"
+  },
+  "editorTitle": {
+    "message": "Редагування перекладу"
+  },
+  "originalTextLabel": {
+    "message": "Оригінальний англійський текст"
+  },
+  "bundledTranslationLabel": {
+    "message": "Вбудований переклад"
+  },
+  "yourTranslationLabel": {
+    "message": "Ваш переклад"
+  },
+  "keepEnglishLabel": {
+    "message": "Показувати англійською (не перекладати)"
+  },
+  "editorHint": {
+    "message": "Після збереження ця вкладка перезавантажиться. На інших відкритих вкладках GitHub зміни з’являться після їх перезавантаження. Ваш переклад зберігається лише на цьому пристрої. Для керування всіма власними перекладами відкрийте сторінку налаштувань розширення."
+  },
+  "suggestImprovementButton": {
+    "message": "Запропонувати на GitHub"
+  },
+  "resetToBundledButton": {
+    "message": "Відновити вбудований переклад"
+  },
+  "cancelButton": {
+    "message": "Скасувати"
+  },
+  "saveButton": {
+    "message": "Зберегти"
+  },
+  "issueTooLongError": {
+    "message": "Пропозиція надто довга, щоб відкрити її на GitHub. Виберіть менше рядків."
+  },
+  "issueTooManyError": {
+    "message": "За раз можна запропонувати не більше ніж $MAX$ рядків.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "userDictErrorEmpty": {
+    "message": "Введіть переклад."
+  },
+  "userDictErrorTooLong": {
+    "message": "Переклад надто довгий."
+  },
+  "userDictErrorCodeText": {
+    "message": "Залиште текст усередині <code>…</code> таким, як в оригіналі. Код на сторінці не перекладається."
+  },
+  "userDictErrorCycle": {
+    "message": "Цей переклад утворить цикл з іншим вашим перекладом (A → B → A), тому жоден із них не застосовуватиметься. Виберіть інший переклад."
+  },
+  "userDictErrorCycleOnReset": {
+    "message": "Скидання цього запису утворить цикл з іншим вашим перекладом, через що той більше не застосовуватиметься. Спочатку змініть той переклад."
+  },
+  "unsavedEditHidden": {
+    "message": "Ваш переклад для «$SOURCE$» не збережено. Покажіть цей запис, виправте або скиньте його та спробуйте ще раз.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "userDictErrorTags": {
+    "message": "Збережіть ті самі теги (наприклад, <a>…</a>) у тому самому порядку, що й в оригіналі."
+  },
+  "userDictErrorTagPosition": {
+    "message": "Не додавайте текст туди, де його немає в оригіналі (на початку, в кінці або між тегами). Перефразуйте переклад, залишивши ці місця порожніми."
+  },
+  "userDictSaveError": {
+    "message": "Не вдалося зберегти переклад. Можливо, сховище браузера заповнене. Введений текст збережено."
+  },
+  "userDictionaryHeading": {
+    "message": "Ваші переклади"
+  },
+  "userDictionaryDescription": {
+    "message": "Змінюйте вбудовані переклади лише для свого браузера. Ваші переклади зберігаються на цьому пристрої та мають пріоритет над вбудованим словником. Залиште поле порожнім, щоб використовувати вбудований переклад."
+  },
+  "searchPlaceholder": {
+    "message": "Пошук за оригіналом або перекладом"
+  },
+  "editedOnlyLabel": {
+    "message": "Лише змінені"
+  },
+  "selectAllLabel": {
+    "message": "Вибрати всі показані змінені рядки"
+  },
+  "selectRowLabel": {
+    "message": "Вибрати «$TEXT$»",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
+  },
+  "suggestSelectedButton": {
+    "message": "Запропонувати вибране на GitHub ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "originalColumn": {
+    "message": "Оригінал (англійською)"
+  },
+  "bundledColumn": {
+    "message": "Вбудований переклад"
+  },
+  "yourTranslationColumn": {
+    "message": "Ваш переклад"
+  },
+  "keepEnglishColumn": {
+    "message": "Залишити англійською"
+  },
+  "suggestButton": {
+    "message": "Запропонувати"
+  },
+  "resetButton": {
+    "message": "Скинути"
+  },
+  "bundledChangedNote": {
+    "message": "Вбудований переклад змінився після вашого редагування."
+  },
+  "showingFirstRows": {
+    "message": "Показано перші $SHOWN$ із $TOTAL$ рядків. Скористайтеся пошуком, щоб звузити список.",
+    "placeholders": {
+      "shown": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "noMatchingRows": {
+    "message": "Відповідних рядків не знайдено."
+  },
+  "savedStatus": {
+    "message": "Збережено. Перезавантажте відкриті вкладки GitHub, щоб застосувати зміни."
+  },
+  "backupHeading": {
+    "message": "Резервне копіювання та відновлення"
+  },
+  "exportButton": {
+    "message": "Експортувати"
+  },
+  "importButton": {
+    "message": "Імпортувати"
+  },
+  "resetAllButton": {
+    "message": "Скинути всі переклади цієї мови"
+  },
+  "resetAllConfirm": {
+    "message": "Скинути всі ваші переклади для мови $LANGUAGE$? Цю дію не можна скасувати.",
+    "placeholders": {
+      "language": {
+        "content": "$1"
+      }
+    }
+  },
+  "backupNote": {
+    "message": "Експорт зберігає ваші переклади для всіх мов у файлі JSON. Імпорт об’єднує вміст файлу з вашими поточними перекладами."
+  },
+  "importResult": {
+    "message": "Імпортовано рядків: $IMPORTED$ (пропущено: $SKIPPED$).",
+    "placeholders": {
+      "imported": {
+        "content": "$1"
+      },
+      "skipped": {
+        "content": "$2"
+      }
+    }
+  },
+  "importError": {
+    "message": "Не вдалося імпортувати цей файл."
+  },
+  "excludePageLabel": {
+    "message": "Не перекладати цю сторінку"
+  },
+  "excludeRepositoryLabel": {
+    "message": "Не перекладати цей репозиторій"
+  },
+  "exclusionUnavailableHint": {
+    "message": "Відкрийте сторінку GitHub, щоб вимкнути переклад цієї сторінки або репозиторію."
+  },
+  "pageExcludedStatus": {
+    "message": "Ця сторінка не перекладається"
+  },
+  "exclusionsHeading": {
+    "message": "Сторінки без перекладу"
+  },
+  "exclusionsDescription": {
+    "message": "Сторінки й репозиторії, переклад яких ви вимкнули у спливному вікні. Вилучіть запис зі списку, щоб знову перекладати його."
+  },
+  "exclusionTypeColumn": {
+    "message": "Тип"
+  },
+  "exclusionTargetColumn": {
+    "message": "Сторінка або репозиторій"
+  },
+  "exclusionTypePage": {
+    "message": "Сторінка"
+  },
+  "exclusionTypeRepository": {
+    "message": "Репозиторій"
+  },
+  "removeExclusionButton": {
+    "message": "Вилучити"
+  },
+  "exclusionsEmpty": {
+    "message": "Немає сторінок або репозиторіїв, виключених із перекладу."
+  },
+  "exclusionSaveError": {
+    "message": "Не вдалося зберегти налаштування. Можливо, сховище браузера переповнене."
+  },
+  "exclusionLoadError": {
+    "message": "Не вдалося завантажити список сторінок без перекладу."
+  },
+  "enterpriseHeading": {
+    "message": "GitHub Enterprise"
+  },
+  "enterpriseRevokeButton": {
+    "message": "Вилучити дозвіл"
+  },
+  "enterpriseRetryButton": {
+    "message": "Повторити спробу"
+  },
+  "enterprisePermissionError": {
+    "message": "Не вдалося змінити дозвіл."
+  },
+  "enterpriseDescription": {
+    "message": "Надайте доступ до кожного сайту GitHub Enterprise Cloud із резидентним зберіганням даних. Якщо вставити URL-адресу сторінки, доступ буде надано до всього сайту. GitHub Enterprise Server не підтримується."
+  },
+  "enterpriseFirefoxNote": {
+    "message": "У менеджері додатків Firefox не потрібно надавати доступ до *.ghe.com. Додайте тут кожен сайт, який потрібно перекладати."
+  },
+  "enterpriseHostLabel": {
+    "message": "Піддомен Enterprise, ім’я хоста або HTTPS-адреса"
+  },
+  "enterpriseAllowButton": {
+    "message": "Додати сайт"
+  },
+  "enterpriseAllowedStatus": {
+    "message": "Нижче наведено сайти, до яких дозволено доступ. Перезавантажте сторінки, які вже були відкриті."
+  },
+  "enterpriseNotAllowedStatus": {
+    "message": "Немає сайтів з індивідуально наданим дозволом."
+  },
+  "enterpriseInvalidHost": {
+    "message": "Введіть піддомен, ім’я хоста або HTTPS-адресу, наприклад octo, octo.ghe.com або https://octo.ghe.com/orgs/x."
+  },
+  "enterpriseDuplicate": {
+    "message": "Доступ до цього сайту вже дозволено."
+  },
+  "enterpriseDenied": {
+    "message": "У доступі відмовлено."
+  },
+  "enterpriseLoadError": {
+    "message": "Не вдалося перевірити дозволи."
+  },
+  "enterpriseRegistrationError": {
+    "message": "Не вдалося оновити список сайтів для перекладу. Спробуйте ще раз."
+  },
+  "enterpriseWildcard": {
+    "message": "Для перекладу потрібно окремо надати дозвіл для кожного сайту. Перш ніж додавати сайти, вилучіть дозвіл для *.ghe.com."
+  },
+  "enterpriseRemoveWildcard": {
+    "message": "Вилучити дозвіл для *.ghe.com"
+  }
+}

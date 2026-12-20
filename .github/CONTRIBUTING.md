@@ -40,7 +40,7 @@ Dictionary validation and tests use Node.js. Install the test dependencies with 
 
 ## Editing the dictionaries
 
-Translations live in `dictionaries/<code>.json` — currently [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json), and [`ru.json`](/dictionaries/ru.json).
+Translations live in `dictionaries/<code>.json` — currently [`ja.json`](/dictionaries/ja.json), [`zh-CN.json`](/dictionaries/zh-CN.json), [`zh-TW.json`](/dictionaries/zh-TW.json), [`es.json`](/dictionaries/es.json), [`de.json`](/dictionaries/de.json), [`pt-BR.json`](/dictionaries/pt-BR.json), [`ko.json`](/dictionaries/ko.json), [`fr.json`](/dictionaries/fr.json), [`ru.json`](/dictionaries/ru.json), and [`uk.json`](/dictionaries/uk.json).
 
 ```jsonc
 {
@@ -99,6 +99,7 @@ Values must be non-empty strings. Duplicate keys within one file are an error.
 | Korean | `ko` | `_locales/ko` |
 | French | `fr` | `_locales/fr` |
 | Russian | `ru` | `_locales/ru` |
+| Ukrainian | `uk` | `_locales/uk` |
 
 A directory named `_locales/zh-CN` or `_locales/pt-BR` is ignored by the browser. Nothing catches this: `scripts/validate.mjs` compares message keys between whatever locale directories exist, but never checks them against the codes in `languages.json`. The extension UI and metadata silently fall back to English.
 

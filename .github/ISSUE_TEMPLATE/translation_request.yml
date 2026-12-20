@@ -40,6 +40,7 @@ body:
         - Korean
         - French
         - Russian
+        - Ukrainian
     validations:
       required: true
 
