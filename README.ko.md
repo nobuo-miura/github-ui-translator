@@ -15,11 +15,11 @@ GitHub UI Translator는 로컬 사전을 사용해 GitHub의 영어 UI를 일본
 ![한국어 번역 결과](docs/images/screenshot-ko.png)
 
 <details>
-<summary>9개 언어의 스크린샷</summary>
+<summary>10개 언어의 스크린샷</summary>
 
 첫 번째 행은 GitHub의 원본 영어 UI이며, 그 아래 각 행은 언어별 번역 결과입니다.
 
-![9개 언어의 번역 결과](docs/images/languages.png)
+![10개 언어의 번역 결과](docs/images/languages.png)
 
 </details>
 

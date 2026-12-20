@@ -15,11 +15,11 @@ Elle ne dépend d’aucune API de traduction ni d’aucun service cloud externe 
 ![Résultat de la traduction en français](docs/images/screenshot-fr.png)
 
 <details>
-<summary>Captures d’écran en 9 langues</summary>
+<summary>Captures d’écran en 10 langues</summary>
 
 La première ligne montre l’interface anglaise d’origine de GitHub ; chaque ligne suivante présente le résultat dans une langue.
 
-![Résultats de traduction en 9 langues](docs/images/languages.png)
+![Résultats de traduction en 10 langues](docs/images/languages.png)
 
 </details>
 
