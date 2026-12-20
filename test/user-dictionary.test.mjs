@@ -144,7 +144,7 @@ describe('改善Issueの送信URL', () => {
       assert.match(template, new RegExp(`id: ${id}\\n`), id);
     }
     for (const option of ['A single string', 'Multiple strings', ...Object.values(shared.ISSUE_LANGUAGE_LABELS)]) {
-      assert.match(template, new RegExp(`- ${option.replace(/[()]/g, '\\$&')}\\n`), option);
+      assert.match(template, new RegExp(`- ${RegExp.escape(option)}\\n`), option);
     }
     const codes = JSON.parse(readRepoFile('languages.json')).languages.map(({ code }) => code);
     assert.deepEqual(Object.keys(shared.ISSUE_LANGUAGE_LABELS), codes);
