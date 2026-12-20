@@ -2234,7 +2234,69 @@
       if (el.closest('react-partial:not(.loaded)')) continue;
       if (el.getAttribute('lang') !== relativeTimeLang) el.setAttribute('lang', relativeTimeLang);
       if (!el.hasAttribute('prefix')) el.setAttribute('prefix', '');
+      fixNarrowRelativeTime(el);
     }
+  }
+
+  // format="micro"かつtense指定ありの<relative-time>（Issue一覧の"8h ago"等）は、
+  // format-style属性に関係なくIntl.RelativeTimeFormatのnarrowで書式化される。
+  // フランス語・ロシア語等ではnarrowが"-3 sem."のように符号だけで過去・未来を表すため、
+  // 描画後の表示文字列を同じ数値・単位のshort（"il y a 3 sem."）に置き換える。
+  // narrowで符号が付かない言語（ja、de、es等）や、書式が一致しない文字列は変更しない
+  const RELATIVE_TIME_UNITS = ['second', 'minute', 'hour', 'day', 'week', 'month', 'year'];
+  const narrowRelativeFormats = new Map();
+
+  function getNarrowRelativeFormats(lang) {
+    if (narrowRelativeFormats.has(lang)) return narrowRelativeFormats.get(lang);
+    let formats = null;
+    try {
+      const narrow = new Intl.RelativeTimeFormat(lang, { numeric: 'always', style: 'narrow' });
+      const short = new Intl.RelativeTimeFormat(lang, { numeric: 'always', style: 'short' });
+      // 過去・未来のどちらかが符号で始まる言語だけを対象にする
+      const signed = /^[-+\u2212]/;
+      if (signed.test(narrow.format(-3, 'week')) || signed.test(narrow.format(3, 'week'))) {
+        formats = { narrow, short };
+      }
+    } catch {
+      // Intl.RelativeTimeFormatが使えない、または未対応の言語タグ
+    }
+    narrowRelativeFormats.set(lang, formats);
+    return formats;
+  }
+
+  function convertNarrowRelativeTime(text, lang) {
+    const formats = getNarrowRelativeFormats(lang);
+    const digits = text.replace(/\D/g, '');
+    if (!formats || !digits) return text;
+    const n = Number(digits);
+    for (const unit of RELATIVE_TIME_UNITS) {
+      for (const value of [-n, n]) {
+        if (formats.narrow.format(value, unit) === text) return formats.short.format(value, unit);
+      }
+    }
+    return text;
+  }
+
+  function fixNarrowRelativeTime(el) {
+    if (!relativeTimeLang || el.getAttribute('lang') !== relativeTimeLang) return;
+    const span = el.shadowRoot?.querySelector('[part="root"]');
+    if (!span) return;
+    const text = span.textContent;
+    const converted = convertNarrowRelativeTime(text, relativeTimeLang);
+    if (converted !== text) span.textContent = converted;
+  }
+
+  // 表示は時間の経過やlang属性の変更で要素自身が書き換えるため、書き換えのたびに
+  // 発火するrelative-time-updatedイベント（bubbles・composed）で毎回置き換える。
+  // 翻訳の可否はhandleMutationsと同じ順に確かめる。権限の確認中（一時停止）は何もせず、
+  // 確認を終えたらページ全体の翻訳し直し（localizeRelativeTimes）で置き換える。
+  // 除外したページへ移ってリロードを待っている間も置き換えない
+  function handleRelativeTimeUpdated(event) {
+    if (isPaused()) return;
+    checkNavigation();
+    if (isPaused() || reloadPendingPath !== null) return;
+    const el = event.target;
+    if (el instanceof Element && el.localName === 'relative-time') fixNarrowRelativeTime(el);
   }
 
   function translateElement(el, dict) {
@@ -2577,6 +2639,7 @@
     if (editOnAltClick) enableAltClickEditor(language, bundled);
     // 言語コード（ja、zh-CN、pt-BR等）はそのままBCP 47の言語タグとして使える
     relativeTimeLang = language;
+    document.addEventListener('relative-time-updated', handleRelativeTimeUpdated, { capture: true, signal: stopSignal });
 
     // SPA対応: GitHubの動的DOM更新に追従する
     // 自分の書き込みもcharacterDataミューテーションとして観測されるため、翻訳処理の

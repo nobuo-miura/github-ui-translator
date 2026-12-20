@@ -1681,4 +1681,62 @@ describe('日付表示（relative-time）', () => {
     });
     assert.equal(page.document.querySelector('#a').hasAttribute('lang'), false);
   });
+
+  describe('narrowで符号だけになる表示（format="micro"）', () => {
+    // 実際の要素と同じく、表示文字列をShadow DOMの<span part="root">に書き、
+    // relative-time-updatedイベント（bubbles・composed）を発火する
+    function render(el, text) {
+      const root = el.shadowRoot ?? el.attachShadow({ mode: 'open' });
+      root.innerHTML = `<span part="root">${text}</span>`;
+      el.dispatchEvent(new page.window.Event('relative-time-updated', { bubbles: true, composed: true }));
+      return root.querySelector('span').textContent;
+    }
+
+    const BODY = '<relative-time id="a" format="micro" tense="past" datetime="2026-09-09T00:00:00Z"></relative-time>';
+
+    it('フランス語は"-3 sem."を"il y a 3 sem."に、未来の"+3 sem."を"dans 3 sem."にする', async () => {
+      page = await loadPage({ url: REPO_URL, dict: DICT, settings: { language: 'fr' }, body: BODY });
+      const el = page.document.querySelector('#a');
+      assert.equal(render(el, '-3 sem.'), 'il y a 3 sem.');
+      // shortの"h"・"j"の前はIntlの出力どおりノーブレークスペースになる
+      assert.equal(render(el, '-8 h'), 'il y a 8\u00a0h');
+      assert.equal(render(el, '+3 sem.'), 'dans 3 sem.');
+    });
+
+    it('ロシア語は"-3 нед."を"3 нед. назад"にする', async () => {
+      page = await loadPage({ url: REPO_URL, dict: DICT, settings: { language: 'ru' }, body: BODY });
+      const el = page.document.querySelector('#a');
+      assert.equal(render(el, '-3 нед.'), '3 нед. назад');
+      assert.equal(render(el, '-5 ч'), '5 ч назад');
+    });
+
+    it('narrowで符号が付かない言語の表示は変更しない', async () => {
+      page = await loadPage({ url: REPO_URL, dict: DICT, settings: { language: 'de' }, body: BODY });
+      assert.equal(render(page.document.querySelector('#a'), 'vor 3 Wo.'), 'vor 3 Wo.');
+    });
+
+    it('narrowの書式と一致しない文字列（絶対日付等）は変更しない', async () => {
+      page = await loadPage({ url: REPO_URL, dict: DICT, settings: { language: 'fr' }, body: BODY });
+      const el = page.document.querySelector('#a');
+      assert.equal(render(el, '9 sept.'), '9 sept.');
+      assert.equal(render(el, '-3 semaines'), '-3 semaines');
+    });
+
+    it('lang属性が翻訳先の言語でない要素は変更しない', async () => {
+      page = await loadPage({ url: REPO_URL, dict: DICT, settings: { language: 'fr' }, body: BODY });
+      const el = page.document.querySelector('#a');
+      el.setAttribute('lang', 'ru');
+      assert.equal(render(el, '-3 sem.'), '-3 sem.');
+    });
+
+    it('表示済みの要素が後から追加された場合も置き換える', async () => {
+      page = await loadPage({ url: REPO_URL, dict: DICT, settings: { language: 'fr' }, body: '<div id="d"></div>' });
+      const el = page.document.createElement('relative-time');
+      el.setAttribute('lang', 'fr');
+      el.attachShadow({ mode: 'open' }).innerHTML = '<span part="root">-2 j</span>';
+      page.document.querySelector('#d').append(el);
+      await page.settle();
+      assert.equal(el.shadowRoot.textContent, 'il y a 2\u00a0j');
+    });
+  });
 });
