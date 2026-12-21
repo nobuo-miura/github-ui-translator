@@ -1682,6 +1682,380 @@ describe('インライン要素で分割された文の翻訳', () => {
   });
 });
 
+describe('隣り合うテキストノードに分かれた文言の翻訳', () => {
+  const DISCUSSION_URL = 'https://github.com/octo/repo/discussions/1';
+  const SPLIT_DICT = { Update: '更新', 'Update comment': 'コメントを更新' };
+
+  // Reactは {"Update "}{"comment"} のように、1つの要素の中にテキストノードを分けて作る。
+  // HTMLの文字列からは作れないため、DOM APIでテキストノードを並べたボタンを追加する
+  async function addSplitButton(parts, { editable = false, tag = 'span', after = null } = {}) {
+    const button = page.document.createElement('button');
+    const label = page.document.createElement(tag);
+    label.id = 'label';
+    if (tag === 'span') label.className = 'Button-label';
+    if (tag === 'a') label.setAttribute('href', 'https://docs.github.com/x');
+    for (const part of parts) label.append(page.document.createTextNode(part));
+    button.append(label);
+    if (after !== null) button.append(page.document.createTextNode(after));
+    const host = page.document.querySelector('#host');
+    if (editable) host.setAttribute('contenteditable', 'true');
+    host.append(button);
+    await page.settle();
+    return label;
+  }
+
+  it('分かれたテキストノードをつなげた文言で辞書を引き、片方だけを訳さない', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment']);
+    assert.equal(label.textContent, 'コメントを更新');
+    // 要素の構造は変えず、既存のテキストノードに書き込む
+    assert.equal(label.childNodes.length, 2);
+    assert.equal(label.childNodes[1].nodeValue, '');
+  });
+
+  it('つなげた文言が辞書になければ、これまでどおりテキストノードごとに訳す', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update', ' ', 'discussion']);
+    assert.equal(label.textContent, '更新 discussion');
+  });
+
+  it('空白だけのテキストノードは数えず、文言が1つならそのテキストノードを訳す', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['  ', 'Update', ' ']);
+    assert.equal(label.textContent, '  更新 ');
+  });
+
+  it('編集できる領域の中では、つなげた文言が辞書と一致しても訳さない', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment'], { editable: true });
+    assert.equal(label.textContent, 'Update comment');
+  });
+
+  it('一部のノードだけが書き換えられたら、残りのノードの原文と合わせて引き直す', async () => {
+    page = await loadPage({
+      url: DISCUSSION_URL,
+      dict: { ...SPLIT_DICT, 'Update discussion': 'ディスカッションを更新' },
+      body: '<div id="host"></div>'
+    });
+    const label = await addSplitButton(['Update ', 'discussion']);
+    assert.equal(label.textContent, 'ディスカッションを更新');
+    // Reactは変わったノードだけを書き換える
+    label.childNodes[1].nodeValue = 'comment';
+    await page.settle();
+    assert.equal(label.textContent, 'コメントを更新');
+  });
+
+  it('一部が書き換えられて文全体が辞書になくなったら、原文に戻してノードごとに訳す', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment']);
+    assert.equal(label.textContent, 'コメントを更新');
+    label.childNodes[1].nodeValue = 'release notes';
+    await page.settle();
+    assert.equal(label.textContent, '更新 release notes');
+  });
+
+  for (const change of ['削除', '空文字への変更', '空ノードへの差し替え']) {
+    it(`訳文をまとめて後半が空になったあと、後半の${change}を反映する`, async () => {
+      page = await loadPage({
+        url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>',
+        settings: { showOriginalOnHover: true }
+      });
+      const label = await addSplitButton(['Update ', 'comment']);
+      assert.equal(label.title, 'Update comment');
+      if (change === '削除') label.lastChild.remove();
+      else if (change === '空ノードへの差し替え') label.lastChild.replaceWith(page.document.createTextNode(''));
+      else label.lastChild.data = '';
+      await page.settle();
+      assert.equal(label.textContent, '更新 ');
+      assert.equal(label.title, 'Update');
+    });
+  }
+
+  it('余分なノードを削除して初めて全文が一致したときも訳す', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment', ' extra']);
+    assert.equal(label.textContent, '更新 comment extra');
+    label.lastChild.remove();
+    await page.settle();
+    assert.equal(label.textContent, 'コメントを更新');
+  });
+
+  for (const target of ['div', 'code']) {
+    it(`翻訳対象外の<${target}>へ移したノードは原文に戻し、移動先を翻訳しない`, async () => {
+      page = await loadPage({
+        url: DISCUSSION_URL, dict: { ...SPLIT_DICT, comment: 'コメント' },
+        body: `<${target} id="outside">Update </${target}><div id="host"></div>`
+      });
+      const label = await addSplitButton(['Update ', 'comment']);
+      const outside = page.document.querySelector('#outside');
+      outside.append(label.lastChild);
+      await page.settle();
+      assert.equal(label.textContent, '更新 ');
+      assert.equal(outside.textContent, 'Update comment');
+    });
+  }
+
+  it('取り外したノードを後から走査対象外に追加しても原文が戻る', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment']);
+    const moved = label.lastChild;
+    moved.remove();
+    await page.settle();
+    page.document.querySelector('#host').append(moved);
+    await page.settle();
+    assert.equal(moved.data, 'comment');
+  });
+
+  it('取り外したノードを後から要素に包んでcodeに追加しても原文が戻る', async () => {
+    page = await loadPage({
+      url: DISCUSSION_URL, dict: { ...SPLIT_DICT, comment: 'コメント' },
+      body: '<div id="host"></div><code></code>'
+    });
+    const label = await addSplitButton(['Update ', 'comment']);
+    const moved = label.lastChild;
+    moved.remove();
+    await page.settle();
+    const wrapper = page.document.createElement('span');
+    wrapper.append(moved);
+    page.document.querySelector('code').append(wrapper);
+    await page.settle();
+    assert.equal(page.text('code'), 'comment');
+    assert.equal(label.textContent, '更新 ');
+  });
+
+  it('移動先でページが書き換えたテキストは元の文言に戻さない', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment']);
+    const moved = label.lastChild;
+    page.document.querySelector('#host').append(moved);
+    moved.data = 'Update';
+    await page.settle();
+    assert.equal(moved.data, 'Update');
+  });
+
+  it('翻訳対象外のcodeを挿入したら外側だけを引き直し、取り除いたら全文で訳す', async () => {
+    page = await loadPage({
+      url: DISCUSSION_URL, dict: { ...SPLIT_DICT, new: '新規' }, body: '<div id="host"></div>'
+    });
+    const label = await addSplitButton(['Update ', 'comment']);
+    const code = page.document.createElement('code');
+    code.textContent = 'new ';
+    label.lastChild.before(code);
+    await page.settle();
+    assert.equal(label.innerHTML, '更新 <code>new </code>comment');
+    code.remove();
+    await page.settle();
+    assert.equal(label.textContent, 'コメントを更新');
+  });
+
+  for (const destinationFirst of [false, true]) {
+    it(`空にしたノードを別のボタンに移すと原文が戻る（移動先を先に走査: ${destinationFirst}）`, async () => {
+      page = await loadPage({
+        url: DISCUSSION_URL, dict: SPLIT_DICT,
+        body: '<button id="another"></button><div id="host"></div>'
+      });
+      const label = await addSplitButton(['Update ', 'comment']);
+      const another = page.document.querySelector('#another');
+      if (destinationFirst) another.append(' ');
+      const moved = label.lastChild;
+      another.append(moved);
+      await page.settle();
+      assert.equal(label.textContent, '更新 ');
+      assert.equal(moved.data, 'comment');
+      assert.equal(another.textContent.trim(), 'comment');
+    });
+  }
+
+  it('リンク内だけが削除された場合に外側の訳文を戻す', async () => {
+    const raw = readRepoFile('dictionaries/ja.json');
+    page = await loadPage({
+      url: DISCUSSION_URL, settings: { language: 'ja', showOriginalOnHover: true },
+      body: '<button>Learn more about <a href="https://docs.github.com/x">importing git repositories</a>.</button>',
+      fetchImpl: async () => ({ ok: true, text: async () => raw })
+    });
+    assert.equal(page.text('button'), 'Gitリポジトリのインポートについて詳しく見る。');
+    const link = page.document.querySelector('a');
+    link.replaceChildren();
+    await page.settle();
+    assert.equal(page.text('button'), 'Learn more about .');
+    assert.equal(link.parentElement.hasAttribute('title'), false);
+  });
+
+  it('改行の挿入で個別翻訳に戻り、改行を削除すると再び全文で訳す', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment']);
+    const br = page.document.createElement('br');
+    label.lastChild.before(br);
+    await page.settle();
+    assert.equal(label.innerHTML, '更新 <br>comment');
+    br.remove();
+    await page.settle();
+    assert.equal(label.textContent, 'コメントを更新');
+  });
+
+  it('前半だけが先に訳されても、後半の追加時に空白を含む原文で引き直す', async () => {
+    page = await loadPage({
+      url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>',
+      settings: { showOriginalOnHover: true }
+    });
+    const label = await addSplitButton(['  Update ']);
+    assert.equal(label.textContent, '  更新 ');
+    label.append('comment ');
+    await page.settle();
+    assert.equal(label.textContent, '  コメントを更新 ');
+    assert.equal(label.title, 'Update comment');
+    label.lastChild.remove();
+    await page.settle();
+    assert.equal(label.textContent, '  更新 ');
+    assert.equal(label.title, 'Update');
+  });
+
+  it('削除後に残った文言が辞書にないときは古い原文のツールチップも消す', async () => {
+    page = await loadPage({
+      url: DISCUSSION_URL, dict: { 'Update comment': 'コメントを更新' },
+      body: '<div id="host"></div>', settings: { showOriginalOnHover: true }
+    });
+    const label = await addSplitButton(['Update ', 'comment']);
+    label.lastChild.remove();
+    await page.settle();
+    assert.equal(label.textContent, 'Update ');
+    assert.equal(label.hasAttribute('title'), false);
+  });
+
+  it('後から全文が「英語のまま表示」に一致したら個別訳を戻す', async () => {
+    page = await loadPage({
+      url: DISCUSSION_URL, dict: { ...SPLIT_DICT, 'Update comment': 'Update comment' },
+      body: '<div id="host"></div>', settings: { showOriginalOnHover: true }
+    });
+    const label = await addSplitButton(['Update ']);
+    label.append('comment');
+    await page.settle();
+    assert.equal(label.textContent, 'Update comment');
+    assert.equal(label.hasAttribute('title'), false);
+  });
+
+  for (const change of ['変更', '削除']) {
+    it(`英語のまま表示した文の後半を${change}したら、前半の個別翻訳に戻る`, async () => {
+      page = await loadPage({
+        url: DISCUSSION_URL, dict: { ...SPLIT_DICT, 'Update comment': 'Update comment' },
+        body: '<div id="host"></div>', settings: { showOriginalOnHover: true }
+      });
+      const label = await addSplitButton(['Update ', 'comment']);
+      assert.equal(label.textContent, 'Update comment');
+      if (change === '削除') label.lastChild.remove();
+      else label.lastChild.data = 'other';
+      await page.settle();
+      assert.equal(label.textContent, change === '削除' ? '更新 ' : '更新 other');
+      assert.equal(label.title, 'Update');
+    });
+  }
+
+  it('同じ訳文のノードに差し替えたあとも、部分更新で原文を復元する', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment']);
+    label.firstChild.replaceWith(label.firstChild.data);
+    await page.settle();
+    assert.equal(label.textContent, 'コメントを更新');
+    label.lastChild.data = 'other';
+    await page.settle();
+    assert.equal(label.textContent, '更新 other');
+  });
+
+  for (const keepEnglish of [false, true]) {
+    it(`リンク内だけの更新でも外側の個別翻訳に戻る（英語のまま表示: ${keepEnglish}）`, async () => {
+      const key = 'Update <a>comment</a>';
+      page = await loadPage({
+        url: DISCUSSION_URL,
+        dict: { Update: '更新', [key]: keepEnglish ? key : '更新 <a>コメント</a>' },
+        body: '<button>Update <a href="https://docs.github.com/x">comment</a></button>'
+      });
+      assert.equal(page.text('button'), keepEnglish ? 'Update comment' : '更新 コメント');
+      const link = page.document.querySelector('a');
+      link.firstChild.data = 'other';
+      await page.settle();
+      assert.equal(page.text('button'), '更新 other');
+      assert.equal(link.getAttribute('href'), 'https://docs.github.com/x');
+    });
+  }
+
+  for (const [tag, inner] of [
+    ['a', '<span>comment</span>'],
+    ['a', '<span aria-label="label">comment</span>'],
+    ['code', '<span>comment</span>']
+  ]) {
+    it(`<${tag}>内の${inner}を更新すると個別翻訳に戻り、再一致すれば全文で処理する`, async () => {
+      const key = `Update <${tag}>comment</${tag}>`;
+      const href = tag === 'a' ? ' href="https://docs.github.com/x"' : '';
+      page = await loadPage({
+        url: DISCUSSION_URL, dict: { Update: '更新', [key]: key },
+        body: `<button>Update <${tag}${href}>${inner}</${tag}></button>`
+      });
+      assert.equal(page.text('button'), 'Update comment');
+      const text = page.document.querySelector('span').firstChild;
+      text.data = 'other';
+      await page.settle();
+      assert.equal(page.text('button'), '更新 other');
+      text.data = 'comment';
+      await page.settle();
+      assert.equal(page.text('button'), 'Update comment');
+    });
+  }
+
+  it('リンクの前の文言が削除されたら、リンク内のspanだけでも個別翻訳に戻る', async () => {
+    page = await loadPage({
+      url: DISCUSSION_URL, dict: { comment: 'コメント', 'Update <a>comment</a>': '更新 <a>対象コメント</a>' },
+      body: '<button>Update <a href="https://docs.github.com/x"><span>comment</span></a></button>'
+    });
+    assert.equal(page.text('button'), '更新 対象コメント');
+    page.document.querySelector('button').firstChild.remove();
+    await page.settle();
+    assert.equal(page.text('button'), 'コメント');
+  });
+
+  it('個別翻訳に戻ったあとも、後半の変更で再び全文を訳せる', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment'], { tag: 'a' });
+    label.lastChild.data = 'other';
+    await page.settle();
+    assert.equal(label.textContent, '更新 other');
+    label.lastChild.data = 'comment';
+    await page.settle();
+    assert.equal(label.textContent, 'コメントを更新');
+  });
+
+  for (const tag of ['a', 'strong']) {
+    it(`<${tag}>の中で隣り合うテキストノードも文全体で訳す`, async () => {
+      page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+      const label = await addSplitButton(['Update ', 'comment'], { tag });
+      assert.equal(label.textContent, 'コメントを更新');
+    });
+  }
+
+  it('リンク内でまとめた訳文を外側の文の原文として引き直さない', async () => {
+    page = await loadPage({
+      url: DISCUSSION_URL,
+      dict: { Update: '更新', 'Update comment': 'Star', 'Click <a>Star</a>': 'クリック <a>スター</a>' },
+      body: '<button>Click <a href="https://docs.github.com/x"></a></button>'
+    });
+    const link = page.document.querySelector('a');
+    link.append('Update ', 'comment');
+    await page.settle();
+    assert.equal(page.text('button'), 'Click Star');
+    link.parentElement.append(' ');
+    await page.settle();
+    assert.equal(page.text('button'), 'Click Star ');
+    link.lastChild.data = 'other';
+    await page.settle();
+    assert.equal(page.text('button'), 'Click 更新 other ');
+  });
+
+  it('原文の前後の空白を残し、隣の文字と詰めない', async () => {
+    page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
+    const label = await addSplitButton(['Update ', 'comment '], { after: 'next' });
+    assert.equal(label.parentElement.textContent, 'コメントを更新 next');
+  });
+});
+
 describe('日付表示（relative-time）', () => {
   it('lang属性に翻訳先の言語を設定し、未指定のprefixを空にする', async () => {
     page = await loadPage({

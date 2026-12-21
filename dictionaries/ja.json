@@ -3005,6 +3005,8 @@
     "You can pin up to 4 discussions. They will appear publicly at the top of the discussions page.": "ディスカッションは4件までピン留めできます。ピン留めしたディスカッションは、ディスカッションページの上部に公開で表示されます。",
     "Pin this discussion to this category": "このディスカッションをこのカテゴリにピン留め",
     "Transfer discussion": "ディスカッションを移譲",
+    "Update comment": "コメントを更新",
+    "Update discussion": "ディスカッションを更新",
     "Move this discussion to another repository you own.": "このディスカッションを、自分が所有する別のリポジトリに移します。",
     "Results are limited to top repositories, search to find more.": "上位のリポジトリだけを表示しています。ほかのリポジトリは検索してください。",
     "(Private repository)": "（プライベートリポジトリ）",

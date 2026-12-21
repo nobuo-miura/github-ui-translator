@@ -1526,7 +1526,18 @@
   // 処理済みとしてここに入れる（理由はtranslateMixedContentを参照）
   const writtenTexts = new WeakMap(); // テキストノード -> 書き込んだ（処理済みの）値
   const writtenAttributes = new WeakMap(); // 要素 -> Map(属性名・'value' -> 書き込んだ値)
-  const writtenMixed = new WeakMap(); // タグを含む文の要素 -> 書き込んだ後のtextContent
+  // 全文で処理したノードをDOM順に記録する。自己マッピングや訳文と原文が同じ部分も、
+  // 全文の一致が外れたときに個別翻訳の対象に戻すため、書き換えの有無にかかわらず保持する。
+  const mixedWrites = new WeakMap(); // 要素 -> { entries, children }
+  // 個別翻訳に戻ったあとも、リンク等の内側の変更で外側の文を再照合する
+  const inlineSentences = new WeakSet();
+  // 元の要素と移動先のどちらを先に走査しても、移動したノード自身から原文を取り出せるようにする
+  const mixedOrigins = new WeakMap(); // テキストノード -> { owner, parent, original, written }
+  // 個別に訳したあとで隣のノードが追加・変更されても、空白を含む原文で全文を引く
+  const singleOriginals = new WeakMap();
+  function sourceText(node) {
+    return isOwnText(node) ? singleOriginals.get(node) ?? node.nodeValue : node.nodeValue;
+  }
   function isOwnText(node) {
     return writtenTexts.has(node) && writtenTexts.get(node) === node.nodeValue;
   }
@@ -2071,27 +2082,53 @@
   const INLINE_TAGS = new Set(['A', 'B', 'CODE', 'EM', 'I', 'KBD', 'STRONG']);
   const INLINE_TAG_PATTERN = /<([a-z]+)>([^<]*)<\/\1>/g;
 
-  function translateMixedContent(el, dict) {
-    // 書き込んだ訳文のままなら引き直さない（理由はwrittenTextsを参照）。
-    // GitHubがリンク等のテキストノードを同じ文字列で作り直しても、文の表示は変わらないので
-    // 文全体の処理はしないが、新しいノードは処理済みとして記録し直す。記録しないと、
-    // 訳文の中で英語のまま残した "Learn more" などが、あとの個別の翻訳で訳されてしまう
-    if (writtenMixed.has(el) && writtenMixed.get(el) === el.textContent) {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) writtenTexts.set(node, node.nodeValue);
+  function* mixedTextNodes(root) {
+    if (root.nodeType === Node.TEXT_NODE) {
+      yield root;
       return;
+    }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) yield node;
+  }
+
+  function translateMixedContent(el, dict, textNodes) {
+    const previous = mixedWrites.get(el);
+    if (previous) {
+      // 改行やインライン要素が変わると、文字列が同じでも全文の照合条件が変わる。
+      const { entries, children } = previous;
+      const current = [...mixedTextNodes(el)];
+      const sameStructure = children.length === el.childNodes.length &&
+        children.every((child, i) => child === el.childNodes[i] ||
+          (child.nodeType === Node.TEXT_NODE && el.childNodes[i].nodeType === Node.TEXT_NODE));
+      if (sameStructure && current.length === entries.length) {
+        for (const [i, entry] of entries.entries()) {
+          const node = current[i];
+          // 同じ訳文の再生成には原文を引き継ぐが、新しい空ノードは空の原文として扱う
+          if (entry.written && !el.contains(entry.node) && node.parentElement === entry.parent &&
+              node.nodeValue === entry.written && !mixedOrigins.has(node)) {
+            const replacement = { ...entry, node };
+            entries[i] = replacement;
+            mixedOrigins.set(node, replacement);
+            writtenTexts.set(node, entry.written);
+          }
+        }
+        if (entries.every(({ node, parent, written }, i) =>
+          node === current[i] && node.parentElement === parent && node.nodeValue === written
+        )) return;
+      }
+      restoreMixedContent(el, entries, textNodes);
     }
     // gaps[i]は各インライン要素の直前（末尾は最後の要素の後）にあるテキストノード群。
     // <br>の前後でグループを分け、訳文を書き込むときに改行をまたがないようにする
     const gaps = [[[]]];
     const inlines = [];
     let key = '';
-    let hasText = false;
+    let textCount = 0;
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
         gaps.at(-1).at(-1).push(child);
-        key += child.nodeValue;
-        if (child.nodeValue.trim()) hasText = true;
+        key += sourceText(child);
+        if (child.nodeValue.trim()) textCount++;
       } else if (child.nodeType === Node.ELEMENT_NODE && INLINE_TAGS.has(child.tagName)) {
         // アイコン用svg等は無視し、文言を持つテキストノードが1つだけの要素に限る
         const walker = document.createTreeWalker(child, NodeFilter.SHOW_TEXT, null);
@@ -2102,7 +2139,7 @@
         }
         if (textNodes.length !== 1) return;
         const tag = child.tagName.toLowerCase();
-        const raw = textNodes[0].nodeValue;
+        const raw = sourceText(textNodes[0]);
         const text = raw.trim();
         inlines.push({ tag, node: textNodes[0], text });
         gaps.push([[]]);
@@ -2116,7 +2153,12 @@
         return;
       }
     }
-    if (inlines.length === 0 || !hasText) return;
+    // インライン要素がなくても、文言を持つテキストノードが隣り合っていれば文全体で引く。
+    // Reactは "Update " と "comment" のように、1つの要素の中にテキストノードを分けて
+    // 作ることがあり、個別に引くと一致した片方だけが訳されて「更新 comment」になるため。
+    // テキストノードが1つだけなら、あとの個別の翻訳で足りる
+    if (textCount === 0 || (inlines.length === 0 && textCount < 2)) return;
+    if (inlines.length) inlineSentences.add(el);
 
     // 大半の要素は辞書に載らないため、重い除外判定より先に辞書を引く
     const dictKey = normalizeText(key);
@@ -2141,9 +2183,8 @@
       // ためのもので、固定文を含む文全体の完全一致では不要（FUNDING.ymlへのblobリンク等）
       if (inlines[i].node.parentElement.closest(getExcludeSelector()) && pieces[i].text !== inlines[i].text) return;
     }
-    const before = el.textContent;
+    const targets = [];
     if (translated !== dictKey) {
-      const targets = [];
       for (const [i, groups] of gaps.entries()) {
         const textGroups = groups.filter((nodes) => nodes.some((node) => node.nodeValue.trim()));
         // 同じ区間の改行の両側に原文がある場合、単一の訳文を安全に分割できない
@@ -2152,25 +2193,69 @@
         if (parts[i].trim() && target.length === 0) return;
         targets.push(target);
       }
+    }
+    // 全文の一致が確定した時点でだけ個別訳を戻す。「英語のまま表示」も対象。
+    // 不一致のたびに個別訳を戻すと、再走査のたびに同じノードを書き換えてしまう。
+    const nodes = [...mixedTextNodes(el)];
+    // リンク内の複数ノードを先頭にまとめた訳文は、再走査時に1つの文言に見える。
+    // 別の文の原文として使うと、二重に翻訳したうえに元のノードごとの原文も失う。
+    if (nodes.some((node) => mixedOrigins.has(node))) return;
+    for (const node of nodes) {
+      if (!singleOriginals.has(node)) continue;
+      setNodeValue(node, sourceText(node));
+      singleOriginals.delete(node);
+      if (showOriginalOnHover) revalidateOriginalsAround(node.parentElement);
+    }
+    const before = el.textContent;
+    const entries = nodes.map((node) => ({ node, owner: el, parent: node.parentElement, original: node.nodeValue }));
+    if (translated !== dictKey) {
+      // インライン要素がない場合は、原文全体の前後の空白を残す。先頭のノードに訳文をまとめて
+      // 書くため、残さないと末尾のノードにあった空白が消え、隣の要素と文字が詰まる
+      if (inlines.length === 0) parts[0] = key.replace(key.trim(), () => parts[0]);
       targets.forEach((nodes, i) => nodes.forEach((node, j) => setNodeValue(node, j === 0 ? parts[i] : '')));
       inlines.forEach(({ node, text }, i) => setNodeValue(node, node.nodeValue.replace(text, () => pieces[i].text)));
     }
-    // 文全体として処理した子テキストノードは、あとの個別のテキストノードの翻訳から外す。
-    // 表示が変わらない（「英語のまま表示」・自己マッピングの）文でも外さないと、
-    // "… <a>Learn more</a>." の "Learn more" だけが単独のキーとして翻訳されてしまう
-    gaps.flat(2).concat(inlines.map(({ node }) => node))
-      .forEach((node) => writtenTexts.set(node, node.nodeValue));
+    for (const entry of entries) {
+      entry.written = entry.node.nodeValue;
+      mixedOrigins.set(entry.node, entry);
+      writtenTexts.set(entry.node, entry.written);
+    }
+    mixedWrites.set(el, { entries, children: Array.from(el.childNodes) });
     const written = el.textContent;
-    const isCurrent = () => el.textContent === written;
+    const isCurrent = () => mixedWrites.get(el)?.entries === entries && el.textContent === written;
     // 表示が変わらない（「英語のまま表示」にした文など）ときは、ツールチップは出さず、
     // Alt+クリックで編集できるようキーだけを記録する
     if (written === before) {
+      if (showOriginalOnHover) revalidateOriginalsAround(el);
       trackSource(el, 'mixed', dictKey, isCurrent);
       return;
     }
-    writtenMixed.set(el, written);
     // ツールチップにはタグを除いた文全体の原文を表示する
     recordOriginal(el, 'mixed', dictKey.replace(INLINE_TAG_PATTERN, '$2'), isCurrent, dictKey);
+  }
+
+  function restoreMixedNode({ node, original, written }) {
+    mixedOrigins.delete(node);
+    if (node.nodeValue === written && written !== original) {
+      node.nodeValue = original;
+      selfWrittenNodes.add(node);
+    }
+    writtenTexts.delete(node);
+  }
+
+  // 移動したノードは走査前に別途戻す。ここでは元の要素に残ったノードだけを戻す
+  function restoreMixedContent(el, entries, textNodes) {
+    mixedWrites.delete(el);
+    for (const entry of entries) {
+      const { node, parent } = entry;
+      if (mixedOrigins.get(node) !== entry || node.parentElement !== parent || !el.contains(node)) continue;
+      restoreMixedNode(entry);
+      // リンクだけを起点に再走査した場合、外側の文のノードは走査範囲に入っていない。
+      // 全文で再び一致すれば処理済みになり、一致しなければここで追加した部分も個別に訳す。
+      textNodes.add(node);
+    }
+    // 空ノードの削除だけでは、復元前の表示は変わらず古い原文が残る
+    if (showOriginalOnHover) revalidateOriginalsAround(el);
   }
 
   // テキストノード・属性値に共通の辞書引き。改行やインデントを含む複数行の値も
@@ -2361,7 +2446,7 @@
     const isBoundedContainer = role === 'menu' || role === 'listbox';
 
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
-    const textNodes = [];
+    const textNodes = new Set();
     let node;
     while ((node = walker.nextNode())) {
       // <textarea>の子テキストノードは入力欄の初期値（defaultValue）そのもの。親要素を起点に
@@ -2369,8 +2454,8 @@
       // 戻ってしまう（コメント欄の下書き「Star」が「スター」になる等）。textarea自身を起点に
       // した場合の早期returnと同じく、内容には一切触れない
       if (node.parentElement && node.parentElement.closest('textarea')) continue;
-      textNodes.push(node);
-      if (isBoundedContainer && textNodes.length > 100) return;
+      textNodes.add(node);
+      if (isBoundedContainer && textNodes.size > 100) return;
     }
 
     // インライン要素で分割された文を、個々のテキストノードより先に文単位で訳す。
@@ -2379,12 +2464,26 @@
     const mixedCandidates = new Set();
     for (const textNode of textNodes) {
       const parent = textNode.parentElement;
-      const candidate = INLINE_TAGS.has(parent.tagName) ? parent.parentElement : parent;
-      if (candidate && (el.contains(candidate) || candidate.closest(getAllowlistSelector()))) {
-        mixedCandidates.add(candidate);
+      const origin = mixedOrigins.get(textNode);
+      if (origin) {
+        if (origin.parent !== parent || !origin.owner.contains(textNode)) {
+          if (!isExcludedElement(parent)) restoreMixedNode(origin);
+        } else if (el.contains(origin.owner)) {
+          // 外側の直下のテキストがすべて削除され、リンク内のspanだけが残る場合もある
+          mixedCandidates.add(origin.owner);
+        }
+      }
+      // 親がインライン要素なら、それを含む文を先に照合する。インライン要素の中で
+      // テキストノードが隣り合っている場合（<a>Update comment</a>が2つのノードの場合）は
+      // 外側の文では扱えないため、インライン要素自身も候補にする
+      const candidates = INLINE_TAGS.has(parent.tagName) ? [parent.parentElement, parent] : [parent];
+      for (const candidate of candidates) {
+        if (candidate && (el.contains(candidate) || candidate.closest(getAllowlistSelector()))) {
+          mixedCandidates.add(candidate);
+        }
       }
     }
-    mixedCandidates.forEach((candidate) => translateMixedContent(candidate, dict));
+    mixedCandidates.forEach((candidate) => translateMixedContent(candidate, dict, textNodes));
 
     for (const textNode of textNodes) {
       // 書き込んだ訳文のままなら引き直さない（理由はwrittenTextsを参照）
@@ -2403,6 +2502,7 @@
       const original = normalizeText(textNode.nodeValue);
       // ツールチップには画面上の原文全体を、Alt+クリックの編集には実際に引いた辞書キーを使う
       const dictKey = lookupKey(textNode.nodeValue, textNode.parentElement, dict);
+      singleOriginals.set(textNode, textNode.nodeValue);
       setNodeValue(textNode, replacement);
       recordTextNodeOriginal(textNode, original, dictKey);
     }
@@ -2667,6 +2767,7 @@
     // 置き換えるため、bodyを監視していると置換後に一切検知できなくなる。
     let scheduled = false;
     const pendingRoots = new Set();
+    const pendingMoves = new Set();
 
     function addPendingRoot(node) {
       const element = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
@@ -2724,16 +2825,41 @@
       checkNavigation();
       if (isPaused() || reloadPendingPath !== null) return;
       for (const mutation of mutations) {
-        if (showOriginalOnHover) {
-          // characterDataは変更されたテキストノードの親要素、childListは子ノードの
-          // 追加・削除が起きた要素自身を起点にする（削除だけの変更も拾うため）
-          revalidateOriginalsAround(mutation.type === 'characterData' ? mutation.target.parentElement : mutation.target);
+        const element = mutation.type === 'characterData' ? mutation.target.parentElement : mutation.target;
+        if (showOriginalOnHover) revalidateOriginalsAround(element);
+        // <a><span>…</span></a> の内側や除外対象のcodeだけが変わった場合も、
+        // 最寄りの許可リスト要素からの走査では届かない外側の文を引き直す。
+        for (let el = element; el; el = el.parentElement) {
+          const mixed = mixedWrites.get(el);
+          if (!mixed && !inlineSentences.has(el)) continue;
+          addPendingRoot(el);
+          if (mixed && mutation.removedNodes.length) {
+            for (const entry of mixed.entries) pendingMoves.add(entry);
+          }
         }
         if (mutation.type === 'characterData') {
+          // Reactが後半を空文字に変更すると、全文翻訳で空にした値と同じでも原文は変わる。
+          // 自分の書き込みはtranslateAndFlushで除外済み。ページが更新したノードは戻さない。
+          const entry = mixedOrigins.get(mutation.target);
+          if (entry && mutation.target.nodeValue === '') entry.written = null;
           addPendingRoot(mutation.target);
           continue;
         }
+        // 余分な文字や要素が消えて初めて全文が一致する場合もある。
+        // 削除だけで許可リスト外の大きな部分木を走査し直さないようにする。
+        if (mutation.removedNodes.length && mutation.target.hasChildNodes() &&
+            mutation.target.closest(getAllowlistSelector())) {
+          addPendingRoot(mutation.target);
+        }
         mutation.addedNodes.forEach((node) => {
+          // 別のフレームで要素に包まれて再挿入されることもある。翻訳対象外に
+          // 移った場合も原文を戻すため、追加された部分木から移動したノードを拾う。
+          if (node.isConnected) {
+            for (const text of mixedTextNodes(node)) {
+              const origin = mixedOrigins.get(text);
+              if (origin) pendingMoves.add(origin);
+            }
+          }
           watchPendingPartials(node);
           // 日付はユーザー作成コンテンツではないため、除外領域（Issueへのリンク内等）で
           // 再走査の起点にならない場合も含め、追加された時点で必ず処理する。
@@ -2743,7 +2869,7 @@
         });
       }
 
-      if (scheduled || pendingRoots.size === 0) return;
+      if (scheduled || (pendingRoots.size === 0 && pendingMoves.size === 0)) return;
       scheduled = true;
       requestAnimationFrame(() => {
         scheduled = false;
@@ -2759,6 +2885,8 @@
     // その間にGitHub側のスクリプトは走らないが、属性の書き換えでカスタム要素の
     // コールバックが同期的にDOMを変えうるため、それ以外のレコードは通常どおり処理する
     function translateAndFlush(roots) {
+      const moves = [...pendingMoves];
+      pendingMoves.clear();
       if (isPaused()) return;
       // 除外したページへ移った直後なら、翻訳せずにリロードを待つ
       checkNavigation();
@@ -2766,6 +2894,14 @@
         observer.takeRecords();
         selfWrittenNodes.clear();
         return;
+      }
+      // 走査順や移動先の翻訳可否によらず、拡張自身が書いたままの値だけを復元する。
+      for (const entry of moves) {
+        const { node, parent, owner } = entry;
+        if (node.isConnected && mixedOrigins.get(node) === entry &&
+            (node.parentElement !== parent || !owner.contains(node))) {
+          restoreMixedNode(entry);
+        }
       }
       for (const root of roots) {
         if (root.isConnected) translateAll(root, dict);
