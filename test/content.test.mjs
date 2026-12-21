@@ -591,6 +591,42 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#plain'), 'Name');
   });
 
+  it('新しいディスカッションの作成画面では「Answers enabled」と「Helpful resources」を翻訳し、カテゴリ名と説明は翻訳しない', async () => {
+    // GitHubの実際のDOMと同じ形。カテゴリ名・説明は管理者が付けるため、辞書キーと一致させて確かめる
+    const card = '<div><div class="d-flex flex-items-center">' +
+      '<div class="d-flex flex-column p-2">' +
+      '<span class="Truncate text-bold f4"><span id="name" class="Truncate-text">Star</span></span>' +
+      '<span id="desc" class="wb-break-word f5">Star</span>' +
+      '<span id="answers" class="text-bold color-fg-success f5">Answers enabled</span>' +
+      '</div></div></div>';
+    const sidebar = '<div class="Layout-sidebar"><section>' +
+      '<div class="discussion-sidebar-item"><div class="js-issue-sidebar-form"><details>' +
+      '<summary class="text-bold"><span id="labels">Star</span></summary></details></div></div>' +
+      '<div class="discussion-sidebar-item"><div id="resources" class="text-bold mb-2">Helpful resources</div></div>' +
+      '</section></div>';
+    const dict = { ...DICT, 'Answers enabled': '回答機能が有効', 'Helpful resources': '役立つリソース' };
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/discussions/new?category=star',
+      dict,
+      body: `<form id="new_discussion">${card}${sidebar}</form>`
+    });
+    assert.equal(page.text('#answers'), '回答機能が有効');
+    assert.equal(page.text('#resources'), '役立つリソース');
+    assert.equal(page.text('#name'), 'Star');
+    assert.equal(page.text('#desc'), 'Star');
+    assert.equal(page.text('#labels'), 'Star');
+  });
+
+  it('作成画面以外のディスカッションでは、緑の太字のspanを翻訳しない', async () => {
+    const dict = { ...DICT, 'Answers enabled': '回答機能が有効' };
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/discussions/1',
+      dict,
+      body: '<span id="answers" class="text-bold color-fg-success f5">Answers enabled</span>'
+    });
+    assert.equal(page.text('#answers'), 'Answers enabled');
+  });
+
   for (const path of ['/octo/repo/security/advisories', '/octo/repo/security']) {
     it(`アドバイザリーのタイトルリンクは辞書キーと一致しても翻訳しない（${path}）`, async () => {
       page = await loadPage({
