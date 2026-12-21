@@ -746,6 +746,12 @@
       pattern: /^\/[^/]+\/[^/]+\/discussions\/new$/,
       selectors: ['.text-bold.color-fg-success', '.discussion-sidebar-item > .text-bold']
     },
+    // ディスカッション詳細の右サイドバーから開く、ピン留めと移譲のダイアログの説明文（素の<p>）。
+    // カテゴリへのピン留めのダイアログの説明はカテゴリ名を含むため対象にしない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/discussions\/\d+$/,
+      selectors: ['#discussion-create-spotlight p.note', '#discussion-transfer-conversation form > div > p']
+    },
     // リポジトリSettings > Agent suggestions for issues（/settings/suggestions）。
     // 概要文は<p>、各自動化レベルの説明はRulesと同じ[data-component="FormControl.Caption"]
     // /"RadioGroup.Caption"という素の<span>で実装されている。この画面はユーザー入力を

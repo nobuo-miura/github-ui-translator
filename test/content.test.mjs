@@ -522,6 +522,28 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#flash'), 'アカウントを切り替えました。再読み込みしてください。');
   });
 
+  it('ディスカッション詳細では、ピン留めと移譲のダイアログの説明文と、コメント見出しのバッジを翻訳する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/discussions/5',
+      dict: DICT,
+      body: `<main><div class="markdown-body"><p id="body">Name</p></div>
+        <dialog id="discussion-create-spotlight"><div class="Overlay-body"><form>
+          <discussion-spotlight-preview><p class="note" id="pin-note">Name</p></discussion-spotlight-preview></form></div></dialog>
+        <dialog id="discussion-transfer-conversation"><div class="Overlay-body"><form>
+          <div class="border-bottom"><p class="text-small" id="transfer-note">Name</p></div></form></div></dialog>
+        <dialog id="discussion-create-category-pin"><div class="Overlay-body"><p id="category-note">Name</p></div></dialog>
+        <h3 class="timeline-comment-header-text"><div class="Truncate"><a href="/octo" data-hovercard-type="user" id="author">Name</a>
+          <div class="d-sm-inline-flex"><span class="Label" id="badge">Name</span></div></div></h3></main>`
+    });
+    assert.equal(page.text('#pin-note'), '名前');
+    assert.equal(page.text('#transfer-note'), '名前');
+    assert.equal(page.text('#badge'), '名前');
+    // カテゴリ名を含む説明、ディスカッションの本文、投稿者名は翻訳しない
+    assert.equal(page.text('#category-note'), 'Name');
+    assert.equal(page.text('#body'), 'Name');
+    assert.equal(page.text('#author'), 'Name');
+  });
+
   it('リポジトリトップでは、Actionの利用を案内するバナーだけを翻訳する', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo',
