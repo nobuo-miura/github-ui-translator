@@ -737,6 +737,21 @@
         '.form-group-header > .markdown-body.note[id^="description-"]'
       ]
     },
+    // 新しいディスカッションの作成画面（/discussions/new?category=…）。カテゴリのカードで、
+    // 回答を受け付けるカテゴリに付く「Answers enabled」（緑の太字のspan）と、右サイドバーの
+    // 「Helpful resources」の見出しだけを許可する。同じカードのカテゴリ名（.Truncate-text）と
+    // 説明（.wb-break-word）は管理者が付けるため対象にしない。サイドバーのラベル選択の
+    // 見出し（summary.text-bold）はフォームの中にあり、直下の子に限ることで当たらない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/discussions\/new$/,
+      selectors: ['.text-bold.color-fg-success', '.discussion-sidebar-item > .text-bold']
+    },
+    // ディスカッション詳細の右サイドバーから開く、ピン留めと移譲のダイアログの説明文（素の<p>）。
+    // カテゴリへのピン留めのダイアログの説明はカテゴリ名を含むため対象にしない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/discussions\/\d+$/,
+      selectors: ['#discussion-create-spotlight p.note', '#discussion-transfer-conversation form > div > p']
+    },
     // リポジトリSettings > Agent suggestions for issues（/settings/suggestions）。
     // 概要文は<p>、各自動化レベルの説明はRulesと同じ[data-component="FormControl.Caption"]
     // /"RadioGroup.Caption"という素の<span>で実装されている。この画面はユーザー入力を
