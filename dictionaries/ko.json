@@ -3005,6 +3005,8 @@
     "You can pin up to 4 discussions. They will appear publicly at the top of the discussions page.": "토론은 최대 4개까지 고정할 수 있습니다. 고정된 토론은 토론 페이지 상단에 공개적으로 표시됩니다.",
     "Pin this discussion to this category": "이 토론을 이 카테고리에 고정",
     "Transfer discussion": "토론 이전",
+    "Update comment": "코멘트 업데이트",
+    "Update discussion": "토론 업데이트",
     "Move this discussion to another repository you own.": "이 토론을 내가 소유한 다른 리포지토리로 옮깁니다.",
     "Results are limited to top repositories, search to find more.": "상위 리포지토리만 표시됩니다. 더 찾으려면 검색하세요.",
     "(Private repository)": "(비공개 리포지토리)",
