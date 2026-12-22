@@ -485,6 +485,7 @@
     "Add environments": "Umgebungen hinzufügen",
     "Required deployment environments": "Erforderliche Deployment-Umgebungen",
     "Revert changes": "Änderungen verwerfen",
+    "Revert <span>changes</span>": "Änderungen verwerfen<span></span>",
 
     // ==== Repository-Einstellungen > Copilot (Code review / MCP servers) ====
     "Code review": "Code-Review",
@@ -1572,6 +1573,8 @@
     "New branch ruleset": "Neuer Branch-Regelsatz",
     "New tag ruleset": "Neuer Tag-Regelsatz",
     "Import a ruleset": "Einen Regelsatz importieren",
+    "Export ruleset": "Regelsatz exportieren",
+    "Delete ruleset": "Regelsatz löschen",
     "Only allow users with bypass permission to create matching refs.": "Nur Benutzern mit Umgehungsberechtigung das Erstellen übereinstimmender Refs erlauben.",
     "Only allow users with bypass permission to update matching refs.": "Nur Benutzern mit Umgehungsberechtigung das Aktualisieren übereinstimmender Refs erlauben.",
     "Only allow users with bypass permissions to delete matching refs.": "Nur Benutzern mit Umgehungsberechtigung das Löschen übereinstimmender Refs erlauben.",
@@ -2319,6 +2322,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "Dein persönliches Konto",
     "Go to your personal profile": "Zu deinem persönlichen Profil wechseln",
+    "Switch <span>settings</span> context": "Kontext <span>der Einstellungen</span> wechseln",
     "Public email": "Öffentliche E-Mail-Adresse",
     "Select a verified email to display": "Eine verifizierte E-Mail-Adresse zur Anzeige auswählen",
     "Bio": "Biografie",
@@ -3007,6 +3011,7 @@
     "Add a body": "Text hinzufügen",
     "Helpful resources": "Hilfreiche Ressourcen",
     "Markdown is supported": "Markdown wird unterstützt",
+    "Markdown <span>is supported</span>": "Markdown <span>wird unterstützt</span>",
     "Start discussion": "Diskussion starten",
 
     // ==== Discussion-Detailbildschirm ====
@@ -3210,6 +3215,7 @@
     "Close milestone": "Meilenstein schließen",
     "Reopen milestone": "Meilenstein wieder öffnen",
     "Save changes": "Änderungen speichern",
+    "Save <span>changes</span>": "Änderungen speichern<span></span>",
     "Describe your milestone": "Beschreibe deinen Meilenstein",
 
     // ==== Meilenstein-Listenansicht (/milestones) ====

@@ -485,6 +485,7 @@
     "Add environments": "新增環境",
     "Required deployment environments": "必需的部署環境",
     "Revert changes": "還原變更",
+    "Revert <span>changes</span>": "還原<span>變更</span>",
 
     // ==== リポジトリSettings > Copilot（Code review / MCP servers） ====
     "Code review": "程式碼審查",
@@ -1572,6 +1573,8 @@
     "New branch ruleset": "新增分支規則集",
     "New tag ruleset": "新增標籤規則集",
     "Import a ruleset": "匯入規則集",
+    "Export ruleset": "匯出規則集",
+    "Delete ruleset": "刪除規則集",
     "Only allow users with bypass permission to create matching refs.": "僅允許具有繞過權限的使用者建立相符的 ref。",
     "Only allow users with bypass permission to update matching refs.": "僅允許具有繞過權限的使用者更新相符的 ref。",
     "Only allow users with bypass permissions to delete matching refs.": "僅允許具有繞過權限的使用者刪除相符的 ref。",
@@ -2319,6 +2322,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "你的個人帳號",
     "Go to your personal profile": "前往個人資料",
+    "Switch <span>settings</span> context": "切換<span>設定</span>脈絡",
     "Public email": "公開電子郵件",
     "Select a verified email to display": "選擇要顯示的已驗證電子郵件",
     "Bio": "個人簡介",
@@ -3008,6 +3012,7 @@
     "Add a body": "新增內文",
     "Helpful resources": "有用的資源",
     "Markdown is supported": "支援 Markdown 語法",
+    "Markdown <span>is supported</span>": "支援 Markdown <span>語法</span>",
     "Start discussion": "發起討論",
 
     // ==== Discussion詳細画面 ====
@@ -3211,6 +3216,7 @@
     "Close milestone": "關閉里程碑",
     "Reopen milestone": "重新開啟里程碑",
     "Save changes": "儲存變更",
+    "Save <span>changes</span>": "儲存<span>變更</span>",
     "Describe your milestone": "描述你的里程碑",
 
     // ==== マイルストーン一覧画面（/milestones） ====

@@ -115,9 +115,15 @@ The following sections are primarily intended for maintainers. They describe cas
 
 The extension normally looks up each text node separately. However, when an element contains adjacent text nodes that both have text (for example, a button that React renders as `Update ` and `comment`), `translateMixedContent` first looks up the combined text (`Update comment`). If it matches, the translation is written to the first node and the remaining nodes are emptied, keeping the leading and trailing whitespace of the source. The same applies inside `<a>` and `<strong>`. If GitHub later updates only some of the nodes, the nodes that still show the translation are restored to the source text before the lookup is repeated.
 
-If the combined text is not in the dictionary, or the text is split across separate elements such as `<span>`, each node is looked up separately. If only one node matches, the result can mix languages, as in `保存 changes`.
+If the combined text is not in the dictionary, or the text is split across separate elements such as `<span>` (except the responsive `<span>` elements described below), each node is looked up separately. If only one node matches, the result can mix languages, as in `保存 changes`.
 
 For sentences containing supported inline elements, `translateMixedContent` first looks up the entire sentence with its tags. It recognizes `<a>`, `<b>`, `<button>`, `<code>`, `<em>`, `<i>`, `<kbd>`, and `<strong>`. Translations must preserve tag types and order because the extension updates text in place without moving elements.
+
+`<span>` has many uses and can hold user content, so only spans that are shown or hidden depending on the screen width are handled the same way (`.hide-{sm,md,lg,xl}` and `.d-none.d-{sm,md,lg,xl}-inline`; see `RESPONSIVE_SPAN_SELECTOR` in content.js). For example, `Switch <span class="d-none d-md-inline">settings </span>context` is looked up with the key `Switch <span>settings</span> context`.
+
+- Keys contain no attributes, and whitespace just inside the `<span>` is moved outside the tag (the key for `Markdown<span class="hide-sm"> is supported</span>` is `Markdown <span>is supported</span>`). This also applies when the whitespace is in separate text nodes.
+- Leading and trailing whitespace around the sentence is preserved to keep it separate from neighboring elements. Within the sentence, spacing around a `<span>` and between adjacent spans follows the translation. Languages that do not use spaces can omit them, as in `<span>設定</span>コンテキストの切り替え`.
+- The text inside the `<span>` is hidden on narrow screens, so the translation must still make sense without it. If the word order makes that impossible, leave the `<span>` empty and write the whole text outside it, as in `変更を保存<span></span>` for `Save <span>changes</span>`.
 
 #### Keeping up with DOM changes after a sentence is translated as a whole
 
@@ -125,20 +131,25 @@ When a sentence is translated as a whole, one translation spans several text nod
 
 | Record | Contents | Used when |
 |---|---|---|
-| `mixedWrites` | For each element translated as a whole, the source text, written value, and parent element of each text node, and the list of child nodes | When the element's structure or values change, only the nodes that still show the translation are restored to the source before the lookup is repeated (`restoreMixedContent`) |
+| `mixedWrites` | For each element translated as a whole, the source text, written value, and parent element of each text node, the list of child nodes, and the parents checked for inline text exclusions | When the structure or values change or a translated inline element such as a link becomes excluded, only the nodes that still show the translation are restored to the source before the lookup is repeated (`restoreMixedContent`) |
 | `mixedOrigins` | A mapping from each text node to its entry in the sentence's `mixedWrites` record | When a node moves to another element, its source text can be restored from the destination |
 | `singleOriginals` | The source text of text nodes translated one by one | When one node was translated first and its neighbor appears later, the source texts are joined for the lookup (`sourceText`) |
-| `inlineSentences` | Elements whose text and inline tags were looked up together, even if the lookup found no match | When only the inside of a link changes, the outer sentence is looked up again |
+| `inlineSentences` | Elements whose text and inline tags were looked up together, even if the lookup found no match | The outer sentence is checked again when content inside a link changes, including when a responsive `<span>` or its descendants gain or lose an exclusion class |
 
 Only nodes that still hold the value the extension wrote are restored. Values changed by the page are left as they are. When the page sets a node to an empty string, the change cannot be told apart from an empty value written by the extension, so the record of the written value is cleared when the change arrives.
+
+When the extension switches from translating individual nodes to translating the whole sentence, it clears the individual dictionary keys recorded for Alt+click. This lets you edit the whole sentence even when a word looks the same in both translations.
 
 Restored nodes are added to the nodes to translate one by one, even if they are outside the scanned range. This keeps the text of the outer sentence from staying in the source language when only a link is rescanned. A sentence that contains a node translated by another sentence is not matched as an outer sentence. Looking up a combined translation inside a link as source text would translate it twice and lose the source text of each node.
 
 The `MutationObserver` also triggers a new lookup for the following changes:
 
 - Changes in an element translated as a whole or in its descendants. A scan from the nearest allowlisted element may not reach the outer sentence, so the recorded ancestor is added as a starting point
+- Changes to responsive classes on a `<span>` inside an allowlisted element or to exclusion classes on the span or its descendants. Even when the span itself is the scan root, the extension restores both individual and multi-node translations on exclusion, preserving any text updated by the page. Alt+click editing is disabled for excluded text. When the exclusion is removed, the extension translates the text again if it is still within the allowlist
 - Changes that only remove nodes inside the allowlist. The whole sentence may match only after extra nodes are removed
 - Added subtrees that contain nodes translated as a whole (`pendingMoves`). The source text is restored before the next scan, even if the destination is outside the translation scope (such as `code`)
+
+The extension tracks responsive spans in `pendingSpans` separately from the normal scan roots. For example, if a span gains an exclusion class, loses `role="button"`, and is reinserted with its parent, scanning the parent for allowlisted elements will miss the span. The extension checks existing translations before the normal scan so it can still restore excluded text.
 
 Removing nodes can trigger a rescan of the nearest allowlisted element and its entire subtree. The extension batches changes within the same frame, but repeated removals inside large elements such as `[role="dialog"]` can increase the cost of scanning.
 

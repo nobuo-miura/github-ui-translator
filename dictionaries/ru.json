@@ -485,6 +485,7 @@
     "Add environments": "Добавить среды",
     "Required deployment environments": "Обязательные среды развёртывания",
     "Revert changes": "Отменить изменения",
+    "Revert <span>changes</span>": "Отменить <span>изменения</span>",
 
     // ==== Настройки репозитория > Copilot (Code review / MCP servers) ====
     "Code review": "Ревью кода",
@@ -1572,6 +1573,8 @@
     "New branch ruleset": "Новый набор правил веток",
     "New tag ruleset": "Новый набор правил тегов",
     "Import a ruleset": "Импортировать набор правил",
+    "Export ruleset": "Экспортировать набор правил",
+    "Delete ruleset": "Удалить набор правил",
     "Only allow users with bypass permission to create matching refs.": "Разрешить создание соответствующих ссылок только пользователям с разрешением на обход.",
     "Only allow users with bypass permission to update matching refs.": "Разрешить обновление соответствующих ссылок только пользователям с разрешением на обход.",
     "Only allow users with bypass permissions to delete matching refs.": "Разрешить удаление соответствующих ссылок только пользователям с разрешением на обход.",
@@ -2319,6 +2322,7 @@
     "Enterprise": "Предприятие",
     "Your personal account": "Ваш личный аккаунт",
     "Go to your personal profile": "Перейти к личному профилю",
+    "Switch <span>settings</span> context": "Сменить контекст <span>настроек</span>",
     "Public email": "Открытый адрес электронной почты",
     "Select a verified email to display": "Выбрать подтверждённый адрес электронной почты для отображения",
     "Bio": "О себе",
@@ -3007,6 +3011,7 @@
     "Add a body": "Добавить текст",
     "Helpful resources": "Полезные ресурсы",
     "Markdown is supported": "Поддерживается Markdown",
+    "Markdown <span>is supported</span>": "Markdown <span>поддерживается</span>",
     "Start discussion": "Начать обсуждение",
 
     // ==== Экран сведений об обсуждении ====
@@ -3210,6 +3215,7 @@
     "Close milestone": "Закрыть этап",
     "Reopen milestone": "Повторно открыть этап",
     "Save changes": "Сохранить изменения",
+    "Save <span>changes</span>": "Сохранить <span>изменения</span>",
     "Describe your milestone": "Опишите ваш этап",
 
     // ==== Экран списка вех (/milestones) ====

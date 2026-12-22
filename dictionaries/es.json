@@ -485,6 +485,7 @@
     "Add environments": "Agregar entornos",
     "Required deployment environments": "Entornos de despliegue obligatorios",
     "Revert changes": "Revertir cambios",
+    "Revert <span>changes</span>": "Revertir <span>cambios</span>",
 
     // ==== Configuración del repositorio > Copilot (Code review / MCP servers) ====
     "Code review": "Revisión de código",
@@ -1572,6 +1573,8 @@
     "New branch ruleset": "Nuevo conjunto de reglas de ramas",
     "New tag ruleset": "Nuevo conjunto de reglas de etiquetas",
     "Import a ruleset": "Importar un conjunto de reglas",
+    "Export ruleset": "Exportar conjunto de reglas",
+    "Delete ruleset": "Eliminar conjunto de reglas",
     "Only allow users with bypass permission to create matching refs.": "Permitir crear referencias coincidentes solo a los usuarios con permiso de omisión.",
     "Only allow users with bypass permission to update matching refs.": "Permitir actualizar referencias coincidentes solo a los usuarios con permiso de omisión.",
     "Only allow users with bypass permissions to delete matching refs.": "Permitir eliminar referencias coincidentes solo a los usuarios con permiso de omisión.",
@@ -2319,6 +2322,7 @@
     "Enterprise": "Empresa",
     "Your personal account": "Tu cuenta personal",
     "Go to your personal profile": "Ir a tu perfil personal",
+    "Switch <span>settings</span> context": "Cambiar contexto <span>de configuración</span>",
     "Public email": "Correo electrónico público",
     "Select a verified email to display": "Selecciona un correo electrónico verificado para mostrar",
     "Bio": "Biografía",
@@ -3007,6 +3011,7 @@
     "Add a body": "Agregar un cuerpo",
     "Helpful resources": "Recursos útiles",
     "Markdown is supported": "Se admite formato Markdown",
+    "Markdown <span>is supported</span>": "Markdown <span>admitido</span>",
     "Start discussion": "Iniciar debate",
 
     // ==== Pantalla de detalle de Discussion ====
@@ -3210,6 +3215,7 @@
     "Close milestone": "Cerrar hito",
     "Reopen milestone": "Reabrir hito",
     "Save changes": "Guardar cambios",
+    "Save <span>changes</span>": "Guardar <span>cambios</span>",
     "Describe your milestone": "Describe tu hito",
 
     // ==== Pantalla de lista de hitos (/milestones) ====

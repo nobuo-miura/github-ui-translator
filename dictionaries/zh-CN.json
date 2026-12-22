@@ -485,6 +485,7 @@
     "Add environments": "添加环境",
     "Required deployment environments": "必需的部署环境",
     "Revert changes": "还原更改",
+    "Revert <span>changes</span>": "还原<span>更改</span>",
 
     // ==== 仓库 Settings > Copilot（Code review / MCP servers） ====
     "Code review": "代码审查",
@@ -1572,6 +1573,8 @@
     "New branch ruleset": "新建分支规则集",
     "New tag ruleset": "新建标签规则集",
     "Import a ruleset": "导入规则集",
+    "Export ruleset": "导出规则集",
+    "Delete ruleset": "删除规则集",
     "Only allow users with bypass permission to create matching refs.": "仅允许具有绕过权限的用户创建匹配的引用。",
     "Only allow users with bypass permission to update matching refs.": "仅允许具有绕过权限的用户更新匹配的引用。",
     "Only allow users with bypass permissions to delete matching refs.": "仅允许具有绕过权限的用户删除匹配的引用。",
@@ -2319,6 +2322,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "你的个人账户",
     "Go to your personal profile": "前往个人资料",
+    "Switch <span>settings</span> context": "切换<span>设置</span>上下文",
     "Public email": "公开邮箱",
     "Select a verified email to display": "选择要显示的已验证邮箱",
     "Bio": "个人简介",
@@ -3008,6 +3012,7 @@
     "Add a body": "添加正文",
     "Helpful resources": "有用的资源",
     "Markdown is supported": "支持 Markdown 语法",
+    "Markdown <span>is supported</span>": "支持 Markdown <span>语法</span>",
     "Start discussion": "发起讨论",
 
     // ==== Discussion 详情页面 ====
@@ -3211,6 +3216,7 @@
     "Close milestone": "关闭里程碑",
     "Reopen milestone": "重新打开里程碑",
     "Save changes": "保存更改",
+    "Save <span>changes</span>": "保存<span>更改</span>",
     "Describe your milestone": "描述你的里程碑",
 
     // ==== 里程碑列表页面（/milestones） ====

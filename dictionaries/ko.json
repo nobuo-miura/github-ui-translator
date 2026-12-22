@@ -485,6 +485,7 @@
     "Add environments": "환경 추가",
     "Required deployment environments": "필수 배포 환경",
     "Revert changes": "변경 사항 되돌리기",
+    "Revert <span>changes</span>": "변경 사항 되돌리기<span></span>",
 
     // ==== 리포지토리 설정 > Copilot (Code review / MCP servers) ====
     "Code review": "코드 리뷰",
@@ -1572,6 +1573,8 @@
     "New branch ruleset": "새 브랜치 룰셋",
     "New tag ruleset": "새 태그 룰셋",
     "Import a ruleset": "룰셋 가져오기",
+    "Export ruleset": "룰셋 내보내기",
+    "Delete ruleset": "룰셋 삭제",
     "Only allow users with bypass permission to create matching refs.": "우회 권한이 있는 사용자만 일치하는 참조를 만들 수 있도록 허용합니다.",
     "Only allow users with bypass permission to update matching refs.": "우회 권한이 있는 사용자만 일치하는 참조를 업데이트할 수 있도록 허용합니다.",
     "Only allow users with bypass permissions to delete matching refs.": "우회 권한이 있는 사용자만 일치하는 참조를 삭제할 수 있도록 허용합니다.",
@@ -2319,6 +2322,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "내 개인 계정",
     "Go to your personal profile": "개인 프로필로 이동",
+    "Switch <span>settings</span> context": "<span>설정</span> 컨텍스트 전환",
     "Public email": "공개 이메일",
     "Select a verified email to display": "표시할 확인된 이메일 선택",
     "Bio": "자기소개",
@@ -3008,6 +3012,7 @@
     "Add a body": "본문 추가",
     "Helpful resources": "유용한 리소스",
     "Markdown is supported": "Markdown이 지원됩니다",
+    "Markdown <span>is supported</span>": "Markdown<span>이 지원됩니다</span>",
     "Start discussion": "토론 시작",
 
     // ==== Discussion 상세 화면 ====
@@ -3211,6 +3216,7 @@
     "Close milestone": "마일스톤 닫기",
     "Reopen milestone": "마일스톤 다시 열기",
     "Save changes": "변경 사항 저장",
+    "Save <span>changes</span>": "변경 사항 저장<span></span>",
     "Describe your milestone": "마일스톤 설명",
 
     // ==== 마일스톤 목록 화면 (/milestones) ====

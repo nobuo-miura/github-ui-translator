@@ -485,6 +485,7 @@
     "Add environments": "Ajouter des environnements",
     "Required deployment environments": "Environnements de déploiement requis",
     "Revert changes": "Annuler les modifications",
+    "Revert <span>changes</span>": "Annuler <span>les modifications</span>",
 
     // ==== Paramètres du dépôt > Copilot (Code review / MCP servers) ====
     "Code review": "Revue de code",
@@ -1572,6 +1573,8 @@
     "New branch ruleset": "Nouvel ensemble de règles de branche",
     "New tag ruleset": "Nouvel ensemble de règles de tag",
     "Import a ruleset": "Importer un ensemble de règles",
+    "Export ruleset": "Exporter l’ensemble de règles",
+    "Delete ruleset": "Supprimer l’ensemble de règles",
     "Only allow users with bypass permission to create matching refs.": "Autorise uniquement les utilisateurs disposant de l’autorisation de contournement à créer des références correspondantes.",
     "Only allow users with bypass permission to update matching refs.": "Autorise uniquement les utilisateurs disposant de l’autorisation de contournement à mettre à jour des références correspondantes.",
     "Only allow users with bypass permissions to delete matching refs.": "Autorise uniquement les utilisateurs disposant de l’autorisation de contournement à supprimer des références correspondantes.",
@@ -2319,6 +2322,7 @@
     "Enterprise": "Entreprise",
     "Your personal account": "Votre compte personnel",
     "Go to your personal profile": "Accéder à votre profil personnel",
+    "Switch <span>settings</span> context": "Changer de contexte <span>de paramètres</span>",
     "Public email": "E-mail public",
     "Select a verified email to display": "Sélectionner une adresse e-mail vérifiée à afficher",
     "Bio": "Bio",
@@ -3007,6 +3011,7 @@
     "Add a body": "Ajouter un corps de texte",
     "Helpful resources": "Ressources utiles",
     "Markdown is supported": "Markdown est pris en charge",
+    "Markdown <span>is supported</span>": "Markdown <span>est pris en charge</span>",
     "Start discussion": "Démarrer la discussion",
 
     // ==== Écran de détail de Discussion ====
@@ -3210,6 +3215,7 @@
     "Close milestone": "Fermer le jalon",
     "Reopen milestone": "Rouvrir le jalon",
     "Save changes": "Enregistrer les modifications",
+    "Save <span>changes</span>": "Enregistrer <span>les modifications</span>",
     "Describe your milestone": "Décrivez votre jalon",
 
     // ==== Écran de liste des milestones (/milestones) ====

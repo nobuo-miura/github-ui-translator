@@ -442,6 +442,7 @@
     "Add environments": "Додати середовища",
     "Required deployment environments": "Обов’язкові середовища розгортання",
     "Revert changes": "Скасувати зміни",
+    "Revert <span>changes</span>": "Скасувати <span>зміни</span>",
 
     // ==== Налаштування репозиторію > Copilot (Code review / MCP servers) ====
     "Code review": "Перевірка коду",
@@ -1374,6 +1375,8 @@
     "New branch ruleset": "Новий набір правил гілок",
     "New tag ruleset": "Новий набір правил тегів",
     "Import a ruleset": "Імпортувати набір правил",
+    "Export ruleset": "Експортувати набір правил",
+    "Delete ruleset": "Видалити набір правил",
     "Only allow users with bypass permission to create matching refs.": "Дозволяти створювати відповідні посилання лише користувачам із дозволом на обхід.",
     "Only allow users with bypass permission to update matching refs.": "Дозволяти оновлювати відповідні посилання лише користувачам із дозволом на обхід.",
     "Only allow users with bypass permissions to delete matching refs.": "Дозволяти видаляти відповідні посилання лише користувачам із дозволом на обхід.",
@@ -1891,6 +1894,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "Ваш особистий обліковий запис",
     "Go to your personal profile": "Перейти до особистого профілю",
+    "Switch <span>settings</span> context": "Перемкнути контекст <span>налаштувань</span>",
     "Public email": "Публічна адреса електронної пошти",
     "Select a verified email to display": "Виберіть підтверджену адресу для відображення",
     "Bio": "Про себе",
@@ -2574,6 +2578,7 @@
     "Add a body": "Додати текст",
     "Helpful resources": "Корисні ресурси",
     "Markdown is supported": "Підтримується Markdown",
+    "Markdown <span>is supported</span>": "Markdown <span>підтримується</span>",
     "Start discussion": "Почати обговорення",
 
     // ==== Відомості про обговорення ====
@@ -2777,6 +2782,7 @@
     "Close milestone": "Закрити етап",
     "Reopen milestone": "Повторно відкрити етап",
     "Save changes": "Зберегти зміни",
+    "Save <span>changes</span>": "Зберегти <span>зміни</span>",
     "Describe your milestone": "Опишіть свій етап",
 
     // ==== Список етапів (/milestones) ====
