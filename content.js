@@ -677,7 +677,22 @@
     // 実装されており、拾うにはこの属性が必須。data-testidと同種の依存だが、
     // Primerの公開コンポーネント仕様の一部でありCSSクラスや内部実装用の
     // testidより変更されにくいと判断し、この画面限定で許可する。
-    { pattern: /^\/[^/]+\/[^/]+\/settings\/rules\/(new|\d+)$/, selectors: ['[data-component="FormControl.Caption"]'] },
+    // 各セクションの見出し（h2）の直後の説明（「Which rules should be applied?」等）と、ルールセット名の
+    // 横の状態バッジ（「Disabled」等）も素の<span>なので許可する。ルールセット名は対象にしない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/rules\/(new|\d+)$/,
+      selectors: [
+        '[data-component="FormControl.Caption"]',
+        '.d-flex:has(> h2) + span.fgColor-muted',
+        '[class*="RulesetLabel__"]'
+      ]
+    },
+    // ルールセット作成画面の見出し（「New branch ruleset」等）。編集画面では同じ位置に
+    // ルールセット名が入るため、作成画面だけで許可する
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/rules\/new$/,
+      selectors: ['[class*="RulesetPageHeader__"] .h1-override-shared-component > span']
+    },
     // Wikiのトップページ（/wiki自体、個別ページの/wiki/Xは対象外）。ページが
     // 1つもない場合の案内文のみを想定しており、実際のWiki本文は.markdown-body
     // 側で常に保護されるため安全。
@@ -751,6 +766,17 @@
     {
       pattern: /^\/[^/]+\/[^/]+\/discussions\/\d+$/,
       selectors: ['#discussion-create-spotlight p.note', '#discussion-transfer-conversation form > div > p']
+    },
+    // ブランチの比較・PR作成画面（/compare）。見出しの下の説明文、マージできるかどうかの案内、
+    // ブランチの選択ボタンのラベル（「base:」「compare:」）だけを許可する。説明文は途中に
+    // <button>（compare across forks）を含む。ブランチの選択ボタンはroleのない<summary>で、
+    // 隣のspanにブランチ名が入るため、ラベルのspanに限る
+    {
+      pattern: /^\/[^/]+\/[^/]+\/compare(\/|$)/,
+      selectors: [
+        '.compare-show-header > .Subhead-description', '.compare-pr-header > .Subhead-description', '.pre-mergability',
+        '.range-editor summary.branch .Button-label > .fgColor-muted'
+      ]
     },
     // リポジトリSettings > Agent suggestions for issues（/settings/suggestions）。
     // 概要文は<p>、各自動化レベルの説明はRulesと同じ[data-component="FormControl.Caption"]
@@ -1262,6 +1288,15 @@
       /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/.test(path) &&
       path.replace(/\/$/, '') === location.pathname.replace(/\/$/, '') &&
       /^#(issuecomment|pullrequestreview)-\d+$/.test(url.hash)) {
+      return false;
+    }
+
+    // 比較画面（/compare）で、同じブランチのPRがすでにあるときに出る「View pull request」。
+    // PRへのリンクだが、ボタン（btn）の表示は固定文言。同じ枠に並ぶPRのタイトルと本文の
+    // リンクはボタンではない（Link--primary）ため、引き続き保護される
+    if (link.matches('.btn') &&
+      /^\/[^/]+\/[^/]+\/compare(\/|$)/.test(location.pathname) &&
+      /^\/[^/]+\/[^/]+\/pull\/\d+$/.test(path)) {
       return false;
     }
 
@@ -2079,7 +2114,7 @@
   // "前半 <a>リンク文言</a>." 形式のタグ付きキーで文全体を照合する。
   // 要素ノードは移動・生成せず既存テキストノードの値だけを書き換えるため、
   // 訳文はタグの種類と順序を原文と揃える必要がある（scripts/validate.mjsで検証）
-  const INLINE_TAGS = new Set(['A', 'B', 'CODE', 'EM', 'I', 'KBD', 'STRONG']);
+  const INLINE_TAGS = new Set(['A', 'B', 'BUTTON', 'CODE', 'EM', 'I', 'KBD', 'STRONG']);
   const INLINE_TAG_PATTERN = /<([a-z]+)>([^<]*)<\/\1>/g;
 
   function* mixedTextNodes(root) {

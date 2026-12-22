@@ -12,7 +12,7 @@ const errors = [];
 // MutationObserverの無限ループになる箇所なので、件数を可視化しておく
 const warnings = [];
 // content.jsのINLINE_TAGS / INLINE_TAG_PATTERNと揃える
-const INLINE_TAGS = new Set(['a', 'b', 'code', 'em', 'i', 'kbd', 'strong']);
+const INLINE_TAGS = new Set(['a', 'b', 'button', 'code', 'em', 'i', 'kbd', 'strong']);
 // 訳文でも中身を変えられないインラインタグ（shared.jsのPROTECTED_INLINE_TAGSと揃える）。
 // content.jsの除外セレクターにタグ名で入っており、中身が原文と違うと文全体が訳されない
 const PROTECTED_INLINE_TAGS = new Set(['code']);

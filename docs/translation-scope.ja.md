@@ -117,7 +117,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 
 つなげた文言が辞書にない場合や、文言が `<span>` などの別の要素に分かれている場合は、ノードごとに引く。このとき片方だけが辞書に一致すると、「保存 changes」のように原文と訳文が混在することがある。
 
-リンクや強調などのインライン要素を含む文では、`translateMixedContent` がタグを含む文全体を先に照合する。対象は `<a>`、`<b>`、`<code>`、`<em>`、`<i>`、`<kbd>`、`<strong>`。要素を移動せず既存のテキストだけを書き換えるため、訳文でもタグの種類と順序を保つ必要がある。
+リンクや強調などのインライン要素を含む文では、`translateMixedContent` がタグを含む文全体を先に照合する。対象は `<a>`、`<b>`、`<button>`、`<code>`、`<em>`、`<i>`、`<kbd>`、`<strong>`。要素を移動せず既存のテキストだけを書き換えるため、訳文でもタグの種類と順序を保つ必要がある。
 
 #### 文全体で訳したあとのDOMの変更への追従
 
@@ -206,6 +206,8 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - 新しいPR画面の概要タブ（`/pull/<番号>`。`/files` などほかのタブには適用しない）で、マージの条件を知らせるカードの見出しと説明（`[data-testid="for-you-item-title"]`・`[data-testid="for-you-item-subtext"]`）、右サイドバーの空のときの案内（`[data-testid="sticky-sidebar"] [class*="emptyState__"]`）、Copilotのレビュー設定ボタンの読み上げ用ラベル（`[class*="effortMenu__"] > .sr-only`）、Copilotのレビューコメント下部の注意書き（`[class*="automatedComment__body"] > .flex-justify-between > .text-small`。レビューコメントはFiles changedタブにも出るため、この要素だけはPR画面のすべてのタブで許可する）。右サイドバー「アクティビティ」の「Review comments」「Comments」は表示中のPR自身へのリンクのため、`isUserContentLink` で例外として許可する
 - 別のタブでのサインイン・サインアウト・アカウント切り替えを知らせる、全ページ共通の警告バナー（`.js-stale-session-flash`）
 - ディスカッション詳細（`/<owner>/<repo>/discussions/<番号>`）の、ピン留めのダイアログの説明文（`#discussion-create-spotlight p.note`）と、移譲のダイアログの説明文（`#discussion-transfer-conversation form > div > p`）。カテゴリへのピン留めのダイアログの説明はカテゴリ名を含むため対象にしない
+- ブランチの比較・PR作成画面（`/<owner>/<repo>/compare`、`/compare/<範囲>`）の、見出しの下の説明文（`.compare-show-header > .Subhead-description`・`.compare-pr-header > .Subhead-description`）、マージできるかどうかの案内（`.pre-mergability`）、ブランチの選択ボタンのラベル（`.range-editor summary.branch .Button-label > .fgColor-muted`）。ブランチ名とリポジトリ名は対象に入らない。既存のPRを開く「View pull request」ボタン（`.btn`）はPRへのリンクのため、`isUserContentLink` で例外として許可する
+- リポジトリSettings > Rulesのルールセット作成・編集画面（`/settings/rules/new`・`/settings/rules/<id>`）の、各セクションの見出し直後の説明（`.d-flex:has(> h2) + span.fgColor-muted`）と、ルールセット名の横の状態バッジ（`[class*="RulesetLabel__"]`）。作成画面だけは、ページの見出し（`[class*="RulesetPageHeader__"] .h1-override-shared-component > span`）も対象にする。編集画面では同じ位置にルールセット名が入るため対象にしない
 - リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）の固定文言。ページ全体は許可せず、次の要素だけを対象にする。ブランチ数・タグ数のリンク（`[class*="OverviewContent-module"] > a[href$="/branches"]`・`…[href$="/tags"]`）、スクリーンリーダー用の見出し（`h2[class*="ScreenReaderHeading-module"]`）、ファイル一覧の列見出し（`table[aria-labelledby="folders-and-files"] thead`）、アップロードの案内（`.repo-file-upload-slate h2`）、サイドバーの見出しとAboutの固定リンク（`SidebarSection-module`・`SidebarAbout-module`）、リリース・パッケージ・スポンサー欄の固定文言（`SidebarReleases-module`・`SidebarPackages-module`・`SidebarSponsors-module`）、「Code」メニューの説明（`[class*="CodeDropdownButton"][role="tabpanel"] p`）。ファイル名、コミットメッセージ、リポジトリの説明、リリース名、ユーザー名は対象に入らない
 - `[class*="UseActionBanner-module"]`（リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）。Marketplaceに公開済みのActionの利用を案内するバナー。固定文言だけを表示する）
 - `[class*="miniHeaderInner__"] [class*="TooltipV2-Tooltip"]`（PR詳細画面のみ。上部のミニヘッダーのツールチップ。マージの状態の説明と、パネルを開くボタンの説明。ブランチ名などヘッダー外のツールチップは含めない）
