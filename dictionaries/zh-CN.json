@@ -998,6 +998,8 @@
     // ==== 提交审查对话框（新版 Pull Request 详情页） ====
     "Finish your review": "完成审查",
     "Submit review": "提交审查",
+    "Restore branch": "恢复分支",
+    "Delete branch": "删除分支",
     "Add review comment": "添加审查评论",
     "Review event": "审查类型",
     "Submit general feedback without explicit approval.": "提交一般反馈，但不明确批准。",

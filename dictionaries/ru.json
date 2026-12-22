@@ -998,6 +998,8 @@
     // ==== Диалог отправки ревью (новая страница запроса на слияние) ====
     "Finish your review": "Завершите ревью",
     "Submit review": "Отправить ревью",
+    "Restore branch": "Восстановить ветку",
+    "Delete branch": "Удалить ветку",
     "Add review comment": "Добавить комментарий к ревью",
     "Review event": "Тип ревью",
     "Submit general feedback without explicit approval.": "Отправить общий отзыв без явного одобрения.",

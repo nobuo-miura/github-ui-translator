@@ -998,6 +998,8 @@
     // ==== Diálogo de envio de revisão (nova página de detalhes do pull request) ====
     "Finish your review": "Concluir sua revisão",
     "Submit review": "Enviar revisão",
+    "Restore branch": "Restaurar branch",
+    "Delete branch": "Excluir branch",
     "Add review comment": "Adicionar comentário de revisão",
     "Review event": "Tipo de revisão",
     "Submit general feedback without explicit approval.": "Envie feedback geral sem aprovação explícita.",

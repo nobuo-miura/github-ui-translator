@@ -998,6 +998,8 @@
     // ==== Dialog zum Absenden eines Reviews (neue Pull-Request-Detailseite) ====
     "Finish your review": "Review abschließen",
     "Submit review": "Review absenden",
+    "Restore branch": "Branch wiederherstellen",
+    "Delete branch": "Branch löschen",
     "Add review comment": "Review-Kommentar hinzufügen",
     "Review event": "Art des Reviews",
     "Submit general feedback without explicit approval.": "Allgemeines Feedback ohne ausdrückliche Genehmigung senden.",

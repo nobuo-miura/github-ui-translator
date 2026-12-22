@@ -998,6 +998,8 @@
     // ==== レビュー送信ダイアログ（新しいPR詳細画面） ====
     "Finish your review": "レビューを完了",
     "Submit review": "レビューを送信",
+    "Restore branch": "ブランチを復元",
+    "Delete branch": "ブランチを削除",
     "Add review comment": "レビューコメントを追加",
     "Review event": "レビューの種類",
     "Submit general feedback without explicit approval.": "承認はせずに、全般的なフィードバックを送信します。",

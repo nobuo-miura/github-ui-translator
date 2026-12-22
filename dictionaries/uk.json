@@ -832,6 +832,8 @@
     // ==== Діалогове вікно надсилання рецензії (нова сторінка запиту на злиття) ====
     "Finish your review": "Завершити перевірку",
     "Submit review": "Надіслати перевірку",
+    "Restore branch": "Відновити гілку",
+    "Delete branch": "Видалити гілку",
     "Add review comment": "Додати коментар до перевірки",
     "Review event": "Подія перевірки",
     "Submit general feedback without explicit approval.": "Надіслати загальний відгук без явного схвалення.",
