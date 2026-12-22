@@ -60,6 +60,9 @@
 
     // ==== Menus et fenêtres contextuelles (sélecteur de branche, « … » des commentaires, panneaux latéraux, filtres et tri des listes, Actions, etc.) ====
     "Switch branches/tags": "Changer de branche/tag",
+    "Find or create a branch...": "Rechercher ou créer une branche...",
+    "View all branches": "Voir toutes les branches",
+    "View all tags": "Voir tous les tags",
     "Switch branches": "Changer de branche",
     "Create new file": "Créer un fichier",
     "Upload files": "Téléverser des fichiers",
@@ -485,6 +488,7 @@
     "Add environments": "Ajouter des environnements",
     "Required deployment environments": "Environnements de déploiement requis",
     "Revert changes": "Annuler les modifications",
+    "Revert <span>changes</span>": "Annuler <span>les modifications</span>",
 
     // ==== Paramètres du dépôt > Copilot (Code review / MCP servers) ====
     "Code review": "Revue de code",
@@ -996,6 +1000,9 @@
 
     // ==== Boîte de dialogue d’envoi de revue (nouvelle page de détail de la pull request) ====
     "Finish your review": "Terminer votre revue",
+    "Submit review": "Envoyer la revue",
+    "Restore branch": "Restaurer la branche",
+    "Delete branch": "Supprimer la branche",
     "Add review comment": "Ajouter un commentaire de revue",
     "Review event": "Type de revue",
     "Submit general feedback without explicit approval.": "Envoyer des commentaires généraux sans approbation explicite.",
@@ -1572,6 +1579,8 @@
     "New branch ruleset": "Nouvel ensemble de règles de branche",
     "New tag ruleset": "Nouvel ensemble de règles de tag",
     "Import a ruleset": "Importer un ensemble de règles",
+    "Export ruleset": "Exporter l’ensemble de règles",
+    "Delete ruleset": "Supprimer l’ensemble de règles",
     "Only allow users with bypass permission to create matching refs.": "Autorise uniquement les utilisateurs disposant de l’autorisation de contournement à créer des références correspondantes.",
     "Only allow users with bypass permission to update matching refs.": "Autorise uniquement les utilisateurs disposant de l’autorisation de contournement à mettre à jour des références correspondantes.",
     "Only allow users with bypass permissions to delete matching refs.": "Autorise uniquement les utilisateurs disposant de l’autorisation de contournement à supprimer des références correspondantes.",
@@ -2319,6 +2328,7 @@
     "Enterprise": "Entreprise",
     "Your personal account": "Votre compte personnel",
     "Go to your personal profile": "Accéder à votre profil personnel",
+    "Switch <span>settings</span> context": "Changer de contexte <span>de paramètres</span>",
     "Public email": "E-mail public",
     "Select a verified email to display": "Sélectionner une adresse e-mail vérifiée à afficher",
     "Bio": "Bio",
@@ -3007,6 +3017,7 @@
     "Add a body": "Ajouter un corps de texte",
     "Helpful resources": "Ressources utiles",
     "Markdown is supported": "Markdown est pris en charge",
+    "Markdown <span>is supported</span>": "Markdown <span>est pris en charge</span>",
     "Start discussion": "Démarrer la discussion",
 
     // ==== Écran de détail de Discussion ====
@@ -3173,6 +3184,12 @@
     "Create the first page": "Créer la première page",
     "Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and document software better, together.": "Les wikis offrent un espace dans votre dépôt pour présenter la feuille de route de votre projet, indiquer son état actuel et documenter le logiciel ensemble, plus efficacement.",
     "Create new page": "Créer une nouvelle page",
+    "New page": "Nouvelle page",
+    "Find a page or section…": "Rechercher une page ou une section…",
+    "Find a page or section": "Rechercher une page ou une section",
+    "Add a custom sidebar": "Ajouter une barre latérale personnalisée",
+    "Add a custom footer": "Ajouter un pied de page personnalisé",
+    "Clone this wiki locally": "Cloner ce wiki localement",
     "Title": "Titre",
     "Page content": "Contenu de la page",
     "Edit message": "Message de modification",
@@ -3210,6 +3227,7 @@
     "Close milestone": "Fermer le jalon",
     "Reopen milestone": "Rouvrir le jalon",
     "Save changes": "Enregistrer les modifications",
+    "Save <span>changes</span>": "Enregistrer <span>les modifications</span>",
     "Describe your milestone": "Décrivez votre jalon",
 
     // ==== Écran de liste des milestones (/milestones) ====

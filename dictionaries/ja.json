@@ -60,6 +60,9 @@
 
     // ==== メニュー・ポップアップ（ブランチ選択、コメントの「…」、サイドバー編集パネル、一覧の絞り込み・並び替え、Actions等） ====
     "Switch branches/tags": "ブランチ／タグを切り替え",
+    "Find or create a branch...": "ブランチを検索または作成...",
+    "View all branches": "すべてのブランチを表示",
+    "View all tags": "すべてのタグを表示",
     "Switch branches": "ブランチを切り替え",
     "Create new file": "新しいファイルを作成",
     "Upload files": "ファイルをアップロード",
@@ -485,6 +488,7 @@
     "Add environments": "環境を追加",
     "Required deployment environments": "必須のデプロイ環境",
     "Revert changes": "変更を元に戻す",
+    "Revert <span>changes</span>": "変更を元に戻す<span></span>",
 
     // ==== リポジトリSettings > Copilot（Code review / MCP servers） ====
     "Code review": "コードレビュー",
@@ -996,6 +1000,9 @@
 
     // ==== レビュー送信ダイアログ（新しいPR詳細画面） ====
     "Finish your review": "レビューを完了",
+    "Submit review": "レビューを送信",
+    "Restore branch": "ブランチを復元",
+    "Delete branch": "ブランチを削除",
     "Add review comment": "レビューコメントを追加",
     "Review event": "レビューの種類",
     "Submit general feedback without explicit approval.": "承認はせずに、全般的なフィードバックを送信します。",
@@ -1572,6 +1579,8 @@
     "New branch ruleset": "新しいブランチルールセット",
     "New tag ruleset": "新しいタグルールセット",
     "Import a ruleset": "ルールセットをインポート",
+    "Export ruleset": "ルールセットをエクスポート",
+    "Delete ruleset": "ルールセットを削除",
     "Only allow users with bypass permission to create matching refs.": "バイパス権限を持つユーザーのみ、一致するrefの作成を許可します。",
     "Only allow users with bypass permission to update matching refs.": "バイパス権限を持つユーザーのみ、一致するrefの更新を許可します。",
     "Only allow users with bypass permissions to delete matching refs.": "バイパス権限を持つユーザーのみ、一致するrefの削除を許可します。",
@@ -2319,6 +2328,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "個人アカウント",
     "Go to your personal profile": "個人プロフィールに移動",
+    "Switch <span>settings</span> context": "<span>設定</span>コンテキストの切り替え",
     "Public email": "公開メールアドレス",
     "Select a verified email to display": "表示する確認済みメールアドレスを選択",
     "Bio": "自己紹介",
@@ -3008,6 +3018,7 @@
     "Add a body": "本文を追加",
     "Helpful resources": "役立つリソース",
     "Markdown is supported": "Markdown記法に対応しています",
+    "Markdown <span>is supported</span>": "Markdown<span>記法に対応しています</span>",
     "Start discussion": "ディスカッションを開始",
 
     // ==== Discussion詳細画面 ====
@@ -3174,6 +3185,12 @@
     "Create the first page": "最初のページを作成",
     "Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and document software better, together.": "Wikiはリポジトリ内にプロジェクトのロードマップを示したり、現在の状況を伝えたり、ドキュメントを共同で整備したりするための場所です。",
     "Create new page": "新しいページを作成",
+    "New page": "新しいページ",
+    "Find a page or section…": "ページまたはセクションを検索…",
+    "Find a page or section": "ページまたはセクションを検索",
+    "Add a custom sidebar": "カスタムサイドバーを追加",
+    "Add a custom footer": "カスタムフッターを追加",
+    "Clone this wiki locally": "このWikiをローカルにクローン",
     "Title": "タイトル",
     "Page content": "ページ内容",
     "Edit message": "編集メッセージ",
@@ -3211,6 +3228,7 @@
     "Close milestone": "マイルストーンをクローズ",
     "Reopen milestone": "マイルストーンを再オープン",
     "Save changes": "変更を保存",
+    "Save <span>changes</span>": "変更を保存<span></span>",
     "Describe your milestone": "マイルストーンの説明を入力",
 
     // ==== マイルストーン一覧画面（/milestones） ====

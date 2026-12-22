@@ -60,6 +60,9 @@
 
     // ==== Menüs und Pop-ups (Branch-Auswahl, Kommentar-„…“, Seitenleisten-Panels, Listenfilter und Sortierung, Actions usw.) ====
     "Switch branches/tags": "Branches/Tags wechseln",
+    "Find or create a branch...": "Branch suchen oder erstellen...",
+    "View all branches": "Alle Branches anzeigen",
+    "View all tags": "Alle Tags anzeigen",
     "Switch branches": "Branch wechseln",
     "Create new file": "Neue Datei erstellen",
     "Upload files": "Dateien hochladen",
@@ -485,6 +488,7 @@
     "Add environments": "Umgebungen hinzufügen",
     "Required deployment environments": "Erforderliche Deployment-Umgebungen",
     "Revert changes": "Änderungen verwerfen",
+    "Revert <span>changes</span>": "Änderungen verwerfen<span></span>",
 
     // ==== Repository-Einstellungen > Copilot (Code review / MCP servers) ====
     "Code review": "Code-Review",
@@ -996,6 +1000,9 @@
 
     // ==== Dialog zum Absenden eines Reviews (neue Pull-Request-Detailseite) ====
     "Finish your review": "Review abschließen",
+    "Submit review": "Review absenden",
+    "Restore branch": "Branch wiederherstellen",
+    "Delete branch": "Branch löschen",
     "Add review comment": "Review-Kommentar hinzufügen",
     "Review event": "Art des Reviews",
     "Submit general feedback without explicit approval.": "Allgemeines Feedback ohne ausdrückliche Genehmigung senden.",
@@ -1572,6 +1579,8 @@
     "New branch ruleset": "Neuer Branch-Regelsatz",
     "New tag ruleset": "Neuer Tag-Regelsatz",
     "Import a ruleset": "Einen Regelsatz importieren",
+    "Export ruleset": "Regelsatz exportieren",
+    "Delete ruleset": "Regelsatz löschen",
     "Only allow users with bypass permission to create matching refs.": "Nur Benutzern mit Umgehungsberechtigung das Erstellen übereinstimmender Refs erlauben.",
     "Only allow users with bypass permission to update matching refs.": "Nur Benutzern mit Umgehungsberechtigung das Aktualisieren übereinstimmender Refs erlauben.",
     "Only allow users with bypass permissions to delete matching refs.": "Nur Benutzern mit Umgehungsberechtigung das Löschen übereinstimmender Refs erlauben.",
@@ -2319,6 +2328,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "Dein persönliches Konto",
     "Go to your personal profile": "Zu deinem persönlichen Profil wechseln",
+    "Switch <span>settings</span> context": "Kontext <span>der Einstellungen</span> wechseln",
     "Public email": "Öffentliche E-Mail-Adresse",
     "Select a verified email to display": "Eine verifizierte E-Mail-Adresse zur Anzeige auswählen",
     "Bio": "Biografie",
@@ -3007,6 +3017,7 @@
     "Add a body": "Text hinzufügen",
     "Helpful resources": "Hilfreiche Ressourcen",
     "Markdown is supported": "Markdown wird unterstützt",
+    "Markdown <span>is supported</span>": "Markdown <span>wird unterstützt</span>",
     "Start discussion": "Diskussion starten",
 
     // ==== Discussion-Detailbildschirm ====
@@ -3173,6 +3184,12 @@
     "Create the first page": "Die erste Seite erstellen",
     "Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and document software better, together.": "Wikis bieten in deinem Repository einen Ort, um die Roadmap deines Projekts darzulegen, den aktuellen Status zu zeigen und Software gemeinsam besser zu dokumentieren.",
     "Create new page": "Neue Seite erstellen",
+    "New page": "Neue Seite",
+    "Find a page or section…": "Seite oder Abschnitt suchen…",
+    "Find a page or section": "Seite oder Abschnitt suchen",
+    "Add a custom sidebar": "Eigene Seitenleiste hinzufügen",
+    "Add a custom footer": "Eigene Fußzeile hinzufügen",
+    "Clone this wiki locally": "Dieses Wiki lokal klonen",
     "Title": "Titel",
     "Page content": "Seiteninhalt",
     "Edit message": "Bearbeitungsnachricht",
@@ -3210,6 +3227,7 @@
     "Close milestone": "Meilenstein schließen",
     "Reopen milestone": "Meilenstein wieder öffnen",
     "Save changes": "Änderungen speichern",
+    "Save <span>changes</span>": "Änderungen speichern<span></span>",
     "Describe your milestone": "Beschreibe deinen Meilenstein",
 
     // ==== Meilenstein-Listenansicht (/milestones) ====

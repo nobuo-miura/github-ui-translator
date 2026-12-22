@@ -60,6 +60,9 @@
 
     // ==== 菜单和弹出窗口（分支选择、评论“…”、侧边栏编辑面板、列表筛选与排序、Actions 等） ====
     "Switch branches/tags": "切换分支/标签",
+    "Find or create a branch...": "查找或创建分支...",
+    "View all branches": "查看所有分支",
+    "View all tags": "查看所有标签",
     "Switch branches": "切换分支",
     "Create new file": "创建新文件",
     "Upload files": "上传文件",
@@ -485,6 +488,7 @@
     "Add environments": "添加环境",
     "Required deployment environments": "必需的部署环境",
     "Revert changes": "还原更改",
+    "Revert <span>changes</span>": "还原<span>更改</span>",
 
     // ==== 仓库 Settings > Copilot（Code review / MCP servers） ====
     "Code review": "代码审查",
@@ -996,6 +1000,9 @@
 
     // ==== 提交审查对话框（新版 Pull Request 详情页） ====
     "Finish your review": "完成审查",
+    "Submit review": "提交审查",
+    "Restore branch": "恢复分支",
+    "Delete branch": "删除分支",
     "Add review comment": "添加审查评论",
     "Review event": "审查类型",
     "Submit general feedback without explicit approval.": "提交一般反馈，但不明确批准。",
@@ -1572,6 +1579,8 @@
     "New branch ruleset": "新建分支规则集",
     "New tag ruleset": "新建标签规则集",
     "Import a ruleset": "导入规则集",
+    "Export ruleset": "导出规则集",
+    "Delete ruleset": "删除规则集",
     "Only allow users with bypass permission to create matching refs.": "仅允许具有绕过权限的用户创建匹配的引用。",
     "Only allow users with bypass permission to update matching refs.": "仅允许具有绕过权限的用户更新匹配的引用。",
     "Only allow users with bypass permissions to delete matching refs.": "仅允许具有绕过权限的用户删除匹配的引用。",
@@ -2319,6 +2328,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "你的个人账户",
     "Go to your personal profile": "前往个人资料",
+    "Switch <span>settings</span> context": "切换<span>设置</span>上下文",
     "Public email": "公开邮箱",
     "Select a verified email to display": "选择要显示的已验证邮箱",
     "Bio": "个人简介",
@@ -3008,6 +3018,7 @@
     "Add a body": "添加正文",
     "Helpful resources": "有用的资源",
     "Markdown is supported": "支持 Markdown 语法",
+    "Markdown <span>is supported</span>": "支持 Markdown <span>语法</span>",
     "Start discussion": "发起讨论",
 
     // ==== Discussion 详情页面 ====
@@ -3174,6 +3185,12 @@
     "Create the first page": "创建第一个页面",
     "Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and document software better, together.": "Wiki 为你的仓库提供了一个空间，用于规划项目路线图、展示当前状态，并共同更好地编写软件文档。",
     "Create new page": "新建页面",
+    "New page": "新建页面",
+    "Find a page or section…": "查找页面或章节…",
+    "Find a page or section": "查找页面或章节",
+    "Add a custom sidebar": "添加自定义侧边栏",
+    "Add a custom footer": "添加自定义页脚",
+    "Clone this wiki locally": "将此 Wiki 克隆到本地",
     "Title": "标题",
     "Page content": "页面内容",
     "Edit message": "编辑说明",
@@ -3211,6 +3228,7 @@
     "Close milestone": "关闭里程碑",
     "Reopen milestone": "重新打开里程碑",
     "Save changes": "保存更改",
+    "Save <span>changes</span>": "保存<span>更改</span>",
     "Describe your milestone": "描述你的里程碑",
 
     // ==== 里程碑列表页面（/milestones） ====

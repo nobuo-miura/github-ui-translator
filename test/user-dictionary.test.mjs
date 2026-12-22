@@ -213,6 +213,308 @@ describe('Alt+クリックでの訳の編集', () => {
     assert.match(root.textContent, /Code/);
   });
 
+  for (const word of ['設定', 'settings']) {
+    it(`個別訳「${word}」が全文訳の一部と同じでも、全文のキーで編集・保存する`, async () => {
+      const key = 'Switch <span>settings</span> context';
+      const translation = `<span>${word}</span>コンテキストの切り替え`;
+      page = await loadPage({
+        url: REPO_URL, body: '<button>Switch <span>settings</span> context</button>',
+        dict: { settings: word, [key]: translation }
+      });
+      const span = page.document.querySelector('button span');
+      assert.equal(span.textContent, word);
+      span.classList.add('hide-sm');
+      await page.settle();
+      assert.equal(span.parentElement.textContent, word + 'コンテキストの切り替え');
+      altClick(span);
+      await page.settle();
+      const root = editor();
+      assert.equal(root.querySelector('textarea').value, translation);
+      assert.equal(root.querySelector('select'), null);
+      root.querySelector('textarea').value = '<span>設定</span>コンテキストを切り替える';
+      buttonByText(root, 'saveButton').click();
+      await page.settle();
+      assert.deepEqual(Object.keys(page.storageCalls[0].items), [`userDict:ja:${key}`]);
+    });
+  }
+
+  it('個別訳に戻ったspanを除外すると、原文が戻り、解除後は個別のキーで編集できる', async () => {
+    page = await loadPage({
+      url: REPO_URL, body: '<button>Switch <span class="hide-sm">settings </span>context</button>',
+      dict: { settings: '設定', 'Switch <span>settings</span> context': '<span>設定</span>コンテキストの切り替え' }
+    });
+    const button = page.document.querySelector('button');
+    const span = button.querySelector('span');
+    assert.equal(button.textContent, '設定コンテキストの切り替え');
+    button.lastChild.nodeValue = 'account';
+    await page.settle();
+    assert.equal(button.textContent, 'Switch 設定 account');
+    span.classList.add('markdown-title');
+    await page.settle();
+    assert.equal(button.textContent, 'Switch settings account');
+    assert.equal(altClick(span).defaultPrevented, false);
+    span.classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(button.textContent, 'Switch 設定 account');
+    altClick(span);
+    await page.settle();
+    assert.equal(editor().querySelector('textarea').value, '設定');
+  });
+
+  it('表示切り替え用のクラスを外すと同時に除外しても個別訳を戻す', async () => {
+    page = await loadPage({
+      url: REPO_URL, body: '<button><svg></svg>Switch <span class="hide-sm"><b>settings </b></span>account</button>',
+      dict: { settings: '設定' }
+    });
+    const span = page.document.querySelector('button span');
+    assert.equal(span.textContent, '設定 ');
+    span.className = 'markdown-title';
+    await page.settle();
+    assert.equal(span.textContent, 'settings ');
+    span.className = '';
+    await page.settle();
+    assert.equal(span.textContent, '設定 ');
+    span.classList.add('markdown-title');
+    span.querySelector('b').firstChild.nodeValue = 'new title';
+    await page.settle();
+    assert.equal(span.textContent, 'new title');
+    assert.equal(altClick(span.querySelector('b')).defaultPrevented, false);
+  });
+
+  it('自己マッピングのspanも除外中は編集対象から外す', async () => {
+    page = await loadPage({
+      url: REPO_URL, body: '<button>Switch <span class="hide-sm">settings</span> account</button>',
+      dict: { settings: 'settings' }
+    });
+    const span = page.document.querySelector('button span');
+    span.classList.add('markdown-title');
+    await page.settle();
+    assert.equal(altClick(span).defaultPrevented, false);
+    span.classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(altClick(span).defaultPrevented, true);
+    await page.settle();
+    assert.equal(editor().querySelector('textarea').value, 'settings');
+  });
+
+  for (const { name, body, original, translated } of [
+    { name: 'ボタン内の複数ノード', body: '<button><span class="hide-sm">Save <!-- -->changes</span></button>',
+      original: 'Save changes', translated: '変更を保存' },
+    { name: 'span自身が起点の単一ノード', body: '<div><span role="button" class="hide-sm">settings</span></div>',
+      original: 'settings', translated: '設定' },
+    { name: 'span自身が起点の複数ノード', body: '<div><span role="button" class="hide-sm">Save <!-- -->changes</span></div>',
+      original: 'Save changes', translated: '変更を保存' },
+    { name: '起点のspan内で子要素が持つ複数ノード', body: '<div><span role="button" class="hide-sm"><b>Save <!-- -->changes</b></span></div>',
+      original: 'Save changes', translated: '変更を保存' }
+  ]) {
+    it(`${name}を除外すると原文に戻り、解除後だけ編集できる`, async () => {
+      page = await loadPage({ url: REPO_URL, body, dict: { [original]: translated } });
+      const span = page.document.querySelector('.hide-sm');
+      const label = span.querySelector('b') || span;
+      const { firstChild, lastChild } = label;
+      assert.equal(span.textContent, translated);
+      span.classList.add('markdown-title');
+      await page.settle();
+      assert.equal(span.textContent, original);
+      if (firstChild !== lastChild) {
+        assert.equal(firstChild.nodeValue, 'Save ');
+        assert.equal(lastChild.nodeValue, 'changes');
+      }
+      assert.equal(altClick(label).defaultPrevented, false);
+      assert.equal(editor(), null);
+      span.classList.remove('markdown-title');
+      await page.settle();
+      assert.equal(span.textContent, translated);
+      assert.equal(altClick(label).defaultPrevented, true);
+      await page.settle();
+      assert.equal(editor().querySelector('textarea').value, translated);
+    });
+  }
+
+  it('最初から除外されていたspan自身が許可リストに一致すれば解除時に訳す', async () => {
+    page = await loadPage({
+      url: REPO_URL, body: '<div><span role="button" class="hide-sm markdown-title">settings</span></div>',
+      dict: { settings: '設定' }
+    });
+    const span = page.document.querySelector('.hide-sm');
+    assert.equal(span.textContent, 'settings');
+    span.classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(span.textContent, '設定');
+    altClick(span);
+    await page.settle();
+    assert.equal(editor().querySelector('textarea').value, '設定');
+  });
+
+  it('除外と同時に走査起点のroleが外れても、ページが更新した部分以外は原文に戻す', async () => {
+    page = await loadPage({
+      url: REPO_URL, body: '<div><span role="button" class="hide-sm">Save <!-- -->changes</span></div>',
+      dict: { 'Save changes': '変更を保存', 'Save draft': '下書きを保存' }
+    });
+    const span = page.document.querySelector('.hide-sm');
+    assert.equal(span.textContent, '変更を保存');
+    span.removeAttribute('role');
+    span.lastChild.nodeValue = 'draft';
+    span.classList.add('markdown-title');
+    await page.settle();
+    assert.equal(span.textContent, 'Save draft');
+    assert.equal(altClick(span).defaultPrevented, false);
+    span.classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(span.textContent, 'Save draft');
+  });
+
+  it('除外したspanのAlt+クリックで、外側のボタンの個別訳を開かない', async () => {
+    page = await loadPage({
+      url: REPO_URL, body: '<button>Save<span class="hide-sm"> changes</span></button>',
+      dict: { Save: '保存', 'Save <span>changes</span>': '変更を保存<span></span>' }
+    });
+    const span = page.document.querySelector('.hide-sm');
+    span.classList.add('markdown-title');
+    await page.settle();
+    assert.equal(span.parentElement.textContent, '保存 changes');
+    assert.equal(altClick(span).defaultPrevented, false);
+    assert.equal(altClick(span.parentElement).defaultPrevented, true);
+    await page.settle();
+    assert.equal(editor().querySelector('textarea').value, '保存');
+  });
+
+  it('表示切り替え用のspan内のリンクだけを除外すると、同梱辞書の全文訳を戻す', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    const key = 'Learn more about <a>importing git repositories</a>.';
+    page = await loadPage({
+      url: REPO_URL, dict: translations,
+      body: '<nav><span class="hide-sm">Learn more about <a href="/test">importing git repositories</a>.</span></nav>'
+    });
+    const link = page.document.querySelector('nav a');
+    const span = link.parentElement;
+    assert.equal(span.textContent, 'Gitリポジトリのインポートについて詳しく見る。');
+    link.classList.add('markdown-title');
+    await page.settle();
+    assert.equal(span.textContent, 'Learn more about importing git repositories.');
+    assert.equal(altClick(link).defaultPrevented, false);
+    assert.equal(altClick(span).defaultPrevented, false);
+    link.classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(altClick(link).defaultPrevented, true);
+    await page.settle();
+    assert.equal(editor().querySelector('textarea').value, translations[key]);
+  });
+
+  // リポジトリトップではaが走査起点にならないため、aも許可リストに含むページで確認する
+  for (const tag of ['a', 'span', 'i']) {
+    it(`表示切り替え用spanを含むリンクで<${tag}>を除外・解除すると、リンクの外側の全文訳も切り替わる`, async () => {
+      const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+      const key = 'Learn more about <a>importing git repositories</a>.';
+      const label = tag === 'i' ? '<i>importing git repositories</i>' : 'importing git repositories';
+      page = await loadPage({
+        url: 'https://github.com/new/import', dict: translations,
+        body: `<nav>Learn more about <a href="/test"><span class="hide-sm">${label}</span></a>.</nav>`
+      });
+      const nav = page.document.querySelector('nav');
+      const target = nav.querySelector(tag);
+      const translated = 'Gitリポジトリのインポートについて詳しく見る。';
+      assert.equal(nav.textContent, translated);
+      target.classList.add('markdown-title');
+      await page.settle();
+      assert.equal(nav.textContent, 'Learn more about importing git repositories.');
+      assert.equal(altClick(target).defaultPrevented, false);
+      assert.equal(altClick(nav).defaultPrevented, false);
+      target.classList.remove('markdown-title');
+      await page.settle();
+      assert.equal(nav.textContent, translated);
+      assert.equal(altClick(target).defaultPrevented, true);
+      await page.settle();
+      assert.equal(editor().querySelector('textarea').value, translations[key]);
+    });
+  }
+
+  it('初期表示からリンクの中で除外されていたspanも、解除後は個別訳より外側の文を優先する', async () => {
+    page = await loadPage({
+      url: 'https://github.com/new/import',
+      body: '<nav>Read <a href="/test"><span class="hide-sm markdown-title">guide</span></a>.</nav>',
+      dict: { guide: 'ガイド', 'Read <a>guide</a>.': '<a>手引き</a>を読む。' }
+    });
+    const span = page.document.querySelector('.hide-sm');
+    assert.equal(page.text('nav'), 'Read guide.');
+    span.classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(page.text('nav'), '手引きを読む。');
+    // 表示切り替え用のクラスも同時に外れた場合は、外側の文の記録から再評価する
+    span.className = 'markdown-title';
+    await page.settle();
+    assert.equal(page.text('nav'), 'Read guide.');
+    span.className = '';
+    await page.settle();
+    assert.equal(page.text('nav'), '手引きを読む。');
+  });
+
+  it('strong内の子要素を後から除外した場合も、初期表示と同じ原文に戻す', async () => {
+    const row = (classes) => `<span class="hide-sm">Read <strong><i class="${classes}">this</i></strong>.</span>`;
+    page = await loadPage({
+      url: REPO_URL, dict: { 'Read <strong>this</strong>.': '<strong>これ</strong>を読む。' },
+      body: `<nav>${row('')}${row('markdown-title')}</nav>`
+    });
+    const [changed, initial] = page.document.querySelectorAll('nav > span');
+    assert.equal(changed.textContent, 'これを読む。');
+    assert.equal(initial.textContent, 'Read this.');
+    changed.querySelector('i').classList.add('markdown-title');
+    await page.settle();
+    assert.equal(changed.innerHTML, initial.innerHTML);
+    changed.querySelector('i').classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(changed.textContent, 'これを読む。');
+  });
+
+  for (const { label, html, original, translated } of [
+    { label: '単一ノード', html: 'settings', original: 'settings', translated: '設定' },
+    { label: '複数ノード', html: 'Save <!-- -->changes', original: 'Save changes', translated: '変更を保存' }
+  ]) {
+    it(`除外・role削除と親の再挿入が重なっても${label}の原文に戻す`, async () => {
+      const row = `<div><span role="button" class="hide-sm">${html}</span></div>`;
+      page = await loadPage({ url: REPO_URL, dict: { [original]: translated }, body: row.repeat(3) });
+      const spans = [...page.document.querySelectorAll('.hide-sm')];
+      for (const span of spans) assert.equal(span.textContent, translated);
+      const exclude = (span) => {
+        span.removeAttribute('role');
+        span.classList.add('markdown-title');
+      };
+      exclude(spans[0]);
+      page.document.body.append(spans[0].parentElement);
+      page.document.body.append(spans[1].parentElement);
+      exclude(spans[1]);
+      const wrapper = spans[2].parentElement;
+      wrapper.remove();
+      await page.settle();
+      exclude(spans[2]);
+      page.document.body.append(wrapper);
+      await page.settle();
+      for (const span of spans) {
+        assert.equal(span.innerHTML, html);
+        assert.equal(altClick(span).defaultPrevented, false);
+        span.classList.remove('markdown-title');
+      }
+      await page.settle();
+      for (const span of spans) assert.equal(span.textContent, original);
+    });
+  }
+
+  it('role削除と親の再挿入が重なったときも、内側だけの除外で全文訳を戻す', async () => {
+    page = await loadPage({
+      url: REPO_URL,
+      body: '<div><span role="button" class="hide-sm">Read <strong>this</strong>.</span></div>',
+      dict: { 'Read <strong>this</strong>.': '<strong>これ</strong>を読む。', Read: '読む' }
+    });
+    const span = page.document.querySelector('.hide-sm');
+    assert.equal(span.textContent, 'これを読む。');
+    span.removeAttribute('role');
+    span.querySelector('strong').classList.add('markdown-title');
+    page.document.body.append(span.parentElement);
+    await page.settle();
+    assert.equal(span.textContent, 'Read this.');
+    assert.equal(altClick(span).defaultPrevented, false);
+  });
+
   it('保存するとユーザー辞書に書き込む', async () => {
     await openOn('#code');
     const root = editor();

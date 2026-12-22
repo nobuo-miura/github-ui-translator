@@ -1657,6 +1657,285 @@ describe('インライン要素で分割された文の翻訳', () => {
   });
 });
 
+describe('Wikiページの固定文言', () => {
+  it('作成リンク・検索欄・見出しを同梱辞書で訳し、同じ文字列のページ名は訳さない', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/wiki/Guide', dict: translations,
+      body: `<a id="new" href="/octo/repo/wiki/_new"><span class="Button-label">New page</span></a>
+        <a id="sidebar" href="/octo/repo/wiki/_new?wiki%5Bname%5D=_Sidebar">Add a custom sidebar</a>
+        <a id="footer" href="/octo/repo/wiki/_new?wiki%5Bname%5D=_Footer">Add a custom footer</a>
+        <input placeholder="Find a page or section…" aria-label="Find a page or section">
+        <h3 id="clone">Clone this wiki locally</h3>
+        <a id="page" href="/octo/repo/wiki/New-page">New page</a>`
+    });
+    assert.equal(page.text('#new'), '新しいページ');
+    assert.equal(page.text('#sidebar'), 'カスタムサイドバーを追加');
+    assert.equal(page.text('#footer'), 'カスタムフッターを追加');
+    assert.equal(page.text('#clone'), 'このWikiをローカルにクローン');
+    const input = page.document.querySelector('input');
+    assert.equal(input.placeholder, 'ページまたはセクションを検索…');
+    assert.equal(input.getAttribute('aria-label'), 'ページまたはセクションを検索');
+    assert.equal(page.text('#page'), 'New page');
+  });
+});
+
+describe('表示切り替え用のspanで分かれた文の翻訳', () => {
+  const URL = 'https://github.com/settings/profile';
+  const SWITCH_KEY = 'Switch <span>settings</span> context';
+  const MARKDOWN_KEY = 'Markdown <span>is supported</span>';
+  const button = (html) => `<button><span class="Button-label" id="label">${html}</span></button>`;
+  const SWITCH_HTML = button('Switch <span class="d-none d-md-inline">settings </span>context');
+  const MARKDOWN_HTML = button('Markdown<span class="hide-sm"> is supported</span>');
+
+  it('文全体で訳し、spanの内側にあった空白を訳文に残さない', async () => {
+    page = await loadPage({
+      url: URL, body: SWITCH_HTML,
+      dict: { settings: '設定', [SWITCH_KEY]: '<span>設定</span>コンテキストの切り替え' }
+    });
+    assert.equal(page.text('#label'), '設定コンテキストの切り替え');
+    // 狭い画面で隠れるspanはそのまま残す
+    assert.equal(page.text('#label > span.d-none'), '設定');
+  });
+
+  it('訳文に空白があれば、spanの前後の空白を保つ', async () => {
+    page = await loadPage({
+      url: URL, body: SWITCH_HTML, dict: { [SWITCH_KEY]: 'Kontext <span>der Einstellungen</span> wechseln' }
+    });
+    assert.equal(page.document.querySelector('#label').textContent, 'Kontext der Einstellungen wechseln');
+  });
+
+  it('spanの内側の先頭にある空白も、訳文に合わせる', async () => {
+    page = await loadPage({
+      url: URL, body: MARKDOWN_HTML, dict: { [MARKDOWN_KEY]: 'Markdown<span>記法に対応しています</span>' }
+    });
+    assert.equal(page.document.querySelector('#label').textContent, 'Markdown記法に対応しています');
+  });
+
+  it('spanの中だけが書き換えられたら、原文に戻して引き直す', async () => {
+    page = await loadPage({
+      url: URL, body: SWITCH_HTML,
+      dict: { [SWITCH_KEY]: '<span>設定</span>コンテキストの切り替え', 'Switch <span>billing</span> context': '<span>請求</span>の切り替え' }
+    });
+    page.document.querySelector('#label > span').firstChild.nodeValue = 'billing ';
+    await page.settle();
+    assert.equal(page.text('#label'), '請求の切り替え');
+  });
+
+  it('hide-mdのspanでも訳し、訳文のspanが空なら外側にまとめる', async () => {
+    page = await loadPage({
+      url: URL, body: button('Save<span class="hide-md"> changes</span>'),
+      dict: { Save: '保存', 'Save <span>changes</span>': '変更を保存<span></span>' }
+    });
+    const label = page.document.querySelector('#label');
+    assert.equal(label.textContent, '変更を保存');
+    assert.equal(label.querySelector('span').textContent, '');
+    // あとから中だけが書き換えられたら、原文に戻して引き直す
+    label.querySelector('span').firstChild.nodeValue = ' draft';
+    await page.settle();
+    assert.equal(label.textContent, '保存 draft');
+  });
+
+  it('spanの内側のtextareaを文に含めず、初期値も入力値も変えない', async () => {
+    page = await loadPage({
+      url: URL, body: '<nav>Save<span class="hide-sm"><textarea> changes</textarea></span></nav>',
+      dict: { 'Save <span>changes</span>': '変更を保存<span></span>' }
+    });
+    const field = page.document.querySelector('textarea');
+    assert.equal(field.defaultValue, ' changes');
+    assert.equal(field.value, ' changes');
+    assert.equal(page.text('nav'), 'Save changes');
+  });
+
+  it('span内のcodeにある空白は、単独のノードでも語と同じノードでも書き換えない', async () => {
+    page = await loadPage({
+      url: URL,
+      body: '<button>Save<span class="hide-sm"><code> </code>changes</span></button>' +
+        '<button>Save<span class="hide-sm"><code> changes</code></span></button>',
+      dict: { 'Save <span>changes</span>': '保存<span>changes</span>' }
+    });
+    assert.deepEqual([...page.document.querySelectorAll('code')].map((el) => el.textContent), [' ', ' changes']);
+  });
+
+  it('クラスだけの変更で文全体の翻訳と個別訳を切り替え、再挿入時にも判定し直す', async () => {
+    page = await loadPage({
+      url: URL, body: button('Save<span class="hide-sm"> changes</span>'),
+      dict: { Save: '保存', 'Save <span>changes</span>': '変更を保存<span></span>' }
+    });
+    const label = page.document.querySelector('#label');
+    const span = label.querySelector('span');
+    assert.equal(label.textContent, '変更を保存');
+    span.className = 'name';
+    await page.settle();
+    assert.equal(label.textContent, '保存 changes');
+    span.className = 'd-none d-lg-inline';
+    await page.settle();
+    assert.equal(label.textContent, '変更を保存');
+    const parent = label.parentElement;
+    label.remove();
+    span.classList.remove('d-none');
+    parent.append(label);
+    await page.settle();
+    assert.equal(label.textContent, '保存 changes');
+  });
+
+  it('span内の前後の空白が別ノードでも訳文に合わせ、対象外に戻ったら復元する', async () => {
+    page = await loadPage({
+      url: URL, body: button('Switch<span class="hide-sm"> <!-- -->settings<!-- --> </span>context'),
+      dict: { [SWITCH_KEY]: '<span>設定</span>コンテキストの切り替え' }
+    });
+    const label = page.document.querySelector('#label');
+    const span = label.querySelector('span');
+    const { firstChild, lastChild } = span;
+    assert.equal(label.textContent, '設定コンテキストの切り替え');
+    span.className = 'name';
+    await page.settle();
+    assert.equal(label.textContent, 'Switch settings context');
+    assert.equal(firstChild.nodeValue, ' ');
+    assert.equal(lastChild.nodeValue, ' ');
+  });
+
+  it('spanの末尾の独立した空白を訳文と二重に書き込まない', async () => {
+    page = await loadPage({
+      url: URL, body: button('Switch <span class="d-none d-md-inline">settings<!-- --> </span>context'),
+      dict: { [SWITCH_KEY]: 'Kontext <span>der Einstellungen</span> wechseln' }
+    });
+    assert.equal(page.document.querySelector('#label').textContent, 'Kontext der Einstellungen wechseln');
+  });
+
+  it('翻訳で空になったspanが除外対象になったら原文に戻し、解除時に訳し直す', async () => {
+    page = await loadPage({
+      url: URL, body: '<button>Save<span class="hide-sm"> changes</span></button>',
+      dict: { Save: '保存', changes: '変更', 'Save <span>changes</span>': '変更を保存<span></span>' }
+    });
+    const span = page.document.querySelector('button > span');
+    assert.equal(span.textContent, '');
+    span.classList.add('markdown-title');
+    await page.settle();
+    assert.equal(span.textContent, ' changes');
+    assert.equal(span.parentElement.textContent, '保存 changes');
+    span.classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(span.parentElement.textContent, '変更を保存');
+    assert.equal(span.textContent, '');
+  });
+
+  it('span内の子要素の除外も反映し、ページ側で更新された値は復元しない', async () => {
+    page = await loadPage({
+      url: URL, body: button('Switch <span class="hide-sm"><b>settings </b></span>context'),
+      dict: { [SWITCH_KEY]: '<span>設定</span>コンテキストの切り替え' }
+    });
+    const label = page.document.querySelector('#label');
+    const inner = label.querySelector('b');
+    inner.classList.add('markdown-title');
+    await page.settle();
+    assert.equal(label.textContent, 'Switch settings context');
+    inner.classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(label.textContent, '設定コンテキストの切り替え');
+    inner.classList.add('markdown-title');
+    inner.firstChild.nodeValue = 'new title ';
+    await page.settle();
+    assert.equal(label.textContent, 'Switch new title context');
+  });
+
+  it('表示切り替え用のspanが入れ子でも、内側の除外を外側の文に反映する', async () => {
+    page = await loadPage({
+      url: URL, body: '<nav><p>Save<span class="hide-sm" role="button"><span class="hide-md"> changes</span></span></p></nav>',
+      dict: { 'Save <span>changes</span>': '変更を保存<span></span>' }
+    });
+    const inner = page.document.querySelector('.hide-md');
+    assert.equal(inner.textContent, '');
+    inner.classList.add('markdown-title');
+    await page.settle();
+    assert.equal(inner.textContent, ' changes');
+    inner.classList.remove('markdown-title');
+    await page.settle();
+    assert.equal(page.text('p'), '変更を保存');
+  });
+
+  it('文頭・文末の空白を残し、隣接する要素と訳文が詰まらないようにする', async () => {
+    const html = '<button><kbd>A</kbd><span>  Save<span class="hide-sm"> changes</span> </span><kbd>Ctrl+S</kbd></button>';
+    page = await loadPage({ url: URL, body: html, dict: { 'Save <span>changes</span>': 'Guardar <span>cambios</span>' } });
+    page.document.body.insertAdjacentHTML('beforeend', html);
+    await page.settle();
+    for (const el of page.document.querySelectorAll('button')) {
+      assert.equal(el.textContent, 'A  Guardar cambios Ctrl+S');
+      assert.equal(el.querySelector('.hide-sm').textContent, 'cambios');
+    }
+  });
+
+  it('文頭・文末にある空白だけのノードと本文の末尾の空白を残す', async () => {
+    page = await loadPage({
+      url: URL, body: button(' <!-- -->Switch <span class="hide-sm">settings </span>context  '),
+      dict: { [SWITCH_KEY]: '<span>設定</span>コンテキストの切り替え' }
+    });
+    assert.equal(page.document.querySelector('#label').textContent, ' 設定コンテキストの切り替え  ');
+  });
+
+  it('文末のspanの後ろに空ノードが追加されても、外端の空白を残す', async () => {
+    page = await loadPage({
+      url: URL, body: button('Save<span class="hide-sm"> changes <!-- --> </span>'),
+      dict: { 'Save <span>changes</span>': 'Guardar <span>cambios</span>' }
+    });
+    const label = page.document.querySelector('#label');
+    label.append(page.document.createTextNode(''));
+    await page.settle();
+    assert.equal(label.textContent, 'Guardar cambios  ');
+  });
+
+  for (const gap of ['', ' ']) {
+    it(`隣接するspanの間の空白を訳文に合わせる（空白${gap ? 'あり' : 'なし'}）`, async () => {
+      page = await loadPage({
+        url: URL,
+        body: '<p>Foo<span class="hide-sm"> bar </span><span class="hide-md">baz</span></p>' +
+          '<p>Foo<span class="hide-sm"> bar<!-- --> </span><span class="hide-md"> <!-- -->baz</span></p>',
+        dict: { 'Foo <span>bar</span> <span>baz</span>': `甲<span>乙</span>${gap}<span>丙</span>` }
+      });
+      for (const el of page.document.querySelectorAll('p')) assert.equal(el.textContent, `甲乙${gap}丙`);
+    });
+  }
+
+  it('隣のstrongに残る空白とspanの区切りが重複しない', async () => {
+    page = await loadPage({
+      url: URL,
+      body: '<p>Foo <span class="hide-sm">bar</span><strong> baz</strong></p>' +
+        '<p>Foo <strong>bar </strong><span class="hide-sm">baz</span></p>',
+      dict: {
+        'Foo <span>bar</span> <strong>baz</strong>': 'A <span>B</span> <strong>C</strong>',
+        'Foo <strong>bar</strong> <span>baz</span>': 'A <strong>B</strong> <span>C</span>'
+      }
+    });
+    for (const el of page.document.querySelectorAll('p')) assert.equal(el.textContent, 'A B C');
+  });
+
+  it('画面幅で入れ替わるspanが並んでいても、それぞれを個別に訳す', async () => {
+    page = await loadPage({
+      url: URL, body: button('<span class="hide-md hide-lg hide-xl">Add files</span> <span class="hide-sm">Paste files</span>'),
+      dict: { 'Add files': 'ファイルを追加', 'Paste files': 'ファイルを貼り付け' }
+    });
+    assert.equal(page.text('#label'), 'ファイルを追加 ファイルを貼り付け');
+  });
+
+  it('表示切り替え用でないspanは、文の一部として扱わない', async () => {
+    page = await loadPage({
+      url: URL, body: button('Switch <span class="name">settings </span>context'),
+      dict: { [SWITCH_KEY]: '<span>設定</span>コンテキストの切り替え' }
+    });
+    assert.equal(page.text('#label'), 'Switch settings context');
+  });
+
+  for (const { code } of JSON.parse(readRepoFile('languages.json')).languages) {
+    it(`${code}の同梱辞書で2つの文言が訳される`, async () => {
+      const { translations } = JSON.parse(readRepoFile(`dictionaries/${code}.json`).replace(/^\s*\/\/.*$/gm, ''));
+      page = await loadPage({ url: URL, body: SWITCH_HTML + MARKDOWN_HTML.replace('id="label"', 'id="markdown"'), dict: translations });
+      const plain = (key) => translations[key].replace(/<\/?span>/g, '');
+      assert.equal(page.document.querySelector('#label').textContent.trim(), plain(SWITCH_KEY));
+      assert.equal(page.document.querySelector('#markdown').textContent.trim(), plain(MARKDOWN_KEY));
+    });
+  }
+});
+
 describe('隣り合うテキストノードに分かれた文言の翻訳', () => {
   const DISCUSSION_URL = 'https://github.com/octo/repo/discussions/1';
   const SPLIT_DICT = { Update: '更新', 'Update comment': 'コメントを更新' };
@@ -1686,6 +1965,48 @@ describe('隣り合うテキストノードに分かれた文言の翻訳', () =
     // 要素の構造は変えず、既存のテキストノードに書き込む
     assert.equal(label.childNodes.length, 2);
     assert.equal(label.childNodes[1].nodeValue, '');
+  });
+
+  it('ルールセットのメニューの項目を、同梱辞書で文全体として訳す', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/settings/rules/1', dict: translations, body: '<ul role="menu" id="menu"></ul>'
+    });
+    const menu = page.document.querySelector('#menu');
+    for (const verb of ['Export ', 'Delete ']) {
+      const item = page.document.createElement('li');
+      item.setAttribute('role', 'menuitem');
+      const label = page.document.createElement('span');
+      label.append(verb, 'ruleset');
+      item.append(label);
+      menu.append(item);
+    }
+    await page.settle();
+    assert.deepEqual([...menu.children].map((item) => item.textContent), ['ルールセットをエクスポート', 'ルールセットを削除']);
+  });
+
+  it('PR画面のレビュー送信ボタンを、同梱辞書で文全体として訳す', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/pull/1', dict: translations,
+      body: '<button><span class="submitTextFull__VMPyTh" id="full">Submit <!-- -->review</span>' +
+        '<span class="submitTextShort__ip2yEj" id="short">Review</span></button>'
+    });
+    assert.equal(page.text('#full'), 'レビューを送信');
+    assert.equal(page.text('#short'), 'レビュー');
+  });
+
+  it('ブランチ選択メニューの検索欄と一番下のリンクを、同梱辞書で文全体として訳す', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    const link = (ref) => `<ul><li><a role="link" href="/octo/repo/${ref}"><span class="prc-ActionList-ItemLabel-81ohH">` +
+      `<div id="${ref}">View all <!-- -->${ref}</div></span></a></li></ul>`;
+    page = await loadPage({
+      url: 'https://github.com/octo/repo', dict: translations,
+      body: `<div role="dialog"><input aria-label="Filter branches" placeholder="Find or create a branch...">${link('branches')}${link('tags')}</div>`
+    });
+    assert.equal(page.text('#branches'), 'すべてのブランチを表示');
+    assert.equal(page.text('#tags'), 'すべてのタグを表示');
+    assert.equal(page.document.querySelector('input').placeholder, 'ブランチを検索または作成...');
   });
 
   it('つなげた文言が辞書になければ、これまでどおりテキストノードごとに訳す', async () => {

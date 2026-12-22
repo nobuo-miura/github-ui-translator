@@ -11,8 +11,9 @@ const errors = [];
 // エラーにはしない。ただしcontent.jsが値の変わらない書き込みを避けそこねると
 // MutationObserverの無限ループになる箇所なので、件数を可視化しておく
 const warnings = [];
-// content.jsのINLINE_TAGS / INLINE_TAG_PATTERNと揃える
-const INLINE_TAGS = new Set(['a', 'b', 'button', 'code', 'em', 'i', 'kbd', 'strong']);
+// content.jsのINLINE_TAGS / INLINE_TAG_PATTERNと揃える。spanは、content.jsでは
+// 画面幅で表示を切り替えるもの（RESPONSIVE_SPAN_SELECTOR）だけが対象になる
+const INLINE_TAGS = new Set(['a', 'b', 'button', 'code', 'em', 'i', 'kbd', 'span', 'strong']);
 // 訳文でも中身を変えられないインラインタグ（shared.jsのPROTECTED_INLINE_TAGSと揃える）。
 // content.jsの除外セレクターにタグ名で入っており、中身が原文と違うと文全体が訳されない
 const PROTECTED_INLINE_TAGS = new Set(['code']);

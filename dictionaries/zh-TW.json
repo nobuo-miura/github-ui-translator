@@ -60,6 +60,9 @@
 
     // ==== 選單與彈出視窗（分支選擇、留言「…」、側邊欄編輯面板、清單篩選與排序、Actions 等） ====
     "Switch branches/tags": "切換分支/標籤",
+    "Find or create a branch...": "尋找或建立分支...",
+    "View all branches": "檢視所有分支",
+    "View all tags": "檢視所有標籤",
     "Switch branches": "切換分支",
     "Create new file": "建立新檔案",
     "Upload files": "上傳檔案",
@@ -485,6 +488,7 @@
     "Add environments": "新增環境",
     "Required deployment environments": "必需的部署環境",
     "Revert changes": "還原變更",
+    "Revert <span>changes</span>": "還原<span>變更</span>",
 
     // ==== リポジトリSettings > Copilot（Code review / MCP servers） ====
     "Code review": "程式碼審查",
@@ -996,6 +1000,9 @@
 
     // ==== レビュー送信ダイアログ（新しいPR詳細画面） ====
     "Finish your review": "完成審查",
+    "Submit review": "送出審查",
+    "Restore branch": "還原分支",
+    "Delete branch": "刪除分支",
     "Add review comment": "新增審查留言",
     "Review event": "審查類型",
     "Submit general feedback without explicit approval.": "送出一般意見回饋，但不明確核准。",
@@ -1572,6 +1579,8 @@
     "New branch ruleset": "新增分支規則集",
     "New tag ruleset": "新增標籤規則集",
     "Import a ruleset": "匯入規則集",
+    "Export ruleset": "匯出規則集",
+    "Delete ruleset": "刪除規則集",
     "Only allow users with bypass permission to create matching refs.": "僅允許具有繞過權限的使用者建立相符的 ref。",
     "Only allow users with bypass permission to update matching refs.": "僅允許具有繞過權限的使用者更新相符的 ref。",
     "Only allow users with bypass permissions to delete matching refs.": "僅允許具有繞過權限的使用者刪除相符的 ref。",
@@ -2319,6 +2328,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "你的個人帳號",
     "Go to your personal profile": "前往個人資料",
+    "Switch <span>settings</span> context": "切換<span>設定</span>脈絡",
     "Public email": "公開電子郵件",
     "Select a verified email to display": "選擇要顯示的已驗證電子郵件",
     "Bio": "個人簡介",
@@ -3008,6 +3018,7 @@
     "Add a body": "新增內文",
     "Helpful resources": "有用的資源",
     "Markdown is supported": "支援 Markdown 語法",
+    "Markdown <span>is supported</span>": "支援 Markdown <span>語法</span>",
     "Start discussion": "發起討論",
 
     // ==== Discussion詳細画面 ====
@@ -3174,6 +3185,12 @@
     "Create the first page": "建立第一個頁面",
     "Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and document software better, together.": "Wiki 為你的儲存庫提供了一個空間，用於規劃專案路線圖、展示目前狀態，並共同更好地編寫軟體文件。",
     "Create new page": "新增頁面",
+    "New page": "新增頁面",
+    "Find a page or section…": "尋找頁面或章節…",
+    "Find a page or section": "尋找頁面或章節",
+    "Add a custom sidebar": "新增自訂側邊欄",
+    "Add a custom footer": "新增自訂頁尾",
+    "Clone this wiki locally": "將此 Wiki Clone 到本機",
     "Title": "標題",
     "Page content": "頁面內容",
     "Edit message": "編輯說明",
@@ -3211,6 +3228,7 @@
     "Close milestone": "關閉里程碑",
     "Reopen milestone": "重新開啟里程碑",
     "Save changes": "儲存變更",
+    "Save <span>changes</span>": "儲存<span>變更</span>",
     "Describe your milestone": "描述你的里程碑",
 
     // ==== マイルストーン一覧画面（/milestones） ====

@@ -26,7 +26,9 @@ describe('全言語のインライン翻訳', () => {
       const keys = Object.keys(dict).filter((key) => /<[a-z]+>/.test(key));
       assert.ok(keys.length > 0);
       // タグの前後に余分な空白ノードを作らず、原文の構造だけで翻訳できるか確認する
-      const rowsHtml = (texts) => texts.map((text) => `<p>${text.replaceAll('<a>', '<a href="/test">')}</p>`).join('');
+      // spanは画面幅で表示を切り替えるものだけが対象なので、実際のページと同じクラスを付ける
+      const rowsHtml = (texts) => texts.map((text) => `<p>${text
+        .replaceAll('<a>', '<a href="/test">').replaceAll('<span>', '<span class="hide-sm">')}</p>`).join('');
       const html = `<nav>${rowsHtml(keys)}</nav>`;
       const page = await loadPage({
         url: 'https://github.com/octo/repo/settings',

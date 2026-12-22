@@ -60,6 +60,9 @@
 
     // ==== Menús y ventanas emergentes (selector de rama, «…» de comentarios, paneles laterales, filtros y orden de listas, Actions, etc.) ====
     "Switch branches/tags": "Cambiar ramas/etiquetas",
+    "Find or create a branch...": "Buscar o crear una rama...",
+    "View all branches": "Ver todas las ramas",
+    "View all tags": "Ver todas las etiquetas",
     "Switch branches": "Cambiar rama",
     "Create new file": "Crear archivo nuevo",
     "Upload files": "Subir archivos",
@@ -485,6 +488,7 @@
     "Add environments": "Agregar entornos",
     "Required deployment environments": "Entornos de despliegue obligatorios",
     "Revert changes": "Revertir cambios",
+    "Revert <span>changes</span>": "Revertir <span>cambios</span>",
 
     // ==== Configuración del repositorio > Copilot (Code review / MCP servers) ====
     "Code review": "Revisión de código",
@@ -996,6 +1000,9 @@
 
     // ==== Diálogo para enviar una revisión (nueva página de detalles de la pull request) ====
     "Finish your review": "Finaliza tu revisión",
+    "Submit review": "Enviar revisión",
+    "Restore branch": "Restaurar rama",
+    "Delete branch": "Eliminar rama",
     "Add review comment": "Agregar un comentario de revisión",
     "Review event": "Tipo de revisión",
     "Submit general feedback without explicit approval.": "Envía comentarios generales sin una aprobación explícita.",
@@ -1572,6 +1579,8 @@
     "New branch ruleset": "Nuevo conjunto de reglas de ramas",
     "New tag ruleset": "Nuevo conjunto de reglas de etiquetas",
     "Import a ruleset": "Importar un conjunto de reglas",
+    "Export ruleset": "Exportar conjunto de reglas",
+    "Delete ruleset": "Eliminar conjunto de reglas",
     "Only allow users with bypass permission to create matching refs.": "Permitir crear referencias coincidentes solo a los usuarios con permiso de omisión.",
     "Only allow users with bypass permission to update matching refs.": "Permitir actualizar referencias coincidentes solo a los usuarios con permiso de omisión.",
     "Only allow users with bypass permissions to delete matching refs.": "Permitir eliminar referencias coincidentes solo a los usuarios con permiso de omisión.",
@@ -2319,6 +2328,7 @@
     "Enterprise": "Empresa",
     "Your personal account": "Tu cuenta personal",
     "Go to your personal profile": "Ir a tu perfil personal",
+    "Switch <span>settings</span> context": "Cambiar contexto <span>de configuración</span>",
     "Public email": "Correo electrónico público",
     "Select a verified email to display": "Selecciona un correo electrónico verificado para mostrar",
     "Bio": "Biografía",
@@ -3007,6 +3017,7 @@
     "Add a body": "Agregar un cuerpo",
     "Helpful resources": "Recursos útiles",
     "Markdown is supported": "Se admite formato Markdown",
+    "Markdown <span>is supported</span>": "Markdown <span>admitido</span>",
     "Start discussion": "Iniciar debate",
 
     // ==== Pantalla de detalle de Discussion ====
@@ -3173,6 +3184,12 @@
     "Create the first page": "Crear la primera página",
     "Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and document software better, together.": "Las wikis ofrecen un lugar en tu repositorio para trazar la hoja de ruta de tu proyecto, mostrar el estado actual y documentar mejor el software, en conjunto.",
     "Create new page": "Crear nueva página",
+    "New page": "Nueva página",
+    "Find a page or section…": "Buscar una página o sección…",
+    "Find a page or section": "Buscar una página o sección",
+    "Add a custom sidebar": "Agregar una barra lateral personalizada",
+    "Add a custom footer": "Agregar un pie de página personalizado",
+    "Clone this wiki locally": "Clonar este wiki localmente",
     "Title": "Título",
     "Page content": "Contenido de la página",
     "Edit message": "Mensaje de edición",
@@ -3210,6 +3227,7 @@
     "Close milestone": "Cerrar hito",
     "Reopen milestone": "Reabrir hito",
     "Save changes": "Guardar cambios",
+    "Save <span>changes</span>": "Guardar <span>cambios</span>",
     "Describe your milestone": "Describe tu hito",
 
     // ==== Pantalla de lista de hitos (/milestones) ====

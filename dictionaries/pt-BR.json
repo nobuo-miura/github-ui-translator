@@ -60,6 +60,9 @@
 
     // ==== Menus e pop-ups (seletor de branch, “…” dos comentários, painéis laterais, filtros e ordenação de listas, Actions etc.) ====
     "Switch branches/tags": "Alternar branches/tags",
+    "Find or create a branch...": "Encontrar ou criar um branch...",
+    "View all branches": "Ver todos os branches",
+    "View all tags": "Ver todas as tags",
     "Switch branches": "Alternar branches",
     "Create new file": "Criar novo arquivo",
     "Upload files": "Enviar arquivos",
@@ -485,6 +488,7 @@
     "Add environments": "Adicionar ambientes",
     "Required deployment environments": "Ambientes de deploy obrigatórios",
     "Revert changes": "Reverter alterações",
+    "Revert <span>changes</span>": "Reverter <span>alterações</span>",
 
     // ==== Configurações do repositório > Copilot (Code review / MCP servers) ====
     "Code review": "Revisão de código",
@@ -996,6 +1000,9 @@
 
     // ==== Diálogo de envio de revisão (nova página de detalhes do pull request) ====
     "Finish your review": "Concluir sua revisão",
+    "Submit review": "Enviar revisão",
+    "Restore branch": "Restaurar branch",
+    "Delete branch": "Excluir branch",
     "Add review comment": "Adicionar comentário de revisão",
     "Review event": "Tipo de revisão",
     "Submit general feedback without explicit approval.": "Envie feedback geral sem aprovação explícita.",
@@ -1572,6 +1579,8 @@
     "New branch ruleset": "Novo conjunto de regras de branch",
     "New tag ruleset": "Novo conjunto de regras de tag",
     "Import a ruleset": "Importar um conjunto de regras",
+    "Export ruleset": "Exportar conjunto de regras",
+    "Delete ruleset": "Excluir conjunto de regras",
     "Only allow users with bypass permission to create matching refs.": "Permite a criação de refs correspondentes somente a usuários com permissão de exceção.",
     "Only allow users with bypass permission to update matching refs.": "Permite a atualização de refs correspondentes somente a usuários com permissão de exceção.",
     "Only allow users with bypass permissions to delete matching refs.": "Permite a exclusão de refs correspondentes somente a usuários com permissão de exceção.",
@@ -2319,6 +2328,7 @@
     "Enterprise": "Empresa",
     "Your personal account": "Sua conta pessoal",
     "Go to your personal profile": "Ir para seu perfil pessoal",
+    "Switch <span>settings</span> context": "Alternar contexto <span>de configurações</span>",
     "Public email": "Email público",
     "Select a verified email to display": "Selecione um email verificado para exibir",
     "Bio": "Bio",
@@ -3007,6 +3017,7 @@
     "Add a body": "Adicionar um corpo",
     "Helpful resources": "Recursos úteis",
     "Markdown is supported": "Markdown é suportado",
+    "Markdown <span>is supported</span>": "Markdown <span>é suportado</span>",
     "Start discussion": "Iniciar discussão",
 
     // ==== Tela de detalhes de Discussion ====
@@ -3173,6 +3184,12 @@
     "Create the first page": "Criar a primeira página",
     "Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and document software better, together.": "As wikis oferecem um espaço no seu repositório para apresentar o roadmap do seu projeto, mostrar o status atual e documentar o software melhor, em conjunto.",
     "Create new page": "Criar nova página",
+    "New page": "Nova página",
+    "Find a page or section…": "Encontrar uma página ou seção…",
+    "Find a page or section": "Encontrar uma página ou seção",
+    "Add a custom sidebar": "Adicionar uma barra lateral personalizada",
+    "Add a custom footer": "Adicionar um rodapé personalizado",
+    "Clone this wiki locally": "Clonar este wiki localmente",
     "Title": "Título",
     "Page content": "Conteúdo da página",
     "Edit message": "Mensagem de edição",
@@ -3210,6 +3227,7 @@
     "Close milestone": "Fechar marco",
     "Reopen milestone": "Reabrir marco",
     "Save changes": "Salvar alterações",
+    "Save <span>changes</span>": "Salvar <span>alterações</span>",
     "Describe your milestone": "Descreva seu marco",
 
     // ==== Tela de lista de milestones (/milestones) ====

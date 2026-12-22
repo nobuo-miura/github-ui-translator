@@ -1565,7 +1565,7 @@
   const writtenAttributes = new WeakMap(); // 要素 -> Map(属性名・'value' -> 書き込んだ値)
   // 全文で処理したノードをDOM順に記録する。自己マッピングや訳文と原文が同じ部分も、
   // 全文の一致が外れたときに個別翻訳の対象に戻すため、書き換えの有無にかかわらず保持する。
-  const mixedWrites = new WeakMap(); // 要素 -> { entries, children }
+  const mixedWrites = new WeakMap(); // 要素 -> { entries, children, inlineParents }
   // 個別翻訳に戻ったあとも、リンク等の内側の変更で外側の文を再照合する
   const inlineSentences = new WeakSet();
   // 元の要素と移動先のどちらを先に走査しても、移動したノード自身から原文を取り出せるようにする
@@ -1614,6 +1614,11 @@
 
   function trackSource(el, slot, dictKey, isCurrent) {
     if (!el || !dictKey) return;
+    // 全文照合に進めない構造でも、個別訳を記録したspanの除外・解除には追従する
+    if (slot.nodeType === Node.TEXT_NODE || slot === 'mixed') {
+      const span = el.closest(RESPONSIVE_SPAN_SELECTOR);
+      if (span) responsiveSpans.add(span);
+    }
     let slots = translatedSources.get(el);
     if (!slots) {
       slots = new Map();
@@ -1631,7 +1636,10 @@
 
   // クリックされた位置から祖先をたどり、訳文が今も表示されている最も近い要素の辞書キーを返す
   function findTranslatedKeys(target) {
-    for (let el = target instanceof Element ? target : target?.parentElement; el; el = el.parentElement) {
+    const start = target instanceof Element ? target : target?.parentElement;
+    // 除外したspanをクリックしても、外側のボタン等の別の訳を編集しない
+    if (responsiveSpanOf(start) && isExcludedElement(start)) return [];
+    for (let el = start; el; el = el.parentElement) {
       const slots = translatedSources.get(el);
       if (!slots) continue;
       const keys = [];
@@ -2040,6 +2048,54 @@
   // 訳文はタグの種類と順序を原文と揃える必要がある（scripts/validate.mjsで検証）
   const INLINE_TAGS = new Set(['A', 'B', 'BUTTON', 'CODE', 'EM', 'I', 'KBD', 'STRONG']);
   const INLINE_TAG_PATTERN = /<([a-z]+)>([^<]*)<\/\1>/g;
+  // <span>は用途が広くユーザーの内容も入るため、画面幅で表示を切り替えるものだけを
+  // 文の一部として扱う（"Switch <span class="d-none d-md-inline">settings </span>context"）
+  const RESPONSIVE_SPAN_SELECTOR = ['sm', 'md', 'lg', 'xl']
+    .map((size) => `span.hide-${size}, span.d-none.d-${size}-inline`).join(', ');
+
+  function isInlineElement(el) {
+    return INLINE_TAGS.has(el.tagName) || (el.tagName === 'SPAN' && el.matches(RESPONSIVE_SPAN_SELECTOR));
+  }
+
+  // 表示切り替え用のクラスが外れた後も、個別訳の除外・解除に追従する
+  const responsiveSpans = new WeakSet();
+
+  function responsiveSpanOf(el) {
+    for (let current = el; current; current = current.parentElement) {
+      if (responsiveSpans.has(current)) return current;
+    }
+    return null;
+  }
+
+  function restoreExcludedSpanText(node) {
+    const parent = node.parentElement;
+    const slots = translatedSources.get(parent);
+    if (!singleOriginals.has(node) && !slots?.has(node)) return false;
+    if (!responsiveSpanOf(parent) || !isExcludedElement(parent)) return false;
+    slots?.delete(node);
+    if (singleOriginals.has(node) && isOwnText(node)) {
+      // 復元後は除外対象なので再翻訳されない。原文表示の更新にも使うため変更を監視側に渡す
+      node.nodeValue = singleOriginals.get(node);
+    }
+    singleOriginals.delete(node);
+    writtenTexts.delete(node);
+    return true;
+  }
+
+  // 書き換えるインライン要素のテキストが除外対象か、初回と再走査で同じ条件で判定する
+  function hasExcludedInlineText(inlineParents) {
+    return inlineParents.some((parent) => parent.closest(getExcludeSelector()));
+  }
+
+  // 文の外端にある空白は元の位置に残す。文中では独立した空白ノードも含めて
+  // 原文の空白を取り除き、訳文の区切りに合わせる
+  function writeResponsiveSpan({ node, leading, trailing, atStart, atEnd }, text) {
+    if (!atStart) leading.forEach((space) => setNodeValue(space, ''));
+    if (!atEnd) trailing.forEach((space) => setNodeValue(space, ''));
+    const prefix = atStart ? node.nodeValue.match(/^\s*/)[0] : '';
+    const suffix = atEnd ? node.nodeValue.match(/\s*$/)[0] : '';
+    setNodeValue(node, prefix + text + suffix);
+  }
 
   function* mixedTextNodes(root) {
     if (root.nodeType === Node.TEXT_NODE) {
@@ -2050,33 +2106,41 @@
     for (let node = walker.nextNode(); node; node = walker.nextNode()) yield node;
   }
 
+  // 記録済みの全文訳を維持できる場合だけtrueを返す。許可リストから外れた要素にも
+  // 同じ復元処理を使えるように、辞書を引いて訳文を書く処理とは分ける
+  function revalidateMixedContent(el, previous, textNodes) {
+    // 改行やインライン要素が変わると、文字列が同じでも全文の照合条件が変わる。
+    const { entries, children, inlineParents } = previous;
+    const excluded = isExcludedElement(el);
+    const current = [...mixedTextNodes(el)];
+    const sameStructure = children.length === el.childNodes.length &&
+      children.every((child, i) => child === el.childNodes[i] ||
+        (child.nodeType === Node.TEXT_NODE && el.childNodes[i].nodeType === Node.TEXT_NODE));
+    if (sameStructure && current.length === entries.length) {
+      for (const [i, entry] of entries.entries()) {
+        const node = current[i];
+        // 同じ訳文の再生成には原文を引き継ぐが、新しい空ノードは空の原文として扱う
+        if (entry.written && !el.contains(entry.node) && node.parentElement === entry.parent &&
+            node.nodeValue === entry.written && !mixedOrigins.has(node)) {
+          const replacement = { ...entry, node };
+          entries[i] = replacement;
+          mixedOrigins.set(node, replacement);
+          writtenTexts.set(node, entry.written);
+        }
+      }
+      // 同じ要素でも表示切り替え用のクラスや除外状態が変われば原文から引き直す
+      if (!excluded && entries.every(({ node, parent, written }, i) =>
+        node === current[i] && node.parentElement === parent && node.nodeValue === written
+      ) && children.every((child) => child.tagName !== 'SPAN' || isInlineElement(child)) &&
+        !hasExcludedInlineText(inlineParents)) return true;
+    }
+    restoreMixedContent(el, entries, textNodes);
+    return false;
+  }
+
   function translateMixedContent(el, dict, textNodes) {
     const previous = mixedWrites.get(el);
-    if (previous) {
-      // 改行やインライン要素が変わると、文字列が同じでも全文の照合条件が変わる。
-      const { entries, children } = previous;
-      const current = [...mixedTextNodes(el)];
-      const sameStructure = children.length === el.childNodes.length &&
-        children.every((child, i) => child === el.childNodes[i] ||
-          (child.nodeType === Node.TEXT_NODE && el.childNodes[i].nodeType === Node.TEXT_NODE));
-      if (sameStructure && current.length === entries.length) {
-        for (const [i, entry] of entries.entries()) {
-          const node = current[i];
-          // 同じ訳文の再生成には原文を引き継ぐが、新しい空ノードは空の原文として扱う
-          if (entry.written && !el.contains(entry.node) && node.parentElement === entry.parent &&
-              node.nodeValue === entry.written && !mixedOrigins.has(node)) {
-            const replacement = { ...entry, node };
-            entries[i] = replacement;
-            mixedOrigins.set(node, replacement);
-            writtenTexts.set(node, entry.written);
-          }
-        }
-        if (entries.every(({ node, parent, written }, i) =>
-          node === current[i] && node.parentElement === parent && node.nodeValue === written
-        )) return;
-      }
-      restoreMixedContent(el, entries, textNodes);
-    }
+    if (previous && revalidateMixedContent(el, previous, textNodes)) return;
     // gaps[i]は各インライン要素の直前（末尾は最後の要素の後）にあるテキストノード群。
     // <br>の前後でグループを分け、訳文を書き込むときに改行をまたがないようにする
     const gaps = [[[]]];
@@ -2088,19 +2152,29 @@
         gaps.at(-1).at(-1).push(child);
         key += sourceText(child);
         if (child.nodeValue.trim()) textCount++;
-      } else if (child.nodeType === Node.ELEMENT_NODE && INLINE_TAGS.has(child.tagName)) {
+      } else if (child.nodeType === Node.ELEMENT_NODE && isInlineElement(child)) {
         // アイコン用svg等は無視し、文言を持つテキストノードが1つだけの要素に限る
-        const walker = document.createTreeWalker(child, NodeFilter.SHOW_TEXT, null);
-        const textNodes = [];
-        let node;
-        while ((node = walker.nextNode())) {
-          if (node.nodeValue.trim()) textNodes.push(node);
-        }
-        if (textNodes.length !== 1) return;
+        // 親からの走査でも入力欄の初期値を文の一部として書き換えない
+        if (child.firstElementChild && child.querySelector('textarea')) return;
         const tag = child.tagName.toLowerCase();
-        const raw = sourceText(textNodes[0]);
+        if (tag === 'span') responsiveSpans.add(child);
+        const leading = [];
+        const trailing = [];
+        let label;
+        for (const node of mixedTextNodes(child)) {
+          if (node.nodeValue.trim()) {
+            if (label) return;
+            label = node;
+          } else if (tag === 'span' && node.nodeValue) {
+            (label ? trailing : leading).push(node);
+          }
+        }
+        if (!label) return;
+        const raw = tag === 'span'
+          ? leading.map(sourceText).join('') + sourceText(label) + trailing.map(sourceText).join('')
+          : sourceText(label);
         const text = raw.trim();
-        inlines.push({ tag, node: textNodes[0], text });
+        inlines.push({ tag, element: child, node: label, text, leading, trailing });
         gaps.push([[]]);
         // 要素内側の前後空白は表示上タグの外側の空白と同じなので、キーではタグの外に出す
         key += `${raw.match(/^\s*/)[0]}<${tag}>${text}</${tag}>${raw.match(/\s*$/)[0]}`;
@@ -2135,13 +2209,21 @@
     parts.push(translated.slice(last));
 
     if (pieces.length !== inlines.length) return;
+    const inlineParents = [];
     for (let i = 0; i < inlines.length; i++) {
       if (pieces[i].tag !== inlines[i].tag) return;
       // code・bdi・hovercard等の除外セレクターに該当する要素は、訳文でも原文のままの場合のみ
       // 許可する。isUserContentLink等のURL判定は短いリンク文言と辞書キーの偶然一致を防ぐ
       // ためのもので、固定文を含む文全体の完全一致では不要（FUNDING.ymlへのblobリンク等）
-      if (inlines[i].node.parentElement.closest(getExcludeSelector()) && pieces[i].text !== inlines[i].text) return;
+      const { tag, element, node, text } = inlines[i];
+      if (tag === 'span') {
+        // spanは語が同じでも空白を書き換えるので、空白だけのノードも含めて記録する
+        for (const part of mixedTextNodes(element)) inlineParents.push(part.parentElement);
+      } else if (pieces[i].text !== text) {
+        inlineParents.push(node.parentElement);
+      }
     }
+    if (hasExcludedInlineText(inlineParents)) return;
     const targets = [];
     if (translated !== dictKey) {
       for (const [i, groups] of gaps.entries()) {
@@ -2150,6 +2232,18 @@
         if (textGroups.length > 1) return;
         const target = textGroups[0] || (groups.length === 1 ? groups[0] : []);
         if (parts[i].trim() && target.length === 0) return;
+        // タグ間に書き込み先がないときだけ、訳文の区切りを片方のspanに持たせる。
+        // <br>があれば改行自体が区切りになる
+        if (!target.length && groups.length === 1 && parts[i] && i > 0 && i < inlines.length) {
+          const left = inlines[i - 1];
+          const right = inlines[i];
+          // span以外のタグは内側の空白が原文のまま残るため、二重に足さない
+          if (left.tag === 'span' && (right.tag === 'span' || !/^\s/.test(sourceText(right.node)))) {
+            pieces[i - 1].text += parts[i];
+          } else if (right.tag === 'span' && !/\s$/.test(sourceText(left.node))) {
+            pieces[i].text = parts[i] + pieces[i].text;
+          }
+        }
         targets.push(target);
       }
     }
@@ -2160,24 +2254,43 @@
     // 別の文の原文として使うと、二重に翻訳したうえに元のノードごとの原文も失う。
     if (nodes.some((node) => mixedOrigins.has(node))) return;
     for (const node of nodes) {
+      // 全文訳の一部が個別訳と同じでも、Alt+クリックで古いキーを開かない。
+      // 自己マッピングはsingleOriginalsに原文がないため、判定より先に消す
+      translatedSources.get(node.parentElement)?.delete(node);
       if (!singleOriginals.has(node)) continue;
       setNodeValue(node, sourceText(node));
       singleOriginals.delete(node);
     }
     const entries = nodes.map((node) => ({ node, owner: el, parent: node.parentElement, original: node.nodeValue }));
     if (translated !== dictKey) {
-      // インライン要素がない場合は、原文全体の前後の空白を残す。先頭のノードに訳文をまとめて
-      // 書くため、残さないと末尾のノードにあった空白が消え、隣の要素と文字が詰まる
-      if (inlines.length === 0) parts[0] = key.replace(key.trim(), () => parts[0]);
+      // 隣の要素と文字が詰まらないように、書き換える区間の外端の空白を残す。
+      // spanが隠れても区切りが残るよう、タグの外側の空白は外側に書き戻す
+      if (inlines.length === 0) {
+        parts[0] = key.replace(key.trim(), () => parts[0]);
+      } else if (inlines.some(({ tag }) => tag === 'span')) {
+        const first = targets[0].map((node) => node.nodeValue).join('');
+        const last = targets.at(-1).map((node) => node.nodeValue).join('');
+        inlines[0].atStart = !first.trim() && !parts[0].trim();
+        inlines.at(-1).atEnd = !last.trim() && !parts.at(-1).trim();
+        parts[0] = first.match(/^\s*/)[0] + parts[0];
+        parts[parts.length - 1] += last.match(/\s*$/)[0];
+      }
       targets.forEach((nodes, i) => nodes.forEach((node, j) => setNodeValue(node, j === 0 ? parts[i] : '')));
-      inlines.forEach(({ node, text }, i) => setNodeValue(node, node.nodeValue.replace(text, () => pieces[i].text)));
+      inlines.forEach((inline, i) => {
+        const { tag, node, text } = inline;
+        if (tag === 'span') {
+          writeResponsiveSpan(inline, pieces[i].text);
+        } else {
+          setNodeValue(node, node.nodeValue.replace(text, () => pieces[i].text));
+        }
+      });
     }
     for (const entry of entries) {
       entry.written = entry.node.nodeValue;
       mixedOrigins.set(entry.node, entry);
       writtenTexts.set(entry.node, entry.written);
     }
-    mixedWrites.set(el, { entries, children: Array.from(el.childNodes) });
+    mixedWrites.set(el, { entries, children: Array.from(el.childNodes), inlineParents });
     const written = el.textContent;
     const isCurrent = () => mixedWrites.get(el)?.entries === entries && el.textContent === written;
     // 表示が変わらない（「英語のまま表示」にした文など）ときも、Alt+クリックで編集できるようキーを記録する
@@ -2422,7 +2535,7 @@
       // 親がインライン要素なら、それを含む文を先に照合する。インライン要素の中で
       // テキストノードが隣り合っている場合（<a>Update comment</a>が2つのノードの場合）は
       // 外側の文では扱えないため、インライン要素自身も候補にする
-      const candidates = INLINE_TAGS.has(parent.tagName) ? [parent.parentElement, parent] : [parent];
+      const candidates = isInlineElement(parent) ? [parent.parentElement, parent] : [parent];
       for (const candidate of candidates) {
         if (candidate && (el.contains(candidate) || candidate.closest(getAllowlistSelector()))) {
           mixedCandidates.add(candidate);
@@ -2432,6 +2545,9 @@
     mixedCandidates.forEach((candidate) => translateMixedContent(candidate, dict, textNodes));
 
     for (const textNode of textNodes) {
+      // 全文が一致しなくなったあとに個別訳が除外対象へ変わることもある。
+      // ページ側で更新された値は残し、自己マッピングも含めて編集キーを破棄する
+      if (restoreExcludedSpanText(textNode)) continue;
       // 書き込んだ訳文のままなら引き直さない（理由はwrittenTextsを参照）
       if (isOwnText(textNode)) continue;
       const replacement = translateValue(textNode.nodeValue, textNode.parentElement, dict);
@@ -2449,15 +2565,36 @@
     }
   }
 
+  // 許可リストの走査から外れた場合も、除外された訳文を原文に戻す。
+  // ここでは翻訳を新たに行わず、記録のある文と個別訳だけを確認する
+  function restoreExcludedTranslations(el) {
+    const nodes = new Set(mixedTextNodes(el));
+    const owners = new Set();
+    if (mixedWrites.has(el)) owners.add(el);
+    for (const node of nodes) {
+      const origin = mixedOrigins.get(node);
+      if (origin) owners.add(origin.owner);
+      else restoreExcludedSpanText(node);
+    }
+    for (const owner of owners) {
+      const previous = mixedWrites.get(owner);
+      if (previous) revalidateMixedContent(owner, previous, nodes);
+    }
+  }
+
   function translateAll(root, dict) {
     localizeRelativeTimes(root);
     const allowlistSelector = getAllowlistSelector();
-    if (root.matches && root.matches(allowlistSelector) && !isExcludedElement(root)) {
-      translateElement(root, dict);
+    function visit(el) {
+      if (!isExcludedElement(el)) {
+        translateElement(el, dict);
+        return;
+      }
+      if (el.tagName === 'SPAN' && isInlineElement(el)) responsiveSpans.add(el);
+      if (responsiveSpanOf(el)) restoreExcludedTranslations(el);
     }
-    root.querySelectorAll(allowlistSelector).forEach((el) => {
-      if (!isExcludedElement(el)) translateElement(el, dict);
-    });
+    if (root.matches?.(allowlistSelector)) visit(root);
+    root.querySelectorAll(allowlistSelector).forEach(visit);
   }
 
   // ==== 翻訳しないページ・リポジトリ ====
@@ -2707,10 +2844,13 @@
     let scheduled = false;
     const pendingRoots = new Set();
     const pendingMoves = new Set();
+    // 走査起点を親にまとめても、roleを失ったspanの復元は省略しない
+    const pendingSpans = new Set();
 
     function addPendingRoot(node) {
       const element = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
-      if (!(element instanceof Element) || !element.isConnected || isExcludedElement(element)) return;
+      if (!(element instanceof Element) || !element.isConnected) return;
+      if (isExcludedElement(element)) return;
 
       // 許可リスト要素の内側に追加された通常のspan等も拾うため、最も近い
       // 許可リスト祖先を走査起点にする。該当祖先がなければ追加された部分木だけを
@@ -2727,8 +2867,7 @@
 
     // hydration未完了のReactパーシャルは除外リストで翻訳を保留しているため、
     // loadedクラスが付いた時点（＝hydration完了）を検知してそこから翻訳する。
-    // クラス変化は属性ミューテーションで、メインのobserverはchildList/
-    // characterDataしか監視していないため、パーシャルごとに専用のobserverを張る。
+    // パーシャルごとに専用のobserverを張り、loadedになったら監視を終える。
     // loadedが付かないままの場合は翻訳されないだけで、動作は壊れない
     const watchedPartials = new WeakSet();
 
@@ -2768,6 +2907,19 @@
         // <a><span>…</span></a> の内側や除外対象のcodeだけが変わった場合も、
         // 最寄りの許可リスト要素からの走査では届かない外側の文を引き直す。
         for (let el = element; el; el = el.parentElement) {
+          // クラス変更でもリンクの外側までたどる。除外時に全文訳が消えていても、
+          // inlineSentencesに照合の記録があれば解除時に同じ文を引き直せる
+          if (mutation.type === 'attributes' && el.tagName === 'SPAN' && el.parentElement) {
+            if (isInlineElement(el)) responsiveSpans.add(el);
+            if (responsiveSpans.has(el)) {
+              pendingSpans.add(el);
+              // 初めて表示切り替え用になったspanや個別訳には、まだ文の記録がない
+              const parent = el.parentElement;
+              if (!mixedWrites.has(parent) && !inlineSentences.has(parent)) {
+                addPendingRoot(parent.closest(getAllowlistSelector()) ? parent : el);
+              }
+            }
+          }
           const mixed = mixedWrites.get(el);
           if (!mixed && !inlineSentences.has(el)) continue;
           addPendingRoot(el);
@@ -2775,6 +2927,7 @@
             for (const entry of mixed.entries) pendingMoves.add(entry);
           }
         }
+        if (mutation.type === 'attributes') continue;
         if (mutation.type === 'characterData') {
           // Reactが後半を空文字に変更すると、全文翻訳で空にした値と同じでも原文は変わる。
           // 自分の書き込みはtranslateAndFlushで除外済み。ページが更新したノードは戻さない。
@@ -2796,18 +2949,23 @@
             for (const text of mixedTextNodes(node)) {
               const origin = mixedOrigins.get(text);
               if (origin) pendingMoves.add(origin);
+              // DOMから外れている間のクラス変更は監視できないので、再挿入時にも確認する
+              if (origin || singleOriginals.has(text) || translatedSources.get(text.parentElement)?.has(text)) {
+                const span = responsiveSpanOf(text.parentElement);
+                if (span) pendingSpans.add(span);
+              }
             }
           }
           watchPendingPartials(node);
           // 日付はユーザー作成コンテンツではないため、除外領域（Issueへのリンク内等）で
           // 再走査の起点にならない場合も含め、追加された時点で必ず処理する。
-          // 属性の書き換えはこのobserverの監視対象外なのでミューテーションのループは起きない
+          // 日付用の属性はこのobserverの監視対象外なのでミューテーションのループは起きない
           localizeRelativeTimes(node);
           addPendingRoot(node);
         });
       }
 
-      if (scheduled || (pendingRoots.size === 0 && pendingMoves.size === 0)) return;
+      if (scheduled || (pendingRoots.size === 0 && pendingMoves.size === 0 && pendingSpans.size === 0)) return;
       scheduled = true;
       requestAnimationFrame(() => {
         scheduled = false;
@@ -2824,7 +2982,9 @@
     // コールバックが同期的にDOMを変えうるため、それ以外のレコードは通常どおり処理する
     function translateAndFlush(roots) {
       const moves = [...pendingMoves];
+      const spans = [...pendingSpans];
       pendingMoves.clear();
+      pendingSpans.clear();
       if (isPaused()) return;
       // 除外したページへ移った直後なら、翻訳せずにリロードを待つ
       checkNavigation();
@@ -2841,6 +3001,12 @@
           restoreMixedNode(entry);
         }
       }
+      for (const span of spans) {
+        // roleが消えると、span自身だけでなく内側のリンク等の除外も通常の走査では拾えない
+        if (span.isConnected && (!span.closest(getAllowlistSelector()) || isExcludedElement(span))) {
+          restoreExcludedTranslations(span);
+        }
+      }
       for (const root of roots) {
         if (root.isConnected) translateAll(root, dict);
       }
@@ -2854,7 +3020,8 @@
     observer.observe(document.documentElement, {
       childList: true,
       subtree: true,
-      characterData: true
+      characterData: true,
+      attributeFilter: ['class']
     });
 
     // 初回やリロードの取り消し後に、監視を始めていないhydration待ちパーシャルも拾う

@@ -60,6 +60,9 @@
 
     // ==== 메뉴와 팝업 (브랜치 선택, 코멘트 「…」, 사이드바 편집 패널, 목록 필터·정렬, Actions 등) ====
     "Switch branches/tags": "브랜치/태그 전환",
+    "Find or create a branch...": "브랜치 찾기 또는 만들기...",
+    "View all branches": "모든 브랜치 보기",
+    "View all tags": "모든 태그 보기",
     "Switch branches": "브랜치 전환",
     "Create new file": "새 파일 만들기",
     "Upload files": "파일 업로드",
@@ -485,6 +488,7 @@
     "Add environments": "환경 추가",
     "Required deployment environments": "필수 배포 환경",
     "Revert changes": "변경 사항 되돌리기",
+    "Revert <span>changes</span>": "변경 사항 되돌리기<span></span>",
 
     // ==== 리포지토리 설정 > Copilot (Code review / MCP servers) ====
     "Code review": "코드 리뷰",
@@ -996,6 +1000,9 @@
 
     // ==== 리뷰 제출 대화 상자(새 풀 리퀘스트 상세 화면) ====
     "Finish your review": "리뷰 완료",
+    "Submit review": "리뷰 제출",
+    "Restore branch": "브랜치 복원",
+    "Delete branch": "브랜치 삭제",
     "Add review comment": "리뷰 코멘트 추가",
     "Review event": "리뷰 유형",
     "Submit general feedback without explicit approval.": "명시적으로 승인하지 않고 일반 피드백을 제출합니다.",
@@ -1572,6 +1579,8 @@
     "New branch ruleset": "새 브랜치 룰셋",
     "New tag ruleset": "새 태그 룰셋",
     "Import a ruleset": "룰셋 가져오기",
+    "Export ruleset": "룰셋 내보내기",
+    "Delete ruleset": "룰셋 삭제",
     "Only allow users with bypass permission to create matching refs.": "우회 권한이 있는 사용자만 일치하는 참조를 만들 수 있도록 허용합니다.",
     "Only allow users with bypass permission to update matching refs.": "우회 권한이 있는 사용자만 일치하는 참조를 업데이트할 수 있도록 허용합니다.",
     "Only allow users with bypass permissions to delete matching refs.": "우회 권한이 있는 사용자만 일치하는 참조를 삭제할 수 있도록 허용합니다.",
@@ -2319,6 +2328,7 @@
     "Enterprise": "Enterprise",
     "Your personal account": "내 개인 계정",
     "Go to your personal profile": "개인 프로필로 이동",
+    "Switch <span>settings</span> context": "<span>설정</span> 컨텍스트 전환",
     "Public email": "공개 이메일",
     "Select a verified email to display": "표시할 확인된 이메일 선택",
     "Bio": "자기소개",
@@ -3008,6 +3018,7 @@
     "Add a body": "본문 추가",
     "Helpful resources": "유용한 리소스",
     "Markdown is supported": "Markdown이 지원됩니다",
+    "Markdown <span>is supported</span>": "Markdown<span>이 지원됩니다</span>",
     "Start discussion": "토론 시작",
 
     // ==== Discussion 상세 화면 ====
@@ -3174,6 +3185,12 @@
     "Create the first page": "첫 페이지 만들기",
     "Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and document software better, together.": "Wiki는 리포지토리에서 프로젝트 로드맵을 정리하고, 현재 상태를 보여 주고, 함께 소프트웨어를 더 잘 문서화할 수 있는 공간을 제공합니다.",
     "Create new page": "새 페이지 만들기",
+    "New page": "새 페이지",
+    "Find a page or section…": "페이지 또는 섹션 찾기…",
+    "Find a page or section": "페이지 또는 섹션 찾기",
+    "Add a custom sidebar": "사용자 지정 사이드바 추가",
+    "Add a custom footer": "사용자 지정 바닥글 추가",
+    "Clone this wiki locally": "이 위키를 로컬에 클론",
     "Title": "제목",
     "Page content": "페이지 콘텐츠",
     "Edit message": "편집 메시지",
@@ -3211,6 +3228,7 @@
     "Close milestone": "마일스톤 닫기",
     "Reopen milestone": "마일스톤 다시 열기",
     "Save changes": "변경 사항 저장",
+    "Save <span>changes</span>": "변경 사항 저장<span></span>",
     "Describe your milestone": "마일스톤 설명",
 
     // ==== 마일스톤 목록 화면 (/milestones) ====

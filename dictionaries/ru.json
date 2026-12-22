@@ -60,6 +60,9 @@
 
     // ==== Меню и всплывающие окна (выбор ветки, «…» комментариев, панели боковой панели, фильтры и сортировка списков, Actions и т. д.) ====
     "Switch branches/tags": "Переключить ветки/теги",
+    "Find or create a branch...": "Найти или создать ветку...",
+    "View all branches": "Показать все ветки",
+    "View all tags": "Показать все теги",
     "Switch branches": "Переключить ветку",
     "Create new file": "Создать файл",
     "Upload files": "Загрузить файлы",
@@ -485,6 +488,7 @@
     "Add environments": "Добавить среды",
     "Required deployment environments": "Обязательные среды развёртывания",
     "Revert changes": "Отменить изменения",
+    "Revert <span>changes</span>": "Отменить <span>изменения</span>",
 
     // ==== Настройки репозитория > Copilot (Code review / MCP servers) ====
     "Code review": "Ревью кода",
@@ -996,6 +1000,9 @@
 
     // ==== Диалог отправки ревью (новая страница запроса на слияние) ====
     "Finish your review": "Завершите ревью",
+    "Submit review": "Отправить ревью",
+    "Restore branch": "Восстановить ветку",
+    "Delete branch": "Удалить ветку",
     "Add review comment": "Добавить комментарий к ревью",
     "Review event": "Тип ревью",
     "Submit general feedback without explicit approval.": "Отправить общий отзыв без явного одобрения.",
@@ -1572,6 +1579,8 @@
     "New branch ruleset": "Новый набор правил веток",
     "New tag ruleset": "Новый набор правил тегов",
     "Import a ruleset": "Импортировать набор правил",
+    "Export ruleset": "Экспортировать набор правил",
+    "Delete ruleset": "Удалить набор правил",
     "Only allow users with bypass permission to create matching refs.": "Разрешить создание соответствующих ссылок только пользователям с разрешением на обход.",
     "Only allow users with bypass permission to update matching refs.": "Разрешить обновление соответствующих ссылок только пользователям с разрешением на обход.",
     "Only allow users with bypass permissions to delete matching refs.": "Разрешить удаление соответствующих ссылок только пользователям с разрешением на обход.",
@@ -2319,6 +2328,7 @@
     "Enterprise": "Предприятие",
     "Your personal account": "Ваш личный аккаунт",
     "Go to your personal profile": "Перейти к личному профилю",
+    "Switch <span>settings</span> context": "Сменить контекст <span>настроек</span>",
     "Public email": "Открытый адрес электронной почты",
     "Select a verified email to display": "Выбрать подтверждённый адрес электронной почты для отображения",
     "Bio": "О себе",
@@ -3007,6 +3017,7 @@
     "Add a body": "Добавить текст",
     "Helpful resources": "Полезные ресурсы",
     "Markdown is supported": "Поддерживается Markdown",
+    "Markdown <span>is supported</span>": "Markdown <span>поддерживается</span>",
     "Start discussion": "Начать обсуждение",
 
     // ==== Экран сведений об обсуждении ====
@@ -3173,6 +3184,12 @@
     "Create the first page": "Создать первую страницу",
     "Wikis provide a place in your repository to lay out the roadmap of your project, show the current status, and document software better, together.": "Вики предоставляют в вашем репозитории место для изложения дорожной карты проекта, отображения текущего статуса и совместного улучшения документации.",
     "Create new page": "Создать новую страницу",
+    "New page": "Новая страница",
+    "Find a page or section…": "Найти страницу или раздел…",
+    "Find a page or section": "Найти страницу или раздел",
+    "Add a custom sidebar": "Добавить свою боковую панель",
+    "Add a custom footer": "Добавить свой подвал",
+    "Clone this wiki locally": "Клонировать эту вики локально",
     "Title": "Заголовок",
     "Page content": "Содержимое страницы",
     "Edit message": "Сообщение об изменении",
@@ -3210,6 +3227,7 @@
     "Close milestone": "Закрыть этап",
     "Reopen milestone": "Повторно открыть этап",
     "Save changes": "Сохранить изменения",
+    "Save <span>changes</span>": "Сохранить <span>изменения</span>",
     "Describe your milestone": "Опишите ваш этап",
 
     // ==== Экран списка вех (/milestones) ====
