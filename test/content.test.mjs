@@ -1973,6 +1973,19 @@ describe('隣り合うテキストノードに分かれた文言の翻訳', () =
     assert.equal(page.text('#short'), 'レビュー');
   });
 
+  it('ブランチ選択メニューの検索欄と一番下のリンクを、同梱辞書で文全体として訳す', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    const link = (ref) => `<ul><li><a role="link" href="/octo/repo/${ref}"><span class="prc-ActionList-ItemLabel-81ohH">` +
+      `<div id="${ref}">View all <!-- -->${ref}</div></span></a></li></ul>`;
+    page = await loadPage({
+      url: 'https://github.com/octo/repo', dict: translations,
+      body: `<div role="dialog"><input aria-label="Filter branches" placeholder="Find or create a branch...">${link('branches')}${link('tags')}</div>`
+    });
+    assert.equal(page.text('#branches'), 'すべてのブランチを表示');
+    assert.equal(page.text('#tags'), 'すべてのタグを表示');
+    assert.equal(page.document.querySelector('input').placeholder, 'ブランチを検索または作成...');
+  });
+
   it('つなげた文言が辞書になければ、これまでどおりテキストノードごとに訳す', async () => {
     page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
     const label = await addSplitButton(['Update', ' ', 'discussion']);

@@ -60,6 +60,9 @@
 
     // ==== Menüs und Pop-ups (Branch-Auswahl, Kommentar-„…“, Seitenleisten-Panels, Listenfilter und Sortierung, Actions usw.) ====
     "Switch branches/tags": "Branches/Tags wechseln",
+    "Find or create a branch...": "Branch suchen oder erstellen...",
+    "View all branches": "Alle Branches anzeigen",
+    "View all tags": "Alle Tags anzeigen",
     "Switch branches": "Branch wechseln",
     "Create new file": "Neue Datei erstellen",
     "Upload files": "Dateien hochladen",

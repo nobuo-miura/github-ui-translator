@@ -60,6 +60,9 @@
 
     // ==== 選單與彈出視窗（分支選擇、留言「…」、側邊欄編輯面板、清單篩選與排序、Actions 等） ====
     "Switch branches/tags": "切換分支/標籤",
+    "Find or create a branch...": "尋找或建立分支...",
+    "View all branches": "檢視所有分支",
+    "View all tags": "檢視所有標籤",
     "Switch branches": "切換分支",
     "Create new file": "建立新檔案",
     "Upload files": "上傳檔案",

@@ -60,6 +60,9 @@
 
     // ==== 메뉴와 팝업 (브랜치 선택, 코멘트 「…」, 사이드바 편집 패널, 목록 필터·정렬, Actions 등) ====
     "Switch branches/tags": "브랜치/태그 전환",
+    "Find or create a branch...": "브랜치 찾기 또는 만들기...",
+    "View all branches": "모든 브랜치 보기",
+    "View all tags": "모든 태그 보기",
     "Switch branches": "브랜치 전환",
     "Create new file": "새 파일 만들기",
     "Upload files": "파일 업로드",

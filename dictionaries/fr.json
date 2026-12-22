@@ -60,6 +60,9 @@
 
     // ==== Menus et fenêtres contextuelles (sélecteur de branche, « … » des commentaires, panneaux latéraux, filtres et tri des listes, Actions, etc.) ====
     "Switch branches/tags": "Changer de branche/tag",
+    "Find or create a branch...": "Rechercher ou créer une branche...",
+    "View all branches": "Voir toutes les branches",
+    "View all tags": "Voir tous les tags",
     "Switch branches": "Changer de branche",
     "Create new file": "Créer un fichier",
     "Upload files": "Téléverser des fichiers",

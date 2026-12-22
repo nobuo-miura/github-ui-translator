@@ -60,6 +60,9 @@
 
     // ==== メニュー・ポップアップ（ブランチ選択、コメントの「…」、サイドバー編集パネル、一覧の絞り込み・並び替え、Actions等） ====
     "Switch branches/tags": "ブランチ／タグを切り替え",
+    "Find or create a branch...": "ブランチを検索または作成...",
+    "View all branches": "すべてのブランチを表示",
+    "View all tags": "すべてのタグを表示",
     "Switch branches": "ブランチを切り替え",
     "Create new file": "新しいファイルを作成",
     "Upload files": "ファイルをアップロード",

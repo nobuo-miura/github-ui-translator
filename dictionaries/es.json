@@ -60,6 +60,9 @@
 
     // ==== Menús y ventanas emergentes (selector de rama, «…» de comentarios, paneles laterales, filtros y orden de listas, Actions, etc.) ====
     "Switch branches/tags": "Cambiar ramas/etiquetas",
+    "Find or create a branch...": "Buscar o crear una rama...",
+    "View all branches": "Ver todas las ramas",
+    "View all tags": "Ver todas las etiquetas",
     "Switch branches": "Cambiar rama",
     "Create new file": "Crear archivo nuevo",
     "Upload files": "Subir archivos",

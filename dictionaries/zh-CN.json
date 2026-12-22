@@ -60,6 +60,9 @@
 
     // ==== 菜单和弹出窗口（分支选择、评论“…”、侧边栏编辑面板、列表筛选与排序、Actions 等） ====
     "Switch branches/tags": "切换分支/标签",
+    "Find or create a branch...": "查找或创建分支...",
+    "View all branches": "查看所有分支",
+    "View all tags": "查看所有标签",
     "Switch branches": "切换分支",
     "Create new file": "创建新文件",
     "Upload files": "上传文件",
