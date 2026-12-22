@@ -531,6 +531,8 @@
         // ブランチ数・タグ数のリンク（数字は<strong>に分かれている）
         '[class*="OverviewContent-module"] > a[href$="/branches"]',
         '[class*="OverviewContent-module"] > a[href$="/tags"]',
+        // 最近pushしたブランチの案内にある「Compare & pull request」ボタン。同じ枠のブランチ名は対象にしない
+        '[class*="RecentlyTouchedBranches-module"] > [data-component="LinkButton"]',
         // スクリーンリーダー用の見出し、ファイル一覧の列見出し、ドラッグ中のアップロード案内
         'h2[class*="ScreenReaderHeading-module"]',
         'table[aria-labelledby="folders-and-files"] thead',

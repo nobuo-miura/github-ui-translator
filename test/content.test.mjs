@@ -612,6 +612,21 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#desc'), 'Name');
   });
 
+  it('リポジトリトップの最近pushしたブランチの案内では、ボタンを翻訳し、ブランチ名は翻訳しない', async () => {
+    // GitHubの実際のDOMと同じ形。ブランチ名は辞書キーと一致させて確かめる
+    page = await loadPage({
+      url: 'https://github.com/octo/repo',
+      dict: { ...DICT, 'Compare & pull request': '比較してプルリクエストを作成' },
+      body: '<div class="prc-Flash-Flash-q6HW0 RecentlyTouchedBranches-module_a1b2c3_Flash">' +
+        '<div class="RecentlyTouchedBranches-module_a1b2c3_Box"><a id="branch" class="text-bold" href="/octo/repo/tree/Name">Name</a>' +
+        ' had recent pushes 36 seconds ago</div>' +
+        '<a data-component="LinkButton" href="/octo/repo/compare/Name?expand=1"><span data-component="buttonContent">' +
+        '<span id="compare" data-component="text">Compare &amp; pull request</span></span></a></div>'
+    });
+    assert.equal(page.text('#compare'), '比較してプルリクエストを作成');
+    assert.equal(page.text('#branch'), 'Name');
+  });
+
   it('セキュリティアドバイザリーの作成フォームでは説明文とCVSSスコアの表示を翻訳し、指標の説明ダイアログの値は翻訳しない', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo/security/advisories/new',
