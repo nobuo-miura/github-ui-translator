@@ -343,6 +343,12 @@ describe('*.ghe.com のcontent scriptの動的登録（background.js）', () => 
     assert.deepEqual(background.calls.map(({ method }) => method), ['register']);
   });
 
+  it('更新のとき、廃止した設定の保存値を削除する', async () => {
+    const background = loadBackground();
+    await background.install();
+    assert.deepEqual(plain(background.signals), [['showOriginalOnHover']]);
+  });
+
   it('一部のサブドメインだけ許可されたときは、そのホストだけに登録する', async () => {
     const background = loadBackground();
     await background.grant('https://octo.ghe.com/*');
@@ -1163,24 +1169,6 @@ describe('*.ghe.com のページの権限の再確認（content.js）', () => {
     await page.settle();
     assert.deepEqual(page.storageCalls, []);
     assert.equal(page.reloads, 0);
-  });
-
-  it('確認中に辞書にない文言へ変わった要素から、古い原文のツールチップを外す', async () => {
-    await openEnterprise({ showOriginalOnHover: true });
-    await settle();
-    const a = page.document.querySelector('#a');
-    assert.equal(a.getAttribute('title'), 'Code');
-    // 翻訳済みの要素を残したまま、パスだけを変えて権限の確認を始める
-    page.window.history.pushState({}, '', '/octo/repo/issues');
-    page.document.body.append(page.document.createElement('div'));
-    await settle();
-    assert.equal(pending.length, 1);
-    a.textContent = 'Unknown';
-    await settle();
-    pending[0].resolve({ allowed: true });
-    await settle();
-    assert.equal(a.textContent, 'Unknown');
-    assert.equal(a.hasAttribute('title'), false);
   });
 });
 

@@ -172,7 +172,7 @@ github-ui-translator/
 Las mejoras de las traducciones y los informes de errores son bienvenidos. Son especialmente útiles las correcciones de hablantes nativos que hacen que las traducciones suenen más naturales.
 
 - Puedes proponer mejoras o traducciones que falten mediante una [solicitud de traducción](https://github.com/nobuo-miura/github-ui-translator/issues/new?template=translation_request.yml). Puedes escribir en inglés o en español
-- Si activas «Mostrar el texto original al pasar el cursor» en la ventana emergente, verás el original en inglés al pasar el cursor sobre un texto traducido (desactivado de forma predeterminada). Así es más fácil indicar el texto original en una solicitud de traducción
+- Haz Alt+clic (Opción+clic en Mac) en un texto traducido para ver el original en inglés; con «Sugerir en GitHub» se abre una solicitud de traducción ya rellenada
 - Puedes informar de errores o solicitar funciones en [Issues](https://github.com/nobuo-miura/github-ui-translator/issues/new/choose)
 - Antes de abrir una pull request, lee la [guía de contribución](.github/CONTRIBUTING.es.md)
 

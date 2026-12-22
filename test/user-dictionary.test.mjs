@@ -571,11 +571,9 @@ describe('「英語のまま表示」にした項目の再編集', () => {
       url: `${REPO_URL}/settings`,
       dict: DICT,
       body: '<p id="m">Read the <a href="https://docs.github.com/x">guide</a>.</p>',
-      settings: { showOriginalOnHover: true, ...ud('ja', { 'Read the <a>guide</a>.': { t: null, base: '<a>ガイド</a>を読む。' } }) }
+      settings: ud('ja', { 'Read the <a>guide</a>.': { t: null, base: '<a>ガイド</a>を読む。' } })
     });
     assert.equal(page.text('#m'), 'Read the guide.');
-    // 表示が変わらないので、原文のツールチップは付けない
-    assert.equal(page.document.querySelector('#m').hasAttribute('title'), false);
     altClick(page.document.querySelector('#m a'));
     await page.settle();
     assert.ok(editor());
@@ -1307,13 +1305,10 @@ describe('Targetボタンの編集', () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo/releases/new',
       dict: { 'Target:': 'ターゲット:' },
-      body: '<div class="js-release-target-wrapper"><button id="t">Target: main</button></div>',
-      settings: { showOriginalOnHover: true }
+      body: '<div class="js-release-target-wrapper"><button id="t">Target: main</button></div>'
     });
     const button = page.document.querySelector('#t');
     assert.equal(button.textContent, 'ターゲット: main');
-    // ツールチップには画面上の原文全体を表示する
-    assert.equal(button.getAttribute('title'), 'Target: main');
     button.dispatchEvent(new page.window.MouseEvent('click', { bubbles: true, cancelable: true, altKey: true }));
     await page.settle();
     const host = page.document.querySelector('[data-github-ui-translator-editor]');
