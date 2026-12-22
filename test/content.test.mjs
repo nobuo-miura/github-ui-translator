@@ -1370,176 +1370,47 @@ describe('設定', () => {
     assert.equal(page.text('#n'), 'コード');
   });
 
-  it('原文のツールチップ表示は既定でOFFで、title属性を付けない', async () => {
-    page = await loadPage({ url: REPO_URL, dict: DICT, body: '<button id="b">Code</button>' });
-    assert.equal(page.text('#b'), 'コード');
-    assert.equal(page.document.querySelector('#b').hasAttribute('title'), false);
-  });
-
-  it('原文のツールチップ表示をONにすると、翻訳した要素のtitleに正規化した原文を入れる', async () => {
+  it('翻訳した要素にtitle属性を付けず、GitHub自身のtitleも変えない', async () => {
     page = await loadPage({
       url: REPO_URL,
       dict: DICT,
-      settings: { showOriginalOnHover: true },
-      body: '<button id="b">\n  Pull\n  requests\n</button><input id="s" type="submit" value="Save changes"><button id="x">Other</button>'
-    });
-    assert.equal(page.document.querySelector('#b').getAttribute('title'), 'Pull requests');
-    assert.equal(page.document.querySelector('#s').getAttribute('title'), 'Save changes');
-    // 翻訳しなかった要素には付けない
-    assert.equal(page.document.querySelector('#x').hasAttribute('title'), false);
-  });
-
-  it('原文のツールチップ表示で、GitHub自身のtitleは上書きしない', async () => {
-    page = await loadPage({
-      url: REPO_URL,
-      dict: DICT,
-      settings: { showOriginalOnHover: true },
-      body: '<button id="b" title="Original title">Code</button>'
+      body: '<button id="b">Code</button><button id="t" title="Original title">Code</button>'
     });
     assert.equal(page.text('#b'), 'コード');
-    assert.equal(page.document.querySelector('#b').getAttribute('title'), 'Original title');
-  });
-
-  it('原文のツールチップ表示で、自己マッピング（表示が変わらない訳）にはtitleを付けない', async () => {
-    page = await loadPage({
-      url: REPO_URL,
-      dict: { Wiki: 'Wiki' },
-      settings: { showOriginalOnHover: true },
-      body: '<button id="b">Wiki</button>'
-    });
     assert.equal(page.document.querySelector('#b').hasAttribute('title'), false);
+    assert.equal(page.text('#t'), 'コード');
+    assert.equal(page.document.querySelector('#t').getAttribute('title'), 'Original title');
   });
 
-  it('原文のツールチップ表示で、インライン要素を含む文はタグを除いた原文を表示する', async () => {
-    page = await loadPage({
-      url: 'https://github.com/octo/repo/settings',
-      dict: { 'Read the <a>guide</a> first.': '先に<a>ガイド</a>を読んでください。' },
-      settings: { showOriginalOnHover: true },
-      body: '<p id="p">Read the <a href="https://docs.github.com/x">guide</a> first.</p>'
-    });
-    assert.equal(page.text('#p'), '先にガイドを読んでください。');
-    assert.equal(page.document.querySelector('#p').getAttribute('title'), 'Read the guide first.');
-  });
-
-  it('原文のツールチップ表示で、表示が別の訳に変わったら現在の原文だけを表示する', async () => {
+  it('翻訳した文言が別の文言に変わったら、変わったあとの文言を訳す', async () => {
     page = await loadPage({
       url: REPO_URL,
       dict: { ...DICT, Issues: 'イシュー' },
-      settings: { showOriginalOnHover: true },
       body: '<button id="b">Code</button>'
     });
     const button = page.document.querySelector('#b');
-    assert.equal(button.getAttribute('title'), 'Code');
 
     // 同じテキストノードの書き換え
     button.firstChild.nodeValue = 'Issues';
     await page.settle();
     assert.equal(page.text('#b'), 'イシュー');
-    assert.equal(button.getAttribute('title'), 'Issues');
 
     // テキストノードの差し替え
     button.textContent = 'Settings';
     await page.settle();
     assert.equal(page.text('#b'), '設定');
-    assert.equal(button.getAttribute('title'), 'Settings');
   });
 
-  it('原文のツールチップ表示で、辞書にない文言に書き換わったら古い原文のtitleを削除する', async () => {
-    page = await loadPage({
-      url: REPO_URL,
-      dict: DICT,
-      settings: { showOriginalOnHover: true },
-      body: '<button id="a">Code</button><button id="b">Star</button><button id="c"><span>Settings</span></button>'
-    });
-    const [a, b, c] = ['#a', '#b', '#c'].map((selector) => page.document.querySelector(selector));
-    assert.equal(a.getAttribute('title'), 'Code');
-    assert.equal(b.getAttribute('title'), 'Star');
-    assert.equal(c.querySelector('span').getAttribute('title'), 'Settings');
-
-    // テキストノードの書き換え（characterData）
-    a.firstChild.nodeValue = 'Unknown';
-    // テキストノードの差し替え（childList）
-    b.textContent = 'Unknown';
-    // 子ノードの削除だけ（childList）
-    c.querySelector('span').firstChild.remove();
-    await page.settle();
-    assert.equal(a.hasAttribute('title'), false);
-    assert.equal(b.hasAttribute('title'), false);
-    assert.equal(c.querySelector('span').hasAttribute('title'), false);
-  });
-
-  it('原文のツールチップ表示で、インライン要素内の文言が変わったら文全体の原文を削除する', async () => {
+  it('入れ子のインライン要素を含む文を訳し、中の文言が変わったら文全体を原文に戻す', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo/settings',
       dict: { 'Read the <a>guide</a> first.': '先に<a>ガイド</a>を読んでください。' },
-      settings: { showOriginalOnHover: true },
-      body: '<p id="p">Read the <a href="https://docs.github.com/x">guide</a> first.</p>'
-    });
-    const p = page.document.querySelector('#p');
-    assert.equal(p.getAttribute('title'), 'Read the guide first.');
-
-    p.querySelector('a').firstChild.nodeValue = 'manual';
-    await page.settle();
-    assert.equal(p.hasAttribute('title'), false);
-  });
-
-  it('原文のツールチップ表示で、入れ子のインライン要素内の文言が変わっても文全体の原文を削除する', async () => {
-    page = await loadPage({
-      url: 'https://github.com/octo/repo/settings',
-      dict: { 'Read the <a>guide</a> first.': '先に<a>ガイド</a>を読んでください。' },
-      settings: { showOriginalOnHover: true },
       body: '<p id="p">Read the <a href="https://docs.github.com/x"><span>guide</span></a> first.</p>'
     });
-    const p = page.document.querySelector('#p');
     assert.equal(page.text('#p'), '先にガイドを読んでください。');
-    assert.equal(p.getAttribute('title'), 'Read the guide first.');
-
-    p.querySelector('span').firstChild.nodeValue = 'manual';
+    page.document.querySelector('#p span').firstChild.nodeValue = 'manual';
     await page.settle();
-    assert.equal(p.hasAttribute('title'), false);
-  });
-
-  it('原文のツールチップ表示で、記録済みの要素にページがtitleを付けたら削除しない', async () => {
-    page = await loadPage({
-      url: REPO_URL,
-      dict: DICT,
-      settings: { showOriginalOnHover: true },
-      body: '<button id="b">Code</button>'
-    });
-    const button = page.document.querySelector('#b');
-    button.setAttribute('title', 'Page title');
-    button.textContent = 'Unknown';
-    await page.settle();
-    assert.equal(button.getAttribute('title'), 'Page title');
-  });
-
-  it('原文のツールチップ表示で、拡張がtitleを付けたあとにページが設定したtitleは上書きしない', async () => {
-    page = await loadPage({
-      url: REPO_URL,
-      dict: DICT,
-      settings: { showOriginalOnHover: true },
-      body: '<button id="b">Code</button>'
-    });
-    const button = page.document.querySelector('#b');
-    assert.equal(button.getAttribute('title'), 'Code');
-
-    button.setAttribute('title', 'Page title');
-    button.textContent = 'Star';
-    await page.settle();
-    assert.equal(page.text('#b'), 'スター');
-    assert.equal(button.getAttribute('title'), 'Page title');
-  });
-
-  it('原文のツールチップ表示で、翻訳したplaceholderの原文を表示する', async () => {
-    page = await loadPage({
-      url: 'https://github.com/octo/repo/issues',
-      dict: DICT,
-      settings: { showOriginalOnHover: true },
-      body: '<input id="i" placeholder="Description">'
-    });
-    const input = page.document.querySelector('#i');
-    assert.equal(input.getAttribute('placeholder'), '説明');
-    assert.equal(input.getAttribute('title'), 'Description');
+    assert.equal(page.text('#p'), 'Read the manual first.');
   });
 
   it('辞書の読み込みに失敗しても例外を投げず原文のまま表示する', async () => {
@@ -2135,17 +2006,14 @@ describe('隣り合うテキストノードに分かれた文言の翻訳', () =
   for (const change of ['削除', '空文字への変更', '空ノードへの差し替え']) {
     it(`訳文をまとめて後半が空になったあと、後半の${change}を反映する`, async () => {
       page = await loadPage({
-        url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>',
-        settings: { showOriginalOnHover: true }
+        url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>'
       });
       const label = await addSplitButton(['Update ', 'comment']);
-      assert.equal(label.title, 'Update comment');
       if (change === '削除') label.lastChild.remove();
       else if (change === '空ノードへの差し替え') label.lastChild.replaceWith(page.document.createTextNode(''));
       else label.lastChild.data = '';
       await page.settle();
       assert.equal(label.textContent, '更新 ');
-      assert.equal(label.title, 'Update');
     });
   }
 
@@ -2247,7 +2115,7 @@ describe('隣り合うテキストノードに分かれた文言の翻訳', () =
   it('リンク内だけが削除された場合に外側の訳文を戻す', async () => {
     const raw = readRepoFile('dictionaries/ja.json');
     page = await loadPage({
-      url: DISCUSSION_URL, settings: { language: 'ja', showOriginalOnHover: true },
+      url: DISCUSSION_URL, settings: { language: 'ja' },
       body: '<button>Learn more about <a href="https://docs.github.com/x">importing git repositories</a>.</button>',
       fetchImpl: async () => ({ ok: true, text: async () => raw })
     });
@@ -2256,7 +2124,6 @@ describe('隣り合うテキストノードに分かれた文言の翻訳', () =
     link.replaceChildren();
     await page.settle();
     assert.equal(page.text('button'), 'Learn more about .');
-    assert.equal(link.parentElement.hasAttribute('title'), false);
   });
 
   it('改行の挿入で個別翻訳に戻り、改行を削除すると再び全文で訳す', async () => {
@@ -2273,50 +2140,45 @@ describe('隣り合うテキストノードに分かれた文言の翻訳', () =
 
   it('前半だけが先に訳されても、後半の追加時に空白を含む原文で引き直す', async () => {
     page = await loadPage({
-      url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>',
-      settings: { showOriginalOnHover: true }
+      url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>'
     });
     const label = await addSplitButton(['  Update ']);
     assert.equal(label.textContent, '  更新 ');
     label.append('comment ');
     await page.settle();
     assert.equal(label.textContent, '  コメントを更新 ');
-    assert.equal(label.title, 'Update comment');
     label.lastChild.remove();
     await page.settle();
     assert.equal(label.textContent, '  更新 ');
-    assert.equal(label.title, 'Update');
   });
 
-  it('削除後に残った文言が辞書にないときは古い原文のツールチップも消す', async () => {
+  it('削除後に残った文言が辞書にないときは原文に戻す', async () => {
     page = await loadPage({
       url: DISCUSSION_URL, dict: { 'Update comment': 'コメントを更新' },
-      body: '<div id="host"></div>', settings: { showOriginalOnHover: true }
+      body: '<div id="host"></div>'
     });
     const label = await addSplitButton(['Update ', 'comment']);
     label.lastChild.remove();
     await page.settle();
     assert.equal(label.textContent, 'Update ');
-    assert.equal(label.hasAttribute('title'), false);
   });
 
   it('後から全文が「英語のまま表示」に一致したら個別訳を戻す', async () => {
     page = await loadPage({
       url: DISCUSSION_URL, dict: { ...SPLIT_DICT, 'Update comment': 'Update comment' },
-      body: '<div id="host"></div>', settings: { showOriginalOnHover: true }
+      body: '<div id="host"></div>'
     });
     const label = await addSplitButton(['Update ']);
     label.append('comment');
     await page.settle();
     assert.equal(label.textContent, 'Update comment');
-    assert.equal(label.hasAttribute('title'), false);
   });
 
   for (const change of ['変更', '削除']) {
     it(`英語のまま表示した文の後半を${change}したら、前半の個別翻訳に戻る`, async () => {
       page = await loadPage({
         url: DISCUSSION_URL, dict: { ...SPLIT_DICT, 'Update comment': 'Update comment' },
-        body: '<div id="host"></div>', settings: { showOriginalOnHover: true }
+        body: '<div id="host"></div>'
       });
       const label = await addSplitButton(['Update ', 'comment']);
       assert.equal(label.textContent, 'Update comment');
@@ -2324,7 +2186,6 @@ describe('隣り合うテキストノードに分かれた文言の翻訳', () =
       else label.lastChild.data = 'other';
       await page.settle();
       assert.equal(label.textContent, change === '削除' ? '更新 ' : '更新 other');
-      assert.equal(label.title, 'Update');
     });
   }
 

@@ -43,15 +43,6 @@
   "globalHeaderTranslationWarning": {
     "message": "如果全域搜尋介面無法開啟（例如瀏覽器剛啟動時），請關閉此選項。"
   },
-  "showOriginalLabel": {
-    "message": "滑鼠停留時顯示原文"
-  },
-  "showOriginalToggleLabel": {
-    "message": "啟用或停用「滑鼠停留時顯示原文」"
-  },
-  "showOriginalHint": {
-    "message": "將滑鼠停留在已翻譯的文字上即可檢視英文原文，方便提出更好的翻譯建議。"
-  },
   "translationRequestLink": {
     "message": "提出翻譯建議"
   },

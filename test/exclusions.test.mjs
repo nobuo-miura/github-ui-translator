@@ -897,10 +897,10 @@ describe('ポップアップの除外設定', () => {
   });
 
   it('開いたときに除外の読み込みに失敗しても、ほかの設定は表示し、除外のスイッチだけを無効にする', async () => {
-    popup = await loadPopup({ pageInfo, settings: { enabled: false, language: 'fr', showOriginalOnHover: true }, failAllItemReads: true });
+    popup = await loadPopup({ pageInfo, settings: { enabled: false, language: 'fr', editOnAltClick: false }, failAllItemReads: true });
     assert.equal($('#toggle').checked, false);
     assert.equal($('#language').value, 'fr');
-    assert.equal($('#show-original-toggle').checked, true);
+    assert.equal($('#alt-click-edit-toggle').checked, false);
     assert.equal($('#status').textContent, 'translationDisabledStatus');
     assert.equal($('#exclude-page-target').textContent, '/octo/repo/pull/1');
     assert.equal($('#exclude-page-toggle').disabled, true);
