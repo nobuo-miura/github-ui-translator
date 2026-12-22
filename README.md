@@ -172,7 +172,7 @@ github-ui-translator/
 Translation improvements and bug reports are welcome. Fixes from native speakers that make the translations sound more natural are especially helpful.
 
 - Suggest better translations or missing ones with a [translation request](https://github.com/nobuo-miura/github-ui-translator/issues/new?template=translation_request.yml). You can write in English or your own language
-- Turn on "Show original text on hover" in the popup to see the original English when you hover over translated text (off by default). This helps you fill in the original text in a translation request
+- Alt+click (Option+click on Mac) translated text to see the original English. From there, "Suggest on GitHub" opens a translation request with the original text filled in
 - Report bugs or request features in [Issues](https://github.com/nobuo-miura/github-ui-translator/issues/new/choose)
 - Before opening a pull request, please read the [contribution guide](.github/CONTRIBUTING.md)
 

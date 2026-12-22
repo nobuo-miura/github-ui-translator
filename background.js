@@ -93,7 +93,13 @@ if (typeof importScripts === 'function' && !globalThis.GitHubUITranslator) impor
   // イベントから呼ぶときは、失敗をenqueueが記録するので、ここでは結果を捨てる
   const ignoreResult = (promise) => promise.catch(() => {});
 
-  chrome.runtime.onInstalled.addListener(() => ignoreResult(scheduleSync()));
+  // 廃止した設定（原文のツールチップ表示）の保存値。更新のときに削除する
+  const OBSOLETE_SETTING_KEYS = ['showOriginalOnHover'];
+
+  chrome.runtime.onInstalled.addListener(() => Promise.all([
+    ignoreResult(scheduleSync()),
+    ignoreResult(chrome.storage.local.remove(OBSOLETE_SETTING_KEYS))
+  ]));
   chrome.runtime.onStartup.addListener(() => ignoreResult(scheduleSync()));
   chrome.permissions.onAdded.addListener(() => ignoreResult(scheduleSync()));
   chrome.permissions.onRemoved.addListener(({ origins }) => {

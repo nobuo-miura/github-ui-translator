@@ -13,7 +13,7 @@ body:
 
         Suggestions can be written in English or your own language.
 
-        Tip: Turn on "Show original text on hover" in the extension popup. You can then hover over translated text to see the original English text.
+        Tip: Alt+click (Option+click on Mac) translated text on GitHub to see the original English text. "Suggest on GitHub" in the editor that opens fills in this form for you.
 
   - type: dropdown
     id: request-type
@@ -48,7 +48,7 @@ body:
     id: source-text
     attributes:
       label: Original English text
-      description: Enter the fixed GitHub UI text exactly as it appears. If the page is translated, turn on "Show original text on hover" in the extension popup to see it. For terminology requests, list the English terms, one per line.
+      description: Enter the fixed GitHub UI text exactly as it appears. If the page is translated, Alt+click (Option+click on Mac) the text to see it. For terminology requests, list the English terms, one per line.
       placeholder: |
         For example:
         Compare & pull request

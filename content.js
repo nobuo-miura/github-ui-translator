@@ -1606,94 +1606,9 @@
     writtenTexts.set(node, value);
   }
 
-  // ポップアップの「原文をツールチップで表示」がONのとき、翻訳した要素のtitle属性に
-  // 英語の原文を入れる。翻訳の改善を提案するとき、拡張機能をOFFにしなくても
-  // 原文（辞書のキー）を確認できるようにするため
-  let showOriginalOnHover = false;
-  // 拡張がtitleを付けた要素ごとの記録。entriesは翻訳した箇所（テキストノード、
-  // または'value'・'placeholder'・'mixed'）から{ original, isCurrent }への対応で、
-  // isCurrentはその箇所に拡張の訳文がまだ表示されているかを返す。
-  // writtenTitleは拡張が最後に書いたtitleで、現在の値と比べてページ側の変更を検知する
-  const originalTitles = new WeakMap();
-
-  // 記録済みの原文のうち、訳文が表示されなくなった箇所のものを捨て、titleを更新する。
-  // 有効な原文が残っていなければtitleを削除する。GitHubが独自のtitleに書き換えて
-  // いた場合（title属性を削除した場合も含む）は、ページ側の値を優先して触らず、
-  // 以後この要素では管理しない。管理を続けるときはtrueを返す
-  function refreshOriginalTitle(el, record) {
-    if (el.getAttribute('title') !== record.writtenTitle) {
-      originalTitles.delete(el);
-      return false;
-    }
-    for (const [key, entry] of record.entries) {
-      if (!entry.isCurrent()) record.entries.delete(key);
-    }
-    if (record.entries.size === 0) {
-      el.removeAttribute('title');
-      originalTitles.delete(el);
-      return false;
-    }
-    const title = [...new Set([...record.entries.values()].map((entry) => entry.original))].join(' / ');
-    record.writtenTitle = title;
-    // title属性の書き換えは属性ミューテーションで、メインのobserverは
-    // 属性を監視していないため再走査のループは起きない
-    if (el.getAttribute('title') !== title) el.setAttribute('title', title);
-    return true;
-  }
-
-  function recordOriginal(el, source, original, isCurrent, dictKey = original) {
-    trackSource(el, source, dictKey, isCurrent);
-    if (!showOriginalOnHover || !el || !original) return;
-    let record = originalTitles.get(el);
-    if (record && el.getAttribute('title') !== record.writtenTitle) {
-      // 拡張がtitleを付けたあとにページが書き換えた。ページ側の値を優先する
-      originalTitles.delete(el);
-      return;
-    }
-    if (!record) {
-      // GitHub自身のtitle（省略表示された文字列の全文など）は上書きしない
-      if (el.hasAttribute('title')) return;
-      record = { entries: new Map(), writtenTitle: null };
-      originalTitles.set(el, record);
-    }
-    record.entries.set(source, { original, isCurrent });
-    refreshOriginalTitle(el, record);
-  }
-
-  // GitHubによるテキストの書き換え・差し替え・削除を受けて、原文を記録済みの要素だけ
-  // 再検証する。訳文が辞書にない文言に置き換わった場合は再翻訳が起きず
-  // recordOriginalも呼ばれないため、ここで古い原文を取り除く。
-  // インライン要素を含む文（'mixed'）は、<a><span>guide</span></a>のように
-  // インライン要素の子孫にあるテキストも受け付けるため、変更箇所の深さは決まらない。
-  // そこで祖先をすべてたどる。各段はWeakMapを引くだけで、設定がONのときしか呼ばれない
-  function revalidateOriginalsAround(el) {
-    for (let current = el; current; current = current.parentElement) {
-      const record = originalTitles.get(current);
-      if (record) refreshOriginalTitle(current, record);
-    }
-  }
-
-  // 一時停止中に捨てた変更の分も含めて、原文を記録済みの要素をすべて再検証する。
-  // originalTitlesはWeakMapで一覧できないため、titleの付いた要素から引く
-  function revalidateAllOriginals() {
-    if (!showOriginalOnHover) return;
-    document.querySelectorAll('[title]').forEach((el) => {
-      const record = originalTitles.get(el);
-      if (record) refreshOriginalTitle(el, record);
-    });
-  }
-
-  // テキストノードの原文を、そのノードの親要素に記録する
-  function recordTextNodeOriginal(node, original, dictKey = original) {
-    const el = node.parentElement;
-    const written = node.nodeValue;
-    recordOriginal(el, node, original, () => node.parentElement === el && node.nodeValue === written, dictKey);
-  }
-
   // ==== Alt+クリックによる訳の編集 ====
   //
-  // 翻訳した要素ごとに、表示中の訳文の辞書キーを記録する。title属性を使う
-  // 「原文をツールチップで表示」とは独立に、設定に関係なく常に記録する。
+  // 翻訳した要素ごとに、表示中の訳文の辞書キーを記録する。
   // slotは翻訳した箇所（テキストノード、または'value'・'placeholder'・'mixed'）
   const translatedSources = new WeakMap();
 
@@ -1705,6 +1620,13 @@
       translatedSources.set(el, slots);
     }
     slots.set(slot, { dictKey, isCurrent });
+  }
+
+  // テキストノードに今表示している文言の辞書キーを、そのノードの親要素に記録する
+  function trackTextNode(node, dictKey) {
+    const el = node.parentElement;
+    const written = node.nodeValue;
+    trackSource(el, node, dictKey, () => node.parentElement === el && node.nodeValue === written);
   }
 
   // クリックされた位置から祖先をたどり、訳文が今も表示されている最も近い要素の辞書キーを返す
@@ -2097,7 +2019,7 @@
     const [items] = await Promise.all([
       new Promise((resolve) => {
         chrome.storage.local.get(
-          { enabled: true, language: null, translateGlobalHeader: true, showOriginalOnHover: false, editOnAltClick: true },
+          { enabled: true, language: null, translateGlobalHeader: true, editOnAltClick: true },
           (result) => resolve(result)
         );
       }),
@@ -2241,9 +2163,7 @@
       if (!singleOriginals.has(node)) continue;
       setNodeValue(node, sourceText(node));
       singleOriginals.delete(node);
-      if (showOriginalOnHover) revalidateOriginalsAround(node.parentElement);
     }
-    const before = el.textContent;
     const entries = nodes.map((node) => ({ node, owner: el, parent: node.parentElement, original: node.nodeValue }));
     if (translated !== dictKey) {
       // インライン要素がない場合は、原文全体の前後の空白を残す。先頭のノードに訳文をまとめて
@@ -2260,15 +2180,8 @@
     mixedWrites.set(el, { entries, children: Array.from(el.childNodes) });
     const written = el.textContent;
     const isCurrent = () => mixedWrites.get(el)?.entries === entries && el.textContent === written;
-    // 表示が変わらない（「英語のまま表示」にした文など）ときは、ツールチップは出さず、
-    // Alt+クリックで編集できるようキーだけを記録する
-    if (written === before) {
-      if (showOriginalOnHover) revalidateOriginalsAround(el);
-      trackSource(el, 'mixed', dictKey, isCurrent);
-      return;
-    }
-    // ツールチップにはタグを除いた文全体の原文を表示する
-    recordOriginal(el, 'mixed', dictKey.replace(INLINE_TAG_PATTERN, '$2'), isCurrent, dictKey);
+    // 表示が変わらない（「英語のまま表示」にした文など）ときも、Alt+クリックで編集できるようキーを記録する
+    trackSource(el, 'mixed', dictKey, isCurrent);
   }
 
   function restoreMixedNode({ node, original, written }) {
@@ -2291,8 +2204,6 @@
       // 全文で再び一致すれば処理済みになり、一致しなければここで追加した部分も個別に訳す。
       textNodes.add(node);
     }
-    // 空ノードの削除だけでは、復元前の表示は変わらず古い原文が残る
-    if (showOriginalOnHover) revalidateOriginalsAround(el);
   }
 
   // テキストノード・属性値に共通の辞書引き。改行やインデントを含む複数行の値も
@@ -2347,11 +2258,9 @@
     }
     el.setAttribute(name, replacement);
     rememberAttribute(el, name, replacement);
-    // placeholderは画面に表示されるため、テキストと同じく原文をツールチップに出す。
-    // aria-labelはGitHub自身のツールチップに使われることが多く、titleと二重に
-    // 表示されるため対象にしない
+    // placeholderは画面に表示されるため、テキストと同じくAlt+クリックで編集できるようにする
     if (name === 'placeholder') {
-      recordOriginal(el, 'placeholder', normalizeText(value), () => el.getAttribute('placeholder') === replacement, lookupKey(value, el, dict));
+      trackSource(el, 'placeholder', lookupKey(value, el, dict), () => el.getAttribute('placeholder') === replacement);
     }
   }
 
@@ -2466,7 +2375,7 @@
       if (replacement !== null && replacement !== original) {
         el.value = replacement;
         rememberAttribute(el, 'value', replacement);
-        recordOriginal(el, 'value', normalizeText(original), () => el.value === replacement, lookupKey(original, el, dict));
+        trackSource(el, 'value', lookupKey(original, el, dict), () => el.value === replacement);
       } else if (replacement === original) {
         // 自己マッピングや「英語のまま表示」の項目も、Alt+クリックで編集できるようキーを記録する
         trackSource(el, 'value', lookupKey(original, el, dict), () => el.value === original);
@@ -2528,20 +2437,15 @@
       const replacement = translateValue(textNode.nodeValue, textNode.parentElement, dict);
       // 大半のテキストノードは辞書に載らないため、重い除外判定は辞書ヒット時だけ行う
       if (replacement === null || isExcludedElement(textNode.parentElement)) continue;
-      // 自己マッピング（"Wiki": "Wiki"）など、表示が変わらないものは原文を記録しない。
-      // Alt+クリックでの訳の編集（「Wiki」を訳したい等）には使えるよう、キーだけは記録する
-      if (replacement === textNode.nodeValue) {
-        const parent = textNode.parentElement;
-        const written = textNode.nodeValue;
-        trackSource(parent, textNode, lookupKey(written, parent, dict), () => textNode.parentElement === parent && textNode.nodeValue === written);
-        continue;
-      }
-      const original = normalizeText(textNode.nodeValue);
-      // ツールチップには画面上の原文全体を、Alt+クリックの編集には実際に引いた辞書キーを使う
+      // 書き込むと原文が失われるため、辞書キーは先に引く
       const dictKey = lookupKey(textNode.nodeValue, textNode.parentElement, dict);
-      singleOriginals.set(textNode, textNode.nodeValue);
-      setNodeValue(textNode, replacement);
-      recordTextNodeOriginal(textNode, original, dictKey);
+      // 自己マッピング（"Wiki": "Wiki"）など表示が変わらないものは書き込まないが、
+      // Alt+クリックでの訳の編集（「Wiki」を訳したい等）には使えるよう、キーは記録する
+      if (replacement !== textNode.nodeValue) {
+        singleOriginals.set(textNode, textNode.nodeValue);
+        setNodeValue(textNode, replacement);
+      }
+      trackTextNode(textNode, dictKey);
     }
   }
 
@@ -2769,11 +2673,9 @@
     const {
       language,
       translateGlobalHeader: globalHeaderEnabled,
-      showOriginalOnHover: originalOnHoverEnabled,
       editOnAltClick
     } = settings;
     translateGlobalHeader = globalHeaderEnabled;
-    showOriginalOnHover = originalOnHoverEnabled;
 
     const { dict, bundled } = await loadDictionary(language);
     dictionaryLoading = false;
@@ -2863,7 +2765,6 @@
       if (isPaused() || reloadPendingPath !== null) return;
       for (const mutation of mutations) {
         const element = mutation.type === 'characterData' ? mutation.target.parentElement : mutation.target;
-        if (showOriginalOnHover) revalidateOriginalsAround(element);
         // <a><span>…</span></a> の内側や除外対象のcodeだけが変わった場合も、
         // 最寄りの許可リスト要素からの走査では届かない外側の文を引き直す。
         for (let el = element; el; el = el.parentElement) {
@@ -2958,7 +2859,6 @@
 
     // 初回やリロードの取り消し後に、監視を始めていないhydration待ちパーシャルも拾う
     retranslatePage = () => {
-      revalidateAllOriginals();
       watchPendingPartials(document.body);
       translateAndFlush([document.body]);
     };
@@ -3040,7 +2940,7 @@
     if (area !== 'local' || stopped) return;
     // タブへの直接通知が失敗した場合の合図。合図の削除時には再確認しない
     if (isEnterprise && !inBFCache && changes[GHE_RECHECK_KEY]?.newValue !== undefined) checkGheAccess();
-    const reloadKeys = ['enabled', 'language', 'translateGlobalHeader', 'showOriginalOnHover', 'editOnAltClick'];
+    const reloadKeys = ['enabled', 'language', 'translateGlobalHeader', 'editOnAltClick'];
     if (reloadKeys.some((key) => key in changes)) {
       reloadRequested = true;
       reloadIfReady();
