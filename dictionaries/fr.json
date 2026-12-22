@@ -997,6 +997,7 @@
 
     // ==== Boîte de dialogue d’envoi de revue (nouvelle page de détail de la pull request) ====
     "Finish your review": "Terminer votre revue",
+    "Submit review": "Envoyer la revue",
     "Add review comment": "Ajouter un commentaire de revue",
     "Review event": "Type de revue",
     "Submit general feedback without explicit approval.": "Envoyer des commentaires généraux sans approbation explicite.",

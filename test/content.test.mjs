@@ -1962,6 +1962,17 @@ describe('隣り合うテキストノードに分かれた文言の翻訳', () =
     assert.deepEqual([...menu.children].map((item) => item.textContent), ['ルールセットをエクスポート', 'ルールセットを削除']);
   });
 
+  it('PR画面のレビュー送信ボタンを、同梱辞書で文全体として訳す', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/pull/1', dict: translations,
+      body: '<button><span class="submitTextFull__VMPyTh" id="full">Submit <!-- -->review</span>' +
+        '<span class="submitTextShort__ip2yEj" id="short">Review</span></button>'
+    });
+    assert.equal(page.text('#full'), 'レビューを送信');
+    assert.equal(page.text('#short'), 'レビュー');
+  });
+
   it('つなげた文言が辞書になければ、これまでどおりテキストノードごとに訳す', async () => {
     page = await loadPage({ url: DISCUSSION_URL, dict: SPLIT_DICT, body: '<div id="host"></div>' });
     const label = await addSplitButton(['Update', ' ', 'discussion']);

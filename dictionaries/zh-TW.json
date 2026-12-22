@@ -997,6 +997,7 @@
 
     // ==== レビュー送信ダイアログ（新しいPR詳細画面） ====
     "Finish your review": "完成審查",
+    "Submit review": "送出審查",
     "Add review comment": "新增審查留言",
     "Review event": "審查類型",
     "Submit general feedback without explicit approval.": "送出一般意見回饋，但不明確核准。",

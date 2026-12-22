@@ -997,6 +997,7 @@
 
     // ==== Diálogo para enviar una revisión (nueva página de detalles de la pull request) ====
     "Finish your review": "Finaliza tu revisión",
+    "Submit review": "Enviar revisión",
     "Add review comment": "Agregar un comentario de revisión",
     "Review event": "Tipo de revisión",
     "Submit general feedback without explicit approval.": "Envía comentarios generales sin una aprobación explícita.",

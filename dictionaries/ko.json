@@ -997,6 +997,7 @@
 
     // ==== 리뷰 제출 대화 상자(새 풀 리퀘스트 상세 화면) ====
     "Finish your review": "리뷰 완료",
+    "Submit review": "리뷰 제출",
     "Add review comment": "리뷰 코멘트 추가",
     "Review event": "리뷰 유형",
     "Submit general feedback without explicit approval.": "명시적으로 승인하지 않고 일반 피드백을 제출합니다.",
