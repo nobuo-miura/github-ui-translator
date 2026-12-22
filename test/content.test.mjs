@@ -1657,6 +1657,29 @@ describe('インライン要素で分割された文の翻訳', () => {
   });
 });
 
+describe('Wikiページの固定文言', () => {
+  it('作成リンク・検索欄・見出しを同梱辞書で訳し、同じ文字列のページ名は訳さない', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/wiki/Guide', dict: translations,
+      body: `<a id="new" href="/octo/repo/wiki/_new"><span class="Button-label">New page</span></a>
+        <a id="sidebar" href="/octo/repo/wiki/_new?wiki%5Bname%5D=_Sidebar">Add a custom sidebar</a>
+        <a id="footer" href="/octo/repo/wiki/_new?wiki%5Bname%5D=_Footer">Add a custom footer</a>
+        <input placeholder="Find a page or section…" aria-label="Find a page or section">
+        <h3 id="clone">Clone this wiki locally</h3>
+        <a id="page" href="/octo/repo/wiki/New-page">New page</a>`
+    });
+    assert.equal(page.text('#new'), '新しいページ');
+    assert.equal(page.text('#sidebar'), 'カスタムサイドバーを追加');
+    assert.equal(page.text('#footer'), 'カスタムフッターを追加');
+    assert.equal(page.text('#clone'), 'このWikiをローカルにクローン');
+    const input = page.document.querySelector('input');
+    assert.equal(input.placeholder, 'ページまたはセクションを検索…');
+    assert.equal(input.getAttribute('aria-label'), 'ページまたはセクションを検索');
+    assert.equal(page.text('#page'), 'New page');
+  });
+});
+
 describe('表示切り替え用のspanで分かれた文の翻訳', () => {
   const URL = 'https://github.com/settings/profile';
   const SWITCH_KEY = 'Switch <span>settings</span> context';
