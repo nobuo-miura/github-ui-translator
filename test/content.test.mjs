@@ -544,6 +544,25 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#author'), 'Name');
   });
 
+  it('ルールセットの画面では、説明と状態バッジを翻訳し、見出しは作成画面だけ翻訳する', async () => {
+    for (const [path, title] of [['new', '名前'], ['123', 'Name']]) {
+      page = await loadPage({
+        url: `https://github.com/octo/repo/settings/rules/${path}`,
+        dict: DICT,
+        body: `<main><div class="RulesetPageHeader__H562hS"><div class="d-flex h1-override-shared-component">
+            <span id="title">Name</span><span class="RulesetLabel__pZNSDY" id="badge">Name</span></div></div>
+          <div><div class="d-flex"><h2>General</h2></div><span class="fgColor-muted" id="description">Name</span></div>
+          <div><div class="d-flex">x</div><span class="fgColor-muted" id="other">Name</span></div></main>`
+      });
+      assert.equal(page.text('#title'), title, path);
+      assert.equal(page.text('#badge'), '名前', path);
+      assert.equal(page.text('#description'), '名前', path);
+      assert.equal(page.text('#other'), 'Name', path);
+      page.close();
+      page = null;
+    }
+  });
+
   it('リポジトリトップでは、Actionの利用を案内するバナーだけを翻訳する', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo',
@@ -593,6 +612,21 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#desc'), 'Name');
   });
 
+  it('リポジトリトップの最近pushしたブランチの案内では、ボタンを翻訳し、ブランチ名は翻訳しない', async () => {
+    // GitHubの実際のDOMと同じ形。ブランチ名は辞書キーと一致させて確かめる
+    page = await loadPage({
+      url: 'https://github.com/octo/repo',
+      dict: { ...DICT, 'Compare & pull request': '比較してプルリクエストを作成' },
+      body: '<div class="prc-Flash-Flash-q6HW0 RecentlyTouchedBranches-module_a1b2c3_Flash">' +
+        '<div class="RecentlyTouchedBranches-module_a1b2c3_Box"><a id="branch" class="text-bold" href="/octo/repo/tree/Name">Name</a>' +
+        ' had recent pushes 36 seconds ago</div>' +
+        '<a data-component="LinkButton" href="/octo/repo/compare/Name?expand=1"><span data-component="buttonContent">' +
+        '<span id="compare" data-component="text">Compare &amp; pull request</span></span></a></div>'
+    });
+    assert.equal(page.text('#compare'), '比較してプルリクエストを作成');
+    assert.equal(page.text('#branch'), 'Name');
+  });
+
   it('セキュリティアドバイザリーの作成フォームでは説明文とCVSSスコアの表示を翻訳し、指標の説明ダイアログの値は翻訳しない', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo/security/advisories/new',
@@ -637,6 +671,76 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#name'), 'Star');
     assert.equal(page.text('#desc'), 'Star');
     assert.equal(page.text('#labels'), 'Star');
+  });
+
+  describe('ブランチの比較・PR作成画面（/compare）', () => {
+    // GitHubの実際のDOMと同じ形。<button>の中の末尾の改行は、キーではタグの外の空白になる
+    const intro = '<div class="compare-pr-header Subhead"><div id="intro" class="Subhead-description">\n' +
+      '  Create a new pull request by comparing changes across two branches. If you need to, you can also   ' +
+      '<button id="forks" type="button" class="btn-link">    compare across forks\n</button>.\n' +
+      '  <a id="learn" href="https://docs.github.com/x">Learn more about diff comparisons here</a>.\n</div></div>';
+    const status = '<div id="status" class="pre-mergability"><strong>\n Able to merge.\n </strong>\n' +
+      ' These branches can be automatically merged.\n</div>';
+    // ブランチの選択ボタンの<summary>にはroleがなく、リポジトリの選択ボタンにはある。
+    // ブランチ名は辞書キーと一致させて、翻訳されないことを確かめる
+    const selector = (id, attributes, label, value) => `<details><summary ${attributes}><span class="Button-label">` +
+      `<span id="${id}" class="fgColor-muted text-bold">${label}</span>\n ` +
+      `<span id="${id}-value" class="css-truncate css-truncate-target">${value}</span></span></summary></details>`;
+    const range = '<div class="range-editor">' +
+      selector('base-repo', 'class="Button" role="button"', 'base repository:', 'octo/repo') +
+      selector('base', 'class="branch Button"', 'base:', 'main') +
+      selector('compare', 'class="branch Button"', 'compare:', 'Star') + '</div>';
+    const dict = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, '')).translations;
+    const normalize = (text) => text.replace(/\s+/g, ' ').trim();
+
+    for (const path of ['compare', 'compare/main...feature/x']) {
+      it(`/${path} で、ボタンを含む説明文・マージの可否・範囲のラベルを翻訳する`, async () => {
+        page = await loadPage({ url: `https://github.com/octo/repo/${path}`, dict, body: intro + status + range });
+        const button = page.document.querySelector('#forks');
+        assert.equal(button.textContent.trim(), 'フォーク間で比較');
+        assert.equal(button.parentElement.id, 'intro');
+        assert.equal(page.text('#learn'), '差分の比較の詳細はこちら');
+        assert.match(normalize(page.text('#intro')), /^2つのブランチの変更を比較して、.*することもできます。差分の比較の詳細はこちら。$/);
+        assert.equal(normalize(page.text('#status')), 'マージ可能です。 これらのブランチは自動的にマージできます。');
+        assert.equal(page.text('#base-repo'), 'ベースリポジトリ:');
+        assert.equal(page.text('#base'), 'ベース:');
+        assert.equal(page.text('#compare'), '比較:');
+        assert.equal(page.text('#base-repo-value'), 'octo/repo');
+        assert.equal(page.text('#base-value'), 'main');
+        assert.equal(page.text('#compare-value'), 'Star');
+      });
+    }
+
+    it('自動でマージできないときの案内を翻訳する', async () => {
+      page = await loadPage({
+        url: 'https://github.com/octo/repo/compare/main...Star',
+        dict,
+        body: '<div id="status" class="pre-mergability"><strong class="color-fg-danger">\n Can’t automatically merge.\n </strong>\n' +
+          ' Don’t worry, you can still create the pull request.\n</div>'
+      });
+      assert.equal(normalize(page.text('#status')), '自動的にマージできません。 プルリクエストは作成できます。');
+    });
+
+    for (const [path, expected] of [['compare/main...Star', 'プルリクエストを表示'], ['issues', 'View pull request']]) {
+      it(`/${path} で、既存のPRを開くボタンは${path === 'issues' ? '翻訳しない' : '翻訳する'}。PRのタイトルと本文は翻訳しない`, async () => {
+        page = await loadPage({
+          url: `https://github.com/octo/repo/${path}`,
+          dict,
+          body: '<ul><li class="Box-row"><div class="h4"><a id="title" class="Link--primary" href="/octo/repo/pull/1">Star</a></div>' +
+            '<div><a id="body" class="Link--primary" href="/octo/repo/pull/1">Star</a></div>' +
+            '<div><a id="view" class="btn btn-primary" href="/octo/repo/pull/1">\n View pull request\n</a></div></li></ul>'
+        });
+        assert.equal(normalize(page.text('#view')), expected);
+        assert.equal(page.text('#title'), 'Star');
+        assert.equal(page.text('#body'), 'Star');
+      });
+    }
+
+    it('ほかの画面では、同じクラスの説明文を翻訳しない', async () => {
+      page = await loadPage({ url: 'https://github.com/octo/repo/issues', dict, body: intro + status });
+      assert.match(page.text('#intro'), /Create a new pull request by comparing/);
+      assert.match(page.text('#status'), /These branches can be automatically merged/);
+    });
   });
 
   it('作成画面以外のディスカッションでは、緑の太字のspanを翻訳しない', async () => {
