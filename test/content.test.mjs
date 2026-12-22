@@ -1657,6 +1657,123 @@ describe('インライン要素で分割された文の翻訳', () => {
   });
 });
 
+describe('リポジトリ設定のインタラクション制限・コードレビューの制限', () => {
+  // GitHubのHTMLは文言の前後に改行や空白を含むため、除いて比べる
+  const text = (selector) => page.text(selector).trim();
+  const dict = () => JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, '')).translations;
+
+  it('インタラクション制限の説明文とユーザーの種類を訳し、除外リストのユーザー名は訳さない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/settings/interaction_limits', dict: dict(),
+      body: `<div class="Layout-main">
+        <div class="Box"><div id="account" class="Box-header text-bold">
+          You can restrict repository interactions across your account in your <a href="/settings/interaction_limits">account settings</a>.
+        </div><ul><li class="Box-row"><div class="pr-2">
+          <p id="prior" class="note">Users that have not previously <a href="/x">committed</a> to the main branch of this repository will be unable to interact with the repository.</p>
+          <div class="d-flex"><span id="new"><svg></svg> New users </span><span id="users"><svg></svg> Users </span></div>
+        </div><form><button id="months">6 months</button></form></li></ul></div>
+        <div class="pr-cap-toggler"><span id="hint" class="sr-only">Enter a number from 1 to 1000. Users who have more open PRs than the above limit will not be able to create new PRs.</span></div>
+        <div id="rules" class="Subhead-description">Users who meet any enabled rule can open pull requests regardless of the configured limit.</div>
+        <div class="Box pr-cap-bypass-list">
+          <div class="Box-header"><span id="count" class="pr-cap-select-all-text">Users <span class="Counter">0</span></span></div>
+          <div class="Box-row"><p id="name">Users</p><button id="delete"><span class="Button-label">Delete</span></button></div>
+          <div class="Box-row text-center"><span id="empty">No users have been added to the exemption list</span></div>
+        </div></div>`
+    });
+    assert.equal(text('#account'), 'アカウント全体のリポジトリでのインタラクションは、アカウント設定で制限できます。');
+    assert.equal(text('#prior'),
+      'このリポジトリのmainブランチにコミットしたことがないユーザーは、このリポジトリでやり取りできなくなります。');
+    assert.equal(text('#new'), '新規ユーザー');
+    assert.equal(text('#users'), 'ユーザー');
+    assert.equal(text('#months'), '6か月');
+    assert.match(text('#hint'), /^1から1000までの数値を入力してください。/);
+    assert.match(text('#rules'), /^有効なルールのいずれかを満たすユーザーは/);
+    assert.match(text('#count'), /^ユーザー/);
+    assert.equal(text('#empty'), '除外リストにユーザーは追加されていません');
+    assert.equal(text('#name'), 'Users');
+    assert.equal(text('#delete'), '削除');
+  });
+
+  it('文言の途中にチェックボックスがある要素は、文全体としては訳さない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/settings/code_review_limits',
+      dict: { 'Limit to <strong>read</strong> access': '<strong>読み取り</strong>に制限' },
+      body: '<label id="label">Limit to <input type="checkbox"><strong>read</strong> access</label>'
+    });
+    assert.equal(text('#label'), 'Limit to read access');
+  });
+
+  it('コードレビューの制限の説明文と、強調を含むチェックボックスのラベルを訳す', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/settings/code_review_limits', dict: dict(),
+      body: `<p id="lead"> Restrict users who are permitted to approve or request changes on pull requests in this repository. </p>
+        <label id="label">
+          <input type="checkbox" id="box">
+          Limit to users explicitly granted <strong>read</strong> or higher access
+        </label>
+        <p id="note" class="note"> When enabled, only users explicitly granted access to this repository will be able to submit pull request reviews that "approve" or "request changes". All users able to submit comment pull request reviews will continue to be able to do so. </p>`
+    });
+    assert.match(text('#lead'), /^このリポジトリのプルリクエストを承認/);
+    assert.equal(text('#label'), '読み取り以上の権限を明示的に付与されたユーザーに制限');
+    assert.equal(page.document.querySelector('#label strong').textContent, '読み取り');
+    // チェックボックスは残り、文言との間の空白も詰まらない
+    assert.match(page.document.querySelector('#box').nextSibling.data, /^\s+$/);
+    assert.match(text('#note'), /^有効にすると/);
+  });
+});
+
+describe('ステータスの設定ダイアログ', () => {
+  it('固定の文言を訳し、選択肢の値・Organization名・設定済みのステータスは変えない', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    page = await loadPage({
+      url: 'https://github.com/octo', dict: translations,
+      body: `<div role="dialog"><h1 id="title">Edit status</h1><form class="js-user-status-container">
+          <h2 id="heading">What's happening</h2><input id="message" value="On vacation">
+          <button type="button" id="chip"><span>On vacation</span></button><label id="busy">Busy</label>
+          <select name="expires_at"><option value=" ">Never</option><option value="t1">In 30 minutes</option></select>
+          <select name="organization_id"><option value=" ">Everyone</option><option value="1">Focusing</option></select>
+        </form><button id="clear">Clear status</button></div>
+        <nav><div class="user-status-message-wrapper" id="status"><div>On vacation</div></div></nav>`
+    });
+    assert.equal(page.text('#title'), 'ステータスを編集');
+    assert.equal(page.text('#heading'), '今の状況');
+    assert.equal(page.text('#chip'), '休暇中');
+    assert.equal(page.text('#busy'), '取り込み中');
+    assert.equal(page.text('#clear'), 'ステータスをクリア');
+    const options = [...page.document.querySelectorAll('option')];
+    assert.deepEqual(options.map((option) => option.textContent), ['なし', '30分後', '全員', 'Focusing']);
+    assert.deepEqual(options.map((option) => option.value), [' ', 't1', ' ', '1']);
+    assert.equal(page.document.querySelector('#message').value, 'On vacation');
+    assert.equal(page.text('#status'), 'On vacation');
+  });
+});
+
+describe('Webhookの編集画面', () => {
+  it('ボタン・説明文・確認ダイアログを訳し、URLはそのまま残す', async () => {
+    const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));
+    page = await loadPage({
+      url: 'https://github.com/octo/repo/settings/hooks/1', dict: translations,
+      body: `<dialog open><div class="Overlay-body" id="ssl"><x-banner><p>Banner</p></x-banner>
+          SSL verification helps ensure that hook payloads are delivered to your URL endpoint securely, keeping your data away from prying eyes. Disabling this option is
+          <strong>not recommended</strong>.</div></dialog>
+        <span id="caption" class="FormControl-caption">We will deliver event details when this hook is triggered.</span>
+        <button id="update"><span class="Button-label">Update webhook</span></button>
+        <button id="delete"><span class="Button-label">Delete webhook</span></button>
+        <dialog open><h1 id="title" class="Overlay-title">Delete webhook?</h1><div class="Overlay-body">
+          <p id="warning">This action cannot be undone. Future events will no longer be delivered to this webhook <em>(https://example.com/hook)</em>.</p>
+        </div><button id="yes"><span class="Button-label">Yes, delete webhook</span></button></dialog>`
+    });
+    assert.match(page.text('#ssl'), /このオプションの無効化は\s+推奨されません\./);
+    assert.equal(page.text('#caption'), 'このフックがトリガーされると、イベントの詳細を配信します。');
+    assert.equal(page.text('#update'), 'Webhookを更新');
+    assert.equal(page.text('#delete'), 'Webhookを削除');
+    assert.equal(page.text('#title'), 'Webhookを削除しますか？');
+    assert.equal(page.text('#warning'),
+      'この操作は元に戻せません。今後のイベントは次のWebhookに配信されなくなります (https://example.com/hook).');
+    assert.equal(page.text('#yes'), 'はい、Webhookを削除します');
+  });
+});
+
 describe('Wikiページの固定文言', () => {
   it('作成リンク・検索欄・見出しを同梱辞書で訳し、同じ文字列のページ名は訳さない', async () => {
     const { translations } = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, ''));

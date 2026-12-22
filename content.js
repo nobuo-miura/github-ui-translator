@@ -118,6 +118,11 @@
     'option:not([value])',
     '[data-hovercard-type="repository"]',
     '[data-hovercard-type="user"]',
+    // プロフィール等に表示されるユーザーのステータス。本人が付けた文言で、設定ダイアログの候補
+    // （「On vacation」等）と同じ文字列になりうる
+    '.user-status-message-wrapper',
+    // ステータス設定ダイアログの公開範囲に並ぶOrganization名。先頭の「Everyone」だけが固定の文言
+    '.js-user-status-container select[name="organization_id"] option:not(:first-child)',
     // グローバルパンくず内のリポジトリ名。repoPickerCrumbはGitHubのReactヘッダーで
     // リポジトリ切替対象を示す要素で、表示テキストはユーザーが付けたリポジトリ名
     '[class*="repoPickerCrumb"]',
@@ -717,6 +722,24 @@
     },
     // リポジトリSettings > Pages
     { pattern: /^\/[^/]+\/[^/]+\/settings\/pages$/, selectors: ['p'] },
+    // リポジトリSettings > モデレーション > インタラクション制限。説明文（p）のほか、アカウント設定への案内、
+    // 各制限で対象になるユーザーの種類（New users等）、除外ルール・除外リストの説明と空のときの案内、
+    // 上限の入力欄のスクリーンリーダー用の案内（.sr-only）が
+    // 素の要素で表示される。除外リストに追加したユーザーの行はPATTERN_EXTRA_EXCLUDE_SELECTORで保護する
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/interaction_limits$/,
+      selectors: [
+        'p',
+        '.Layout-main .Box-header.text-bold',
+        '.Box-row .pr-2 > .d-flex > span',
+        '.Subhead-description',
+        '.pr-cap-toggler .sr-only',
+        '.pr-cap-select-all-text',
+        '.pr-cap-bypass-list > .Box-row.text-center'
+      ]
+    },
+    // リポジトリSettings > モデレーション > コードレビューの制限。説明文だけがpで表示される
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/code_review_limits$/, selectors: ['p'] },
     // リポジトリSettings > Webhook（作成・編集画面。同じパスの?tab=deliveriesも含む）。
     // OrganizationのWebhook（/organizations/<org>/settings/hooks/…）も同じ
     // 2セグメント構成で同じフォームが使われるため、このパターンでまとめて扱う。
@@ -726,8 +749,13 @@
     // Deliveriesタブのペイロード本体はpre（常に除外）で表示されるため許可できる。
     // 配信詳細の「Redeliver」は<button>ではなくPrimerのbtnクラスを当てた<summary>で
     // 実装されているため個別に許可する（配信一覧の行のsummaryにはbtnクラスがなく、
-    // GUIDやイベント名のスラッグは対象外のまま）
-    { pattern: /^\/[^/]+\/[^/]+\/settings\/hooks\/(new|\d+)$/, selectors: ['p', 'summary.btn'] },
+    // GUIDやイベント名のスラッグは対象外のまま）。
+    // 「Active」の説明は.FormControl-caption、SSL検証を無効にする確認の本文は、roleのない
+    // <dialog>の.Overlay-bodyに素のテキストで入っている
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/hooks\/(new|\d+)$/,
+      selectors: ['p', 'summary.btn', '.FormControl-caption', '.Overlay-body']
+    },
     // リポジトリSettings > 高度なセキュリティ
     { pattern: /^\/[^/]+\/[^/]+\/settings\/security_analysis$/, selectors: ['p'] },
     // リポジトリのSecurity概要（/<owner>/<repo>/security）。各機能の名前・状態・説明が
@@ -1154,6 +1182,12 @@
     {
       pattern: /^\/[^/]+\/[^/]+\/settings\/hooks\/\d+$/,
       selectors: ['tab-container [role="tabpanel"] > label']
+    },
+    // インタラクション制限の除外リストに追加したユーザーの行。この画面で許可したpやspanに名前が
+    // 入っても書き換えないよう除外する（空のときの案内は.text-centerの行）
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/interaction_limits$/,
+      selectors: ['.pr-cap-bypass-list .Box-row:not(.text-center) :is(p, span:not(.Button-label))']
     },
     // Environment編集画面の見出し。h2内の省略表示対象はGitHub固定文言ではなく、
     // ユーザーが自由に付けたEnvironment名なので翻訳対象から除外する。
@@ -2147,6 +2181,7 @@
     const inlines = [];
     let key = '';
     let textCount = 0;
+    let afterControl = false;
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
         gaps.at(-1).at(-1).push(child);
@@ -2182,6 +2217,12 @@
         // キーでは改行を空白として扱い、書き込み先は改行の前後で分ける
         gaps.at(-1).push([]);
         key += ' ';
+      } else if (!key.trim() && child.nodeType === Node.ELEMENT_NODE &&
+          child.matches('input:is([type="checkbox"], [type="radio"], [type="hidden"])')) {
+        // <label>の先頭に入ったチェックボックス等は文の一部ではないので飛ばす。
+        // 手前の空白には訳文を書き込まず、入力欄の後ろのテキストノードから文を始める
+        gaps[0] = [[]];
+        afterControl = true;
       } else if (child.nodeType !== Node.COMMENT_NODE) {
         return;
       }
@@ -2274,6 +2315,9 @@
         inlines.at(-1).atEnd = !last.trim() && !parts.at(-1).trim();
         parts[0] = first.match(/^\s*/)[0] + parts[0];
         parts[parts.length - 1] += last.match(/\s*$/)[0];
+      } else if (afterControl) {
+        // チェックボックスと文言の間の空白を残す
+        parts[0] = targets[0].map((node) => node.nodeValue).join('').match(/^\s*/)[0] + parts[0];
       }
       targets.forEach((nodes, i) => nodes.forEach((node, j) => setNodeValue(node, j === 0 ? parts[i] : '')));
       inlines.forEach((inline, i) => {

@@ -53,6 +53,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | リポジトリ名リンク | `[data-hovercard-type="repository"]` を除外 |
 | グローバルなリポジトリ一覧（`/repos`）の各行（オーナー名／リポジトリ名・説明文） | `[class*="ReposListItem-module"][class*="NwoTitle"]`、`[class*="ReposListItem-module"][class*="FormattedDescription"]` を除外（CSS Modulesのクラス名の新旧どちらの形式にも一致）。Organizationのリポジトリ一覧（`/orgs/<org>/repositories`）は `[class*="ReposListContainer"] li h4`、`[class*="ReposListContainer"] [class*="FormattedDescription"]` で除外 |
 | ユーザー名リンク | `[data-hovercard-type="user"]` を除外 |
+| ユーザーのステータス | プロフィール等の表示（`.user-status-message-wrapper`）と、ステータス設定ダイアログの公開範囲に並ぶOrganization名を除外 |
 | Issue/PR/Discussionのタイトル | `<bdi>` タグ（GitHubが双方向テキスト対応のため使用）と `.markdown-title` クラス（詳細画面の見出し・追従ヘッダー、PRの「開発」でイシューをリンクする選択メニュー等、タイトルが再利用される箇所）を除外。新しいPR画面の見出しはCSS Modulesのクラス名 `markdownTitle__<hash>` で描画されるため `[class*="markdownTitle__"]` も除外 |
 | イシューテンプレートの名前・説明（`name:` / `description:`） | `/issues/new/choose` ページはテンプレートリンクのURLパターン、一覧等から開く選択ダイアログは `[data-testid="template-list"]` 配下の項目タイトル・説明を除外 |
 | イシューフォーム（YAMLで定義したラベル・説明・Markdown） | `[class*="formElementsContainer__"]` を除外（`/issues/new` ページ・作成ダイアログ共通） |
@@ -182,6 +183,9 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - `[class*="topBox__"]` / `[data-component="Banner.Description"]`（Settings > Copilot（`/settings/copilot/…`）。Organizationのクラウドエージェント設定（`/copilot/coding_agent`）の冒頭の紹介文と、設定の移動を知らせるバナーの本文）
 - `p`（`/settings/suggestions`、`/settings/copilot/…`）／`span`（`/settings/copilot/features` のみ。機能名・バッジ・説明文がすべて素の`<span>`のため、この1画面に限定して許可）
 - `.FormControl-caption`（リポジトリSettings > Actions（`/settings/actions`）。Actions permissions等のラジオボタン・チェックボックスの説明文）
+- `p` / `.Layout-main .Box-header.text-bold` / `.Box-row .pr-2 > .d-flex > span` / `.Subhead-description` / `.pr-cap-toggler .sr-only` / `.pr-cap-select-all-text` / `.pr-cap-bypass-list > .Box-row.text-center`（リポジトリSettings > インタラクション制限（`/settings/interaction_limits`）。説明文、制限の対象になるユーザーの種類、除外ルールと除外リストの案内。除外リストに追加したユーザーの行は除外する）
+- `p`（リポジトリSettings > コードレビューの制限（`/settings/code_review_limits`）。説明文）
+- `p` / `summary.btn` / `.FormControl-caption` / `.Overlay-body`（Webhookの作成・編集画面（`/settings/hooks/new`・`/settings/hooks/<id>`、Organizationも同様）。各項目とイベントの説明文、再配信のボタン、確認ダイアログの本文。URLは対象にならない）
 - `#settings-frame .f5` / `#settings-frame .f6` / `.FormControl-caption`（ユーザー設定 > Accessibility（`/settings/accessibility`）。各設定の説明文と選択肢の説明）
 - `.note` / `#labels .Label` / `#toggle_visibility_label`（ユーザー設定 > Emails（`/settings/emails`）。各項目の説明文、メールアドレス横のバッジ、「Keep my email addresses private」の見出し。メールアドレスを文中に含む`<p>`があるため、`p`全体は許可しない。ページごとに許可したセレクターに一致する`<p>`は、既定の`p`の除外から外れる）
 - `.error` / `.note` / `.FormControl-caption`（個人のScheduled reminders作成画面（`/settings/reminders/<org>`）。入力エラー、各項目の説明文、チーム指定欄の説明文。組織名のリンクとチームslugの入力欄は対象に入らない）
