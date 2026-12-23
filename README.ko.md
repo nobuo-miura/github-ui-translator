@@ -105,6 +105,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - GitHub에서 번역된 텍스트를 Alt+클릭(Mac에서는 Option+클릭)하면 편집기가 열립니다. 번역을 변경하거나, "영어로 표시(번역 안 함)"를 선택하거나, 기본 번역으로 되돌릴 수 있습니다. 저장하면 현재 탭이 다시 로드되며, 열려 있는 다른 GitHub 탭은 다시 로드하면 반영됩니다. 팝업에서 이 기능을 끌 수 있습니다.
 - 옵션 페이지(팝업의 "내 번역 관리"에서도 열 수 있음)에는 선택한 언어의 기본 사전 항목이 모두 나열됩니다. 검색, 편집, 편집한 항목만 보기, 초기화를 할 수 있습니다.
 - 내 번역은 기본 사전에 있는 항목만 덮어쓸 수 있으며 새 항목은 추가할 수 없습니다. 이 기기(`storage.local`)에만 저장됩니다. 백업하거나 다른 브라우저로 옮기려면 옵션 페이지의 내보내기/가져오기를 사용하세요.
+- `3 comments`의 번역을 편집하면 원문에 `{count} comments`가 표시됩니다. 번역문에 `{count}`를 그대로 두세요. 이 키에 일치하는 다른 숫자에도 변경 사항이 적용됩니다. `<a>{user}</a>`처럼 이름만 들어 있는 링크는 그대로 두세요.
 - "GitHub에서 제안"을 선택하면 제안 내용이 입력된 이 저장소의 번역 요청 양식이 열립니다(한 번에 1개 또는 선택한 최대 20개). 제안 내용은 페이지 URL에 포함되므로 양식을 여는 시점에 GitHub로 전송됩니다. 이슈는 양식을 확인하고 직접 제출해야만 생성되고 공개됩니다. 토큰이 필요 없으며, 보고 있던 페이지의 URL은 포함되지 않습니다.
 
 ## 사전 사용자 지정
@@ -119,20 +120,24 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
   "translations": {
     // ==== 저장소 탐색 ====
     "Code": "コード",
-    "Issues": "イシュー"
+    "Issues": "イシュー",
+    // ==== 토론 상세 화면 ====
+    "1 comment": "1 件のコメント",
+    "{count} comments": "{count} 件のコメント"
   }
 }
 ```
 
 - 이 파일은 `//` 줄 주석이 포함된 JSON(JSONC 형식)입니다. 줄 전체가 주석인 경우만 지원하며 값 뒤에 이어지는 인라인 주석은 지원하지 않습니다. 표준 `JSON.parse`와 `fetch().json()`은 주석을 처리하지 못하므로 확장 프로그램이 주석 줄을 제거한 뒤 파일을 파싱합니다.
-- 사전 키는 원본 영어 텍스트와 **정확히 일치**해야 합니다. 표시 텍스트와 `aria-label`, `placeholder`, 버튼의 `value`, `data-disable-with` 같은 속성 값은 모두 비교 전에 앞뒤 공백을 제거하고 줄바꿈을 포함한 연속 공백을 공백 하나로 합칩니다. 사전 키 자체에는 앞뒤 공백을 넣을 수 없습니다.
+- 확장 프로그램은 먼저 공백을 정리한 원문과 정확히 일치하는 키를 찾습니다. 표시 텍스트와 `aria-label`, `placeholder`, 버튼의 `value`, `data-disable-with`, `data-confirm` 같은 속성 값은 모두 비교 전에 앞뒤 공백을 제거하고 줄바꿈을 포함한 연속 공백을 공백 하나로 합칩니다. 사전 키 자체에는 앞뒤 공백을 넣을 수 없습니다.
+- 일치하는 키가 없으면 공백을 정리하기 전의 원문 전체를 변수가 있는 키와 비교합니다. 고정된 부분의 공백 하나는 줄바꿈이나 연속된 공백과도 일치합니다. 카테고리 이름(`{category}`)에 들어 있는 연속 공백과 전각 공백은 그대로 유지됩니다.
 - 사전을 편집한 뒤 확장 프로그램을 다시 로드하세요. Chrome은 `chrome://extensions`, Edge는 `edge://extensions`, Firefox는 `about:debugging`을 사용합니다.
 
 ### 새 언어 추가
 
 1. 같은 형식으로 `dictionaries/<code>.json`(예: `dictionaries/en.json`)을 추가합니다.
 2. `languages.json`에 `{ "code": "<code>", "name": "<display name>" }`을 추가합니다. 팝업과 옵션 페이지는 모두 이 공통 목록을 불러옵니다.
-3. `node scripts/validate.mjs`를 실행하여 사전 형식, 중복 키, 메타데이터, 포함된 사전 간 키 일치 여부, 자기 매핑, 번역 체인 및 수렴하지 않는 순환을 검사합니다.
+3. `node scripts/validate.mjs`를 실행하여 사전 형식, 중복 키, 변수와 인라인 태그, 메타데이터, 포함된 사전 간 키 일치 여부, 자기 매핑, 번역 체인 및 수렴하지 않는 순환을 검사합니다.
 
 팝업, 옵션 페이지 및 확장 프로그램 메타데이터는 GitHub 번역 사전과 별도로 브라우저 확장의 `_locales` 메커니즘을 사용합니다. 확장 프로그램 자체 UI에도 새 언어를 추가하려면 `_locales/en/messages.json`과 동일한 메시지 키를 가진 `_locales/<code>/messages.json`도 추가하세요.
 
@@ -141,12 +146,12 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ```text
 github-ui-translator/
 ├─ manifest.json
-├─ shared.js        # 공통 언어 목록 및 확장 프로그램 UI 현지화 도우미
+├─ shared.js        # 사전 검색, 언어 목록 및 확장 프로그램 UI 현지화
 ├─ languages.json   # 포함된 GitHub 번역 언어
 ├─ background.js    # Enterprise 권한 관리, 콘텐츠 스크립트 등록 및 사전 로드
 ├─ content.js       # 허용 목록을 사용해 DOM을 탐색하는 번역 엔진
 ├─ popup.html/js    # 번역 스위치가 있는 도구 모음 팝업
-├─ options.html/js  # 사전 정보 및 버전 표시
+├─ options.html/js  # 사용자 사전, 제외 항목 및 Enterprise 설정
 ├─ _locales/        # 팝업, 옵션 및 확장 프로그램 메타데이터의 현지화 메시지
 ├─ dictionaries/
 │  ├─ ja.json       # 일본어 사전
@@ -163,7 +168,12 @@ github-ui-translator/
 │  ├─ translation-scope.md     # 영어 버전
 │  └─ translation-scope.ja.md  # 일본어 버전
 ├─ scripts/
-│  └─ validate.mjs  # 사전 및 현지화 검증
+│  ├─ contributors.mjs   # 번역 기여자 정보 검사
+│  ├─ inline-text.mjs    # 인라인 태그 주변의 텍스트 위치 검사
+│  ├─ manifest-for.mjs   # 브라우저별 매니페스트 생성
+│  ├─ validate.mjs       # 사전 및 현지화 검증
+│  └─ variables.mjs      # 사전 변수 검사
+├─ test/            # 자동화 테스트
 └─ icons/
 ```
 

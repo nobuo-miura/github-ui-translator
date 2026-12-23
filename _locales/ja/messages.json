@@ -148,6 +148,12 @@
   "userDictErrorCodeText": {
     "message": "<code>…</code>の中の文字は、原文のまま残してください。ページ側ではコードを翻訳しません。"
   },
+  "userDictErrorNameLink": {
+    "message": "名前を示すリンク（<a>{user}</a> など）の中身は原文のまま残してください。"
+  },
+  "userDictErrorVariables": {
+    "message": "{user}などの変数は、原文と同じものを訳文にも入れてください。ページではユーザー名などに置き換わります。"
+  },
   "userDictErrorCycle": {
     "message": "この訳にすると、ほかの自分の訳と循環して（A → B → A）、どちらも反映されなくなります。別の訳にしてください。"
   },

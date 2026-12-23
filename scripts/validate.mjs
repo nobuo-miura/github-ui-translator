@@ -4,6 +4,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { INLINE_TAG_PATTERN, missingTextTargets } from './inline-text.mjs';
 import { contributorErrors, hasProfileLink } from './contributors.mjs';
+import { variableErrors } from './variables.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -12,7 +13,7 @@ const errors = [];
 // MutationObserverの無限ループになる箇所なので、件数を可視化しておく
 const warnings = [];
 // content.jsのINLINE_TAGS / INLINE_TAG_PATTERNと揃える。spanは、content.jsでは
-// 画面幅で表示を切り替えるもの（RESPONSIVE_SPAN_SELECTOR）だけが対象になる
+// INLINE_SPAN_SELECTORに一致するもの（画面幅で表示を切り替えるものなど）だけが対象になる
 const INLINE_TAGS = new Set(['a', 'b', 'button', 'code', 'em', 'i', 'kbd', 'span', 'strong']);
 // 訳文でも中身を変えられないインラインタグ（shared.jsのPROTECTED_INLINE_TAGSと揃える）。
 // content.jsの除外セレクターにタグ名で入っており、中身が原文と違うと文全体が訳されない
@@ -147,6 +148,13 @@ for (const language of Array.isArray(languages) ? languages : []) {
           errors.push(`${dictionaryPath}: translation for "${source}" must keep the text inside <code> unchanged (the page does not translate it)`);
         }
       }
+    }
+  }
+
+  for (const [source, translation] of Object.entries(dictionary.translations)) {
+    if (typeof translation !== 'string') continue;
+    for (const error of variableErrors(source, translation)) {
+      errors.push(`${dictionaryPath}: "${source}": ${error}`);
     }
   }
 

@@ -105,6 +105,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Faites Alt+clic (Option+clic sur Mac) sur un texte traduit de GitHub pour ouvrir un éditeur. Vous pouvez modifier la traduction, choisir « Afficher en anglais (ne pas traduire) » ou rétablir la traduction fournie. L’enregistrement recharge l’onglet actuel ; dans les autres onglets GitHub ouverts, la modification s’applique après rechargement. Cette fonction peut être désactivée dans la fenêtre contextuelle.
 - La page d’options (également accessible via « Gérer vos traductions » dans la fenêtre contextuelle) liste tous les textes fournis pour la langue sélectionnée. Vous pouvez rechercher, modifier, n’afficher que les textes modifiés et les réinitialiser.
 - Vos traductions remplacent uniquement des textes fournis existants ; elles ne peuvent pas en ajouter de nouveaux. Elles sont enregistrées uniquement sur cet appareil (`storage.local`). Utilisez Exporter / Importer sur la page d’options pour les sauvegarder ou les transférer vers un autre navigateur.
+- Lorsque vous modifiez la traduction de `3 comments`, l’éditeur affiche `{count} comments` comme texte d’origine. Conservez `{count}` dans la traduction. La modification s’applique à tous les nombres qui correspondent à cette clé. Laissez tels quels les liens qui ne contiennent qu’un nom, comme `<a>{user}</a>`.
 - « Suggérer sur GitHub » ouvre le formulaire de demande de traduction de ce dépôt avec votre suggestion pré-remplie, un texte à la fois ou jusqu’à 20 textes sélectionnés en une fois. Votre suggestion figure dans l’URL de la page : elle est donc transmise à GitHub à l’ouverture du formulaire. Aucune issue n’est créée ni publiée tant que vous n’avez pas vérifié et soumis le formulaire vous-même. Aucun jeton n’est nécessaire et l’URL de la page consultée n’est pas incluse.
 
 ## Personnalisation du dictionnaire
@@ -119,20 +120,24 @@ Les entrées sont regroupées par écran GitHub (navigation du dépôt, paramèt
   "translations": {
     // ==== Navigation du dépôt ====
     "Code": "コード",
-    "Issues": "イシュー"
+    "Issues": "イシュー",
+    // ==== Détails de la discussion ====
+    "1 comment": "1 件のコメント",
+    "{count} comments": "{count} 件のコメント"
   }
 }
 ```
 
 - Le fichier est au format JSON avec des commentaires de ligne `//` (style JSONC). Seuls les commentaires occupant une ligne entière sont pris en charge ; les commentaires placés après une valeur ne le sont pas. Comme `JSON.parse` et `fetch().json()` ne gèrent pas les commentaires, l’extension supprime les lignes de commentaire avant l’analyse.
-- Les clés du dictionnaire doivent correspondre **exactement** au texte anglais d’origine. Avant la comparaison, l’extension supprime les espaces en début et en fin de chaîne et réduit les suites d’espaces, y compris les sauts de ligne, à une seule espace. Cette règle vaut pour le texte visible et les valeurs d’attributs comme `aria-label`, `placeholder`, `value` des boutons et `data-disable-with`. Les clés elles-mêmes ne doivent pas comporter d’espaces initiaux ou finaux.
+- L’extension recherche d’abord une correspondance exacte après avoir normalisé les espaces. Avant la comparaison, l’extension supprime les espaces en début et en fin de chaîne et réduit les suites d’espaces, y compris les sauts de ligne, à une seule espace. Cette règle vaut pour le texte visible et les valeurs d’attributs comme `aria-label`, `placeholder`, `value` des boutons, `data-disable-with` et `data-confirm`. Les clés elles-mêmes ne doivent pas comporter d’espaces initiaux ou finaux.
+- En l’absence de correspondance exacte, l’extension compare le texte d’origine dans son intégralité aux clés contenant des variables. Une espace dans la partie fixe peut aussi correspondre à des sauts de ligne ou à plusieurs espaces consécutives. Les espaces consécutives et idéographiques du nom de catégorie (`{category}`) sont conservées.
 - Après avoir modifié un dictionnaire, rechargez l’extension depuis `chrome://extensions` dans Chrome, `edge://extensions` dans Edge ou `about:debugging` dans Firefox.
 
 ### Ajout d’une langue
 
 1. Ajoutez `dictionaries/<code>.json` (par exemple `dictionaries/en.json`) en conservant le même format.
 2. Ajoutez `{ "code": "<code>", "name": "<display name>" }` à `languages.json`. La fenêtre contextuelle et la page des options utilisent toutes deux cette liste commune.
-3. Exécutez `node scripts/validate.mjs` pour vérifier le format des dictionnaires, les clés en double, les métadonnées, l’égalité des clés entre les dictionnaires inclus, les auto-correspondances, les chaînes de traduction et les cycles qui ne convergent pas.
+3. Exécutez `node scripts/validate.mjs` pour vérifier le format des dictionnaires, les clés en double, les variables et les balises en ligne, les métadonnées, l’égalité des clés entre les dictionnaires inclus, les auto-correspondances, les chaînes de traduction et les cycles qui ne convergent pas.
 
 La fenêtre contextuelle, la page des options et les métadonnées de l’extension utilisent le mécanisme `_locales` des extensions de navigateur, indépendamment des dictionnaires de traduction de GitHub. Pour proposer également l’interface de l’extension dans une nouvelle langue, ajoutez `_locales/<code>/messages.json` avec les mêmes clés de message que `_locales/en/messages.json`.
 
@@ -141,12 +146,12 @@ La fenêtre contextuelle, la page des options et les métadonnées de l’extens
 ```text
 github-ui-translator/
 ├─ manifest.json
-├─ shared.js        # Liste de langues partagée et utilitaires de localisation de l’interface
+├─ shared.js        # Recherche dans le dictionnaire, liste des langues et localisation de l’interface
 ├─ languages.json   # Langues incluses pour la traduction de GitHub
 ├─ background.js    # Autorisations Enterprise, enregistrement des scripts de contenu et chargement des dictionnaires
 ├─ content.js       # Moteur de traduction qui parcourt le DOM à l’aide d’une liste d’autorisation
 ├─ popup.html/js    # Fenêtre contextuelle de la barre d’outils avec interrupteur de traduction
-├─ options.html/js  # Informations sur les dictionnaires et affichage de la version
+├─ options.html/js  # Dictionnaire utilisateur, exclusions et paramètres Enterprise
 ├─ _locales/        # Messages localisés de la fenêtre contextuelle, des options et des métadonnées
 ├─ dictionaries/
 │  ├─ ja.json       # Dictionnaire japonais
@@ -163,7 +168,12 @@ github-ui-translator/
 │  ├─ translation-scope.md     # Version anglaise
 │  └─ translation-scope.ja.md  # Version japonaise
 ├─ scripts/
-│  └─ validate.mjs  # Validation des dictionnaires et de la localisation
+│  ├─ contributors.mjs   # Vérification des crédits de traduction
+│  ├─ inline-text.mjs    # Position du texte autour des balises en ligne
+│  ├─ manifest-for.mjs   # Génération du manifeste pour chaque navigateur
+│  ├─ validate.mjs       # Validation des dictionnaires et de la localisation
+│  └─ variables.mjs      # Vérification des variables du dictionnaire
+├─ test/            # Tests automatisés
 └─ icons/
 ```
 

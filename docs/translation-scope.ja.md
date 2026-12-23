@@ -10,7 +10,7 @@ GitHubの固定UIのみを辞書で翻訳し、ユーザーが作成したコン
 ## 基本方針
 
 - **許可リスト方式**: `nav` / `header` / `button` / `role="tab"` などの意味を持つHTMLタグ・ARIA属性だけを走査対象にする。CSSクラス名や`data-testid`には基本的に依存しない。
-- **辞書との完全一致**を基本とする。表示テキストと翻訳対象の属性値（`aria-label`、`placeholder`、ボタンの `value`、`data-disable-with` など）は、前後の空白を除き、改行を含む連続した空白を半角スペース1つにまとめて照合する。リリース作成画面の `Target: main` のように、固定の接頭辞だけを訳して選択値を残す例外もある。
+- **固定のキーを優先する**。表示テキストと翻訳対象の属性値（`aria-label`、`placeholder`、ボタンの `value`、`data-disable-with`、確認ダイアログの `data-confirm`）は、前後の空白を除き、改行を含む連続した空白を半角スペース1つにまとめて、辞書と完全一致するか調べる。一致しなければ、空白をまとめる前の原文全体を[変数入りのキー](#変数入りのキー)と照合する。リリース作成画面の `Target: main` のように、固定の接頭辞だけを訳して選択値を残す例外もある。
 - **ユーザー作成コンテンツは対象外**: README・Issue本文・コメント・コードブロック・ファイル名・リポジトリ名・ユーザー名・Wikiページ名などは、辞書に完全一致しても書き換えないよう積極的に除外する。
 - **送信値は原文のまま**: `<input type="submit">` は `value` が表示と送信値を兼ねる。`name` を持つ送信ボタンは押すと `value` が送られ、送信データはどの経路（`submit` イベントの外のクリック処理など）でも作られうるため、`value` と `data-disable-with` を訳さない。`name` のない送信ボタンと `type="button"` / `"reset"` は送信されないので訳す。
 
@@ -35,13 +35,15 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 
 ### 1. 件数などを含む動的な文字列
 
-`3 commits` のように数値と単語が1つの文字列になっている場合、文字列全体が辞書に一致しなければ原文のままになる。数値だけを取り出して語形を変える処理は行わない。数値とラベルが別々の要素なら、辞書に一致するラベルだけが翻訳されることがある。
+`3 commits` のように数値と単語が1つの文字列になっている場合、文字列全体が辞書に一致しなければ原文のままになる。確認済みの文言は、`{count}` を使った[変数入りのキー](#変数入りのキー)で登録して翻訳する。数値に合わせて語形を変える処理は行わない。数値とラベルが別々の要素なら、辞書に一致するラベルだけが翻訳されることがある。
 
-一時的に、`"3 commits"` のような数値混じりの文言を正規表現で翻訳する `patterns` 機構を実装したが、以下の理由から撤回した。
+以前、`"3 commits"` のような数値混じりの文言を正規表現で翻訳する専用の `patterns` 機構を実装したが、以下の理由から撤回した。
 
 1. 安全に翻訳できる対象が実質的に「commits」「1 participant」程度しかなく、実装・保守コストに見合わなかった。
 2. スター・フォーク・ウォッチ数、PRタブの件数バッジなどは軒並みテキストノードが分割されており対応不可だった。
 3. 数値は元々英語のままでも意味が通じるため、翻訳できないことによるユーザー体験への影響は小さいと判断した。
+
+ユーザー名やリポジトリ名を含む文は、名前を訳さないと決めておけば語形の問題がなく、訳さないと説明文が丸ごと英語で残るため、[変数入りのキー](#変数入りのキー)で翻訳する。その仕組みに `{count}` を足すだけで件数も扱えるため、専用の機構は設けずに件数にも対応した。テキストノードが分割されていて、つなげて照合できない件数は、今も英語のままになる。
 
 ### 2. ユーザー作成コンテンツ
 
@@ -53,6 +55,9 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | リポジトリ名リンク | `[data-hovercard-type="repository"]` を除外 |
 | グローバルなリポジトリ一覧（`/repos`）の各行（オーナー名／リポジトリ名・説明文） | `[class*="ReposListItem-module"][class*="NwoTitle"]`、`[class*="ReposListItem-module"][class*="FormattedDescription"]` を除外（CSS Modulesのクラス名の新旧どちらの形式にも一致）。Organizationのリポジトリ一覧（`/orgs/<org>/repositories`）は `[class*="ReposListContainer"] li h4`、`[class*="ReposListContainer"] [class*="FormattedDescription"]` で除外 |
 | ユーザー名リンク | `[data-hovercard-type="user"]` を除外 |
+| 右上のユーザーメニューのアカウント名・表示名 | 見出しの中の `[aria-labelledby="global-nav-user-menu-header"] [role="heading"] [title]` と、アカウント切り替えメニューの候補（`[data-telemetry-action="global.user_menu.switch_account"]`）を除外。見出しの `aria-label` もアカウント名なので訳さない。見出しの中のボタンのツールチップは翻訳の対象に残す |
+| 依存関係グラフのパッケージ名と、依存関係を検出したツールの名前 | `[data-hovercard-type$="_graph_package"]`、`#dependencies .Box-row .text-small strong` と、依存元の画面でパッケージを選ぶメニューの候補（`[role="menuitemradio"][href*="/network/dependents?package_id="]`）・選択中の表示（`#dependents details.select-menu > summary`）を除外 |
+| 依存元の一覧のオーナー名・リポジトリ名 | `[data-test-id="dg-repo-pkg-dependent"] a` を除外 |
 | ユーザーのステータス | プロフィール等の表示（`.user-status-message-wrapper`）と、ステータス設定ダイアログの公開範囲に並ぶOrganization名を除外 |
 | Issue/PR/Discussionのタイトル | `<bdi>` タグ（GitHubが双方向テキスト対応のため使用）と `.markdown-title` クラス（詳細画面の見出し・追従ヘッダー、PRの「開発」でイシューをリンクする選択メニュー等、タイトルが再利用される箇所）を除外。新しいPR画面の見出しはCSS Modulesのクラス名 `markdownTitle__<hash>` で描画されるため `[class*="markdownTitle__"]` も除外 |
 | イシューテンプレートの名前・説明（`name:` / `description:`） | `/issues/new/choose` ページはテンプレートリンクのURLパターン、一覧等から開く選択ダイアログは `[data-testid="template-list"]` 配下の項目タイトル・説明を除外 |
@@ -87,6 +92,8 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | ルールセット名・Actionsポリシー名（一覧の各行のリンク） | `/settings/rules/<id>` と `/settings/actions/rules/<id>`（リポジトリ・Organization）へのリンクをURLパターンで除外 |
 | Organizationのリポジトリポリシー名・ランナーグループ名（一覧の各行のリンク） | `/organizations/<org>/settings/policies/repositories/<id>` と `/organizations/<org>/settings/actions/runner-groups/<id>` へのリンクをURLパターンで除外 |
 | 保存済みIssueビューの一覧の各ビューの説明 | `/issues/views` で `[class*="viewDescription__"]` を除外 |
+| ユーザー設定のOrganization一覧の名前 | `/settings/organizations` で `.Box-row .py-1 > strong` を除外 |
+| ユーザー設定のCopilotの画面に出るアカウント・Organizationの名前 | `/settings/copilot/features` で `span.f5.text-bold`、`/settings/copilot/agent-secrets` で `[class*="PersonalMcpCaption"]`・`[class*="PersonalMcpAccount"]` を除外 |
 | Sessionsの一覧のログイン場所（都市名） | `/settings/sessions` で `.Box-row .flex-auto > strong.d-block` を除外 |
 | SSH・GPGキーの一覧のキー名（GPGはメールアドレス等） | `/settings/keys` で `li[id^="ssh-key-"] strong.d-block` と `li[id^="gpg-key-"] strong.d-block` を除外 |
 | リリース名（リリース一覧のタイトルリンク・左側の目次・リリース詳細の見出し） | `/releases/tag/<タグ>` へのリンクをURLパターンで除外し、リリース一覧（`/releases`）では各sectionの非表示見出し（`section[id^="release-"] > h2.sr-only`）と、目次の各sectionへのリンク（`a[href^="#release-"]`）を除外し、詳細画面（`/releases/tag/<タグ>`）では `main .border-top > h1.sr-only` と `main .Box-body h1` を除外。タグ名は `storage/v1.2.3` のようにスラッシュを含むことがあるため、タグ部分は1区間に限らない |
@@ -112,19 +119,53 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 
 以下は、翻訳できないケースや限定的な例外についての、主に保守者向けの説明です。
 
+### 変数入りのキー
+
+人やリポジトリごとに変わる名前を含む文は、キーと訳文に変数を書く。たとえば `Export all repositories and profile metadata for <strong>@{user}</strong>. …` は、`@octocat` のページでも `@hubot` のページでも一致し、訳文の `{user}` にはページの名前がそのまま入る。
+
+| 変数 | 一致する文字列 |
+|---|---|
+| `{user}`・`{owner}` | ユーザー名・Organization名（半角英数字で始まり、半角英数字・ハイフン・アンダースコアで構成される39文字以内の名前） |
+| `{repo}` | リポジトリ名に使える文字（英数字・`.`・`-`・`_`、100文字まで） |
+| `{email}` | メールアドレス（`@` を含み、空白・引用符・括弧などを含まない文字列） |
+| `{phone}` | 国番号付きの電話番号（`+81 9012345678`。`+81 XXXXXX5678` のように途中を伏せたものも含む） |
+| `{key}` | キーボードのキーと、その組み合わせ（`⌘`、`Ctrl`、`command + shift + k` など。OSによって変わる） |
+| `{category}` | ディスカッションのカテゴリ名（1〜60文字。`<`・`>`・`{`・`}` は不可。前後の空白は全角スペースだけを名前に含める） |
+| `{count}` | 件数（`2`、`1,234` のような0以上の整数） |
+
+- 完全一致するキーを優先し、なければ変数入りのキーと文全体を照合する（shared.js の `findTranslation`）。文の一部だけが一致しても訳さない。
+- 固定部分の半角スペース1つは、原文の改行やインデントを含む連続した空白に一致する。全角スペース（U+3000）は区切りとみなさない。たとえば `Pin to {category}` でカテゴリ名が `A  B` なら、訳文の `A  B にピン留め` でも A と B の間のスペース2つを保つ。
+- `1 new` のように英語で単数・複数が同じ表記でも、訳語が変わる場合は `1 new` と `{count} new` を分けて登録する。
+- ユーザー名などのリンク（`<a>{user}</a>` など）は、リンクの位置と中身を保つ。ユーザー辞書では、リンク内の名前に記号を足したり、別の名前と入れ替えたりした訳は保存できない。
+- 1つの文に別の名前が2つ出るときは、`{user}` と `{user2}` のように番号（2〜9）を付ける。同じ変数を2回書くと、同じ名前が2回出る文にだけ一致する。
+- 件数は、英語の単数形（`1 key`）と複数形（`{count} keys`）を別のキーにする。数によって語形が変わる言語（ロシア語・ウクライナ語など）では、`Ключей: {count}` のように、どの数でも成り立つ訳文にする。
+- 何にでも一致する変数は、ユーザーが書いた文章まで訳すおそれがあるため用意しない。表示名やチーム名のように、使える文字に制限のない値を含む文は訳さない。
+- 許可リストと除外の判定は、ほかのキーと同じ。
+
 ### GitHub側でテキストノードが分割されているケース
 
 通常はテキストノードごとに辞書を引く。ただし、同じ要素の中で文言を持つテキストノードが隣り合っている場合（Reactが `Update ` と `comment` を別々のノードとして描画するボタンなど）は、`translateMixedContent` がつなげた文言（`Update comment`）で先に辞書を引き、一致すれば先頭のノードに訳文を書き込んで残りのノードを空にする（原文の前後の空白は残す）。`<a>` や `<strong>` の中で隣り合っている場合も同じ。あとでGitHubが一部のノードだけを書き換えたときは、訳文が残っているノードを原文に戻してから引き直す。
 
-つなげた文言が辞書にない場合や、文言が `<span>` などの別の要素に分かれている場合（後述の表示切り替え用の `<span>` を除く）は、ノードごとに引く。このとき片方だけが辞書に一致すると、「保存 changes」のように原文と訳文が混在することがある。
+つなげた文言が辞書にない場合や、後述のインライン要素として扱えない `<span>` などで文言が分かれている場合は、ノードごとに引く。このとき片方だけが辞書に一致すると、「保存 changes」のように原文と訳文が混在することがある。
 
-リンクや強調などのインライン要素を含む文では、`translateMixedContent` がタグを含む文全体を先に照合する。対象は `<a>`、`<b>`、`<button>`、`<code>`、`<em>`、`<i>`、`<kbd>`、`<strong>`。要素を移動せず既存のテキストだけを書き換えるため、訳文でもタグの種類と順序を保つ必要がある。
+リンクや強調などのインライン要素を含む文では、`translateMixedContent` がタグを含む文全体を先に照合する。対象は `<a>`、`<b>`、`<button>`、`<code>`、`<em>`、`<i>`、`<kbd>`、`<strong>`。要素を移動せず既存のテキストだけを書き換えるため、訳文でもタグの種類と順序を保つ必要がある。文の先頭にあるアイコン（`<svg>`）やチェックボックスは文に含めずに照合する。途中にある場合は、文全体としては訳さない。
 
-`<span>` は用途が広くユーザーの内容も入るため、画面幅で表示を切り替えるもの（`.hide-{sm,md,lg,xl}`、`.d-none.d-{sm,md,lg,xl}-inline`。content.js の `RESPONSIVE_SPAN_SELECTOR`）だけを同じように扱う。たとえば `Switch <span class="d-none d-md-inline">settings </span>context` は、キー `Switch <span>settings</span> context` で引く。
+`<span>` にはユーザーが書いた内容も入るため、`content.js` の `INLINE_SPAN_SELECTOR` で次の5種類だけを文の一部として扱う。
 
-- キーには属性を書かず、`<span>` の内側の前後の空白はタグの外側に出す（`Markdown<span class="hide-sm"> is supported</span>` のキーは `Markdown <span>is supported</span>`）。空白が独立したテキストノードに分かれていても同様に扱う。
+| 用途 | 対象 |
+|---|---|
+| 画面幅による表示の切り替え | `.hide-{sm,md,lg,xl}`、`.d-none.d-{sm,md,lg,xl}-inline` |
+| アカウント設定の後継者の同意文に入るユーザー名 | `.js-designated-user` |
+| パスワードの条件 | `password-strength` 内で `data-min-chars` などの属性を持つもの。条件を満たすとGitHubが色のクラスを切り替える |
+| `<kbd>` の直前にある読み上げ用のキー名 | `span.sr-only:has(+ kbd)` |
+| ディスカッションの回答者の前にある「by」 | `.State span.color-fg-muted` |
+
+たとえば `Switch <span class="d-none d-md-inline">settings </span>context` は、キー `Switch <span>settings</span> context` で引く。
+
+- キーには属性を書かず、`<span>` の内側の前後の空白はタグの外側に出す（`Markdown<span class="hide-sm"> is supported</span>` のキーは `Markdown <span>is supported</span>`）。空白が独立したテキストノードに分かれていても同様に扱う。ただし、変数の値に含まれる全角スペースはタグの外に出さない。
 - 文の前後の空白は、隣の要素と文字が詰まらないように原文のまま残す。文中の `<span>` の前後や、隣り合う `<span>` の間の空白は訳文に合わせる。空白を入れない言語では `<span>設定</span>コンテキストの切り替え` のように詰めて書ける。
-- 狭い画面では `<span>` の中が表示されないため、中がなくても意味が通じる訳文にする。語順の都合で分けられないときは、`Save <span>changes</span>` を `変更を保存<span></span>` とするように、`<span>` を空にして外側に全文を書ける。
+- 同梱辞書とユーザー辞書のどちらでも、タグ間に空白があれば訳文でその空白を文字に置き換えられる。空白がタグの内側にあり、タグ間に書き込み先がない場合は、パスワード条件や回答者の「by」の固定文を囲む `<span>` に区切りを含める。名前やリンクの中には追加しない。
+- 画面幅で表示を切り替える `<span>` は、狭い画面では中が表示されないため、中がなくても意味が通じる訳文にする。語順の都合で分けられないときは、`Save <span>changes</span>` を `変更を保存<span></span>` とするように、`<span>` を空にして外側に全文を書ける。
 
 #### 文全体で訳したあとのDOMの変更への追従
 
@@ -145,18 +186,19 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 
 `MutationObserver` 側では、次の変更でも引き直す。
 
+- 翻訳対象の要素での `data-confirm` の追加・変更。確認文だけが変わった場合も引き直し、拡張自身が書いた訳文は再翻訳しない
 - 文全体で訳した要素とその子孫での変更。最寄りの許可リスト要素からの走査では外側の文に届かない場合があるため、記録のある祖先を起点に加える
 - 許可リスト内での表示切り替え用クラスの追加・削除や、`<span>` 自身とその内側の要素の除外クラスの変更。`<span>` 自身が走査の起点の場合も、除外時は個別訳と複数ノードにまたがる訳の両方を原文に戻す。ページが更新した値は残す。除外中は Alt+クリックで編集できず、解除時に許可リストに従って訳し直す
 - 許可リストの中でノードが取り除かれただけの変更。余分なノードが消えて初めて全文が一致する場合があるため
 - 追加された部分木に、文全体で訳したノードが含まれる場合（`pendingMoves`）。移動先が翻訳の対象外（`code` など）でも、次の走査の前に原文に戻す
 
-表示切り替え用の `<span>` は、通常の走査起点と別に `pendingSpans` に記録する。たとえば、除外クラスの追加と同時に `role="button"` が外れ、親要素ごと再挿入されると、親から許可リストを検索してもその `<span>` は見つからない。こうした場合も、通常の走査に先立って既存の訳を確認し、除外された部分を原文に戻す。
+文の一部として扱う `<span>` は、通常の走査起点と別に `pendingSpans` に記録する。たとえば、除外クラスの追加と同時に `role="button"` が外れ、親要素ごと再挿入されると、親から許可リストを検索してもその `<span>` は見つからない。こうした場合も、通常の走査に先立って既存の訳を確認し、除外された部分を原文に戻す。
 
 ノードの削除だけでも、最寄りの許可リスト要素全体を再走査する場合がある。同じフレーム内の変更はまとめて処理するが、`[role="dialog"]` のような大きな要素の中で削除が繰り返されると、走査の負荷が増える。
 
 ### ARIA属性・意味のあるタグを持たない要素
 
-`class="f6 tmp-mb-3 color-fg-muted"` のような、CSSクラス名でしか識別できない `<div>`/`<span>` は、方針上翻訳対象にしない。CSSクラス名はGitHub側のリファクタリングで簡単に変わりうるため、これに依存すると壊れやすく、かつ「CSSクラス名に依存しない」という設計方針にも反する。
+`class="f6 tmp-mb-3 color-fg-muted"` のようにCSSクラス名でしか識別できない `<div>` や `<span>` は、原則として翻訳対象にしない。GitHub側の変更でクラス名が変わると、対象を識別できなくなるため。確認済みの例外は次節にまとめる。
 
 ### 設計方針の例外と限定的な実装依存
 
@@ -175,22 +217,38 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 
 #### 確認済みページでの翻訳範囲の拡張
 
-いずれもユーザー入力を含まないことを個別に確認済みの設定画面に限定しており、各設定項目の説明文が素の`<span>`/`<div>`コンテナに入っているために必要となる。
+設定画面やディスカッションなどで、通常の許可リストでは拾えない固定の案内や操作ラベルを訳すため、ページごとに対象を追加する。ユーザーが付けた名前や投稿本文などは、除外ルールで保護する。
 
 - `[data-component="FormControl.Caption"]` / `[data-component="RadioGroup.Caption"]`（ルールセット作成・編集画面、Agent suggestions for issues（`/settings/suggestions`）。Primerの公開コンポーネント仕様の一部として、内部実装用の`data-testid`より変更されにくいと判断）
 - `[class*="Description-module__Box__"]` / `.descriptionBox`（リポジトリSettings > Copilot（`/settings/copilot/…`）。各機能設定の説明文がこのコンテナに入っている。CSS Modulesのクラス名の形式が変わり、現在はハッシュの付かない`descriptionBox`で一致させている）
 - `[data-component="Banner.Content"]` / `[class*="ToggleSwitch-StatusText"]`（リポジトリSettings > Copilot（`/settings/copilot/…`）。コードレビュー設定で、Copilotを使えないアカウント向けのバナーの本文がBanner.Descriptionではなく直接Banner.Contentに入り、各設定のトグルの状態表示（On・Off）がToggleSwitchの中に入るため）
 - `[class*="topBox__"]` / `[data-component="Banner.Description"]`（Settings > Copilot（`/settings/copilot/…`）。Organizationのクラウドエージェント設定（`/copilot/coding_agent`）の冒頭の紹介文と、設定の移動を知らせるバナーの本文）
-- `p`（`/settings/suggestions`、`/settings/copilot/…`）／`span`（`/settings/copilot/features` のみ。機能名・バッジ・説明文がすべて素の`<span>`のため、この1画面に限定して許可）
+- `p`（`/settings/suggestions`、`/settings/copilot/…`）／`span` / `#settings-frame .Box-row div.color-fg-muted` / `#settings-frame div.mt-1`（`/settings/copilot/features` のみ。機能名・バッジ・説明文が素の`<span>`、課金の説明と反映時間の案内が素の`<div>`のため、この1画面に限定して許可）
+- `[data-component="FormControl.Caption"]`（ユーザー設定 > Copilotの`/settings/copilot/coding_agent`・`/settings/copilot/agent-secrets`。入力欄の説明）／`[class*="ToggleSwitch-StatusText"]`（`/settings/copilot/coding_agent`。トグルの状態表示）
 - `.FormControl-caption`（リポジトリSettings > Actions（`/settings/actions`）。Actions permissions等のラジオボタン・チェックボックスの説明文）
-- `p` / `.Layout-main .Box-header.text-bold` / `.Box-row .pr-2 > .d-flex > span` / `.Subhead-description` / `.pr-cap-toggler .sr-only` / `.pr-cap-select-all-text` / `.pr-cap-bypass-list > .Box-row.text-center`（リポジトリSettings > インタラクション制限（`/settings/interaction_limits`）。説明文、制限の対象になるユーザーの種類、除外ルールと除外リストの案内。除外リストに追加したユーザーの行は除外する）
-- `p`（リポジトリSettings > コードレビューの制限（`/settings/code_review_limits`）。説明文）
+- `p` / `.Layout-main .Box-header.text-bold` / `.Box-row .pr-2 > .d-flex > span` / `.Subhead-description` / `.pr-cap-toggler .sr-only` / `.org-pr-cap-toggler .sr-only` / `.pr-cap-select-all-text` / `.pr-cap-bypass-list > .Box-row.text-center`（リポジトリ・OrganizationのSettings > インタラクション制限（`/settings/interaction_limits`）。説明文、制限の対象になるユーザーの種類、除外ルールと除外リストの案内。除外リストに追加したユーザーの行は除外する）
+- `.Box-body.text-center`（Organization Settings > モデレーター（`/organizations/<org>/settings/moderators`）。モデレーターがいないときの案内）
+- `#actions-survey .BannerDescription` / `[class*="prc-PageHeader-Description"] > span`（Actionsの実行一覧（`/<owner>/<repo>/actions`）。アンケートの案内と見出しの下の説明。各行の「Commit … pushed by …」は単語ごとに要素が分かれているため訳さない）
+- `p.Blankslate-Description` / `#issues-index-tip`（イシュー・PRの一覧。0件のときの案内と一覧の下のヒント）
+- `thead th`（ブランチ一覧（`/<owner>/<repo>/branches`）。表の見出しだけで、ブランチ名は対象外）
+- `#dependencies > .tmp-mb-3` / `#dependencies .Box-header > .flex-items-center` / `#dependencies .Box-row .Label` / `#dependencies .Popover-message p` / `#dependencies .ml-2.color-fg-muted` / `p.blankslate-description`（依存関係グラフ（`/<owner>/<repo>/network/dependencies`・`dependents`）。パッケージ名・パス・ライセンスの行は対象外）
+- `[class*="prc-PageHeader-Description"] p` / `p.Blankslate-Description` / `p.text-center.color-fg-muted`（Dependabotアラートの一覧（`/<owner>/<repo>/security/dependabot`））
+- `[class*="ChartCardDescriptionText"]` / `thead th:first-child` / `thead th:last-child`（トラフィック（`/<owner>/<repo>/graphs/traffic`）。中央の列の「Views」は、辞書の「Views」がProjectsのビューの訳のため対象外）
+- `#options_bucket .Label` / `#options_bucket .Box-row > .flex-auto > .mb-0`（リポジトリSettings > General。ラベルと現在の公開範囲）
+- `.gap-3 span.flex-1.color-fg-muted` / `.border.color-border-muted span.flex-auto.f5` / `.border.color-border-muted p.f6.color-fg-muted`（リポジトリSettings > Collaborators）
+- `.form-group > .d-flex > span`（リポジトリSettings > Actions。保持期間・容量の単位）
+- `.ControlGroup-item-title` / `.ControlGroup-item-trailingVisual .color-fg-muted` / `div.text-small.color-fg-muted`（リポジトリSettings > 高度なセキュリティ。項目名、有効なルールの数、CodeQLの前回のスキャン）
+- `p`（リポジトリ・OrganizationのSettings > コードレビューの制限（`/settings/code_review_limits`）。説明文）
+- `p` / `.Box-row .pr-2 > .d-flex > span`（ユーザー設定 > インタラクション制限（`/settings/interaction_limits`）。説明文と、対象になるユーザーの種類）／`p`（ユーザー設定 > コードレビューの制限（`/settings/code_review_limits`）。説明文）
 - `p` / `summary.btn` / `.FormControl-caption` / `.Overlay-body`（Webhookの作成・編集画面（`/settings/hooks/new`・`/settings/hooks/<id>`、Organizationも同様）。各項目とイベントの説明文、再配信のボタン、確認ダイアログの本文。URLは対象にならない）
-- `#settings-frame .f5` / `#settings-frame .f6` / `.FormControl-caption`（ユーザー設定 > Accessibility（`/settings/accessibility`）。各設定の説明文と選択肢の説明）
-- `.note` / `#labels .Label` / `#toggle_visibility_label`（ユーザー設定 > Emails（`/settings/emails`）。各項目の説明文、メールアドレス横のバッジ、「Keep my email addresses private」の見出し。メールアドレスを文中に含む`<p>`があるため、`p`全体は許可しない。ページごとに許可したセレクターに一致する`<p>`は、既定の`p`の除外から外れる）
+- `#settings-frame .f5` / `#settings-frame .f6` / `.FormControl-caption` / `#user_search_mode_shortcut option` / `#user_command_mode_shortcut option`（ユーザー設定 > Accessibility（`/settings/accessibility`）。各設定の説明文と選択肢の説明、コマンドパレットのショートカットの選択肢）
+- `#settings-emails > p` / `.note` / `#labels .Label` / `#toggle_visibility_label` / `#settings-emails tool-tip` / `#backup_email_select option` / `.ToggleSwitch-status`（ユーザー設定 > Emails（`/settings/emails`）。ページ冒頭の説明文、各項目の説明文、メールアドレス横のバッジ、「Keep my email addresses private」の見出し、操作メニューのツールチップ、バックアップの固定の選択肢、トグルのOn/Off。メールアドレスを含む文は `{email}` のキーで訳す。ページごとに許可したセレクターに一致する`<p>`は、既定の`p`の除外から外れる）
 - `.error` / `.note` / `.FormControl-caption`（個人のScheduled reminders作成画面（`/settings/reminders/<org>`）。入力エラー、各項目の説明文、チーム指定欄の説明文。組織名のリンクとチームslugの入力欄は対象に入らない）
+- `p` / `.Overlay-body li` / `.Overlay-body .flash`（ユーザー設定 > Account（`/settings/admin`）。説明文と、ユーザー名の変更ダイアログの警告・注意事項）
 - `p` / `#settings-frame`（ユーザー設定 > Appearance（`/settings/appearance`）。テーマ・コントラスト・絵文字・タブ幅などの固定の選択肢と説明文だけで、ユーザーが入力した内容は出ないため、設定本体全体を許可する。固定の選択肢のうち `value` 属性がある `<option>` は、送信値を保ったまま表示文言を訳す）
-- `p` / `.note` / `.Label` / `.Overlay-titleWrap` / `.webauthn-sorry` / `.webauthn-request-interaction` / `.js-webauthn-message`（ユーザー設定 > Password and authentication（`/settings/security`）。各認証方式の説明文、状態のバッジ、二要素認証の説明、無効化確認ダイアログの見出し、セキュリティキー登録時のメッセージ。登録済みのセキュリティキーの一覧（`.js-u2f-registrations`）はニックネームが並ぶため除外する）
+- `p` / `.note` / `.Label` / `.Overlay-titleWrap` / `#two-factor-summary tool-tip` / `#login_preference option` / `.webauthn-sorry` / `.webauthn-request-interaction` / `.js-webauthn-message`（ユーザー設定 > Password and authentication（`/settings/security`）。各認証方式の説明文、状態のバッジ、二要素認証の説明、無効化確認ダイアログの見出し、セキュリティキー登録時のメッセージ。登録済みのセキュリティキーの一覧（`.js-u2f-registrations`）とパスキーの名前（`.js-passkey-nickname`）はニックネームが並ぶため除外する）
+- `p` / `.Subhead-description`（ユーザー設定 > Code security（`/settings/security_analysis`）。説明文と、見出しの下の説明）
+- `p` / `.Label` / `.Overlay-body`（ユーザー設定 > Organization（`/settings/organizations`）。説明文、一覧の各行の自分のロール、脱退の確認ダイアログの本文）
 - `p` / `small`（ユーザー設定 > Sessions（`/settings/sessions`）。説明文と、各セッションの状態表示（active・stale・Your current session等）。各行の先頭のログイン場所（都市名、`.Box-row .flex-auto > strong.d-block`）は、地名が辞書キーと一致しうるため除外する）
 - `[class*="heading__"]` / `[class*="description__"]` / `[class*="usageHeading__"]` / `[class*="subtitle__"]` / `[class*="headerText__"]` / `[class*="headerAmount__"]` / `[class*="TooltipV2-Tooltip"]` / `[class*="totalTextDescription__"]` / `[class*="barTitle__"]` / `p`（ユーザー設定 > Billingの概要（`/settings/billing`、Organizationの `/organizations/<org>/settings/billing` も同様）。React製で、カードと使用量の見出し・説明、表の列見出し、ツールチップ、無料プランで出る金額の横の説明と使用量グラフの項目名をCSS Modulesのクラス名の共通部分で許可する。「詳細」で開く「Included usage and credits」ダイアログの文言はすべて`<p>`なので`p`も許可する。表に並ぶリポジトリ名（`nameText__`）は対象にしない）
 - `[class*="description__"]` / `[class*="TooltipV2-Tooltip"]`（ユーザー設定 > Billingの予算一覧（`/settings/billing/budgets`、Organizationも同様）。ページの説明文とツールチップ。予算の表は`aria-label`付きでもともと対象。各行の範囲名（`strong[class*="NamePart__"]`：アカウント・Organization・リポジトリ名）は除外する）
@@ -220,7 +278,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - 自動化の作成画面（`/<owner>/<repo>/agents/automations/new`）の、ページ見出しと説明、`label`・`legend`・プレースホルダー、`[data-component="FormControl.Caption"]`、トリガー／ツール欄の見出しと説明（`[class*="sectionHeaderContent__"]`）、空のときの案内（`[class*="emptyState__"]`・`[class*="emptyStateFooter__"]`）、AIクレジット上限欄の見出しと説明（`[role="group"] > span[class*="label__"]`・`[role="group"] > p[class*="subtitle__"]`）。入力した名前・プロンプトと、選んだトリガー・ツールの一覧は対象に入らない
 - 新しいPR画面の概要タブ（`/pull/<番号>`。`/files` などほかのタブには適用しない）で、マージの条件を知らせるカードの見出しと説明（`[data-testid="for-you-item-title"]`・`[data-testid="for-you-item-subtext"]`）、右サイドバーの空のときの案内（`[data-testid="sticky-sidebar"] [class*="emptyState__"]`）、Copilotのレビュー設定ボタンの読み上げ用ラベル（`[class*="effortMenu__"] > .sr-only`）、Copilotのレビューコメント下部の注意書き（`[class*="automatedComment__body"] > .flex-justify-between > .text-small`。レビューコメントはFiles changedタブにも出るため、この要素だけはPR画面のすべてのタブで許可する）。右サイドバー「アクティビティ」の「Review comments」「Comments」は表示中のPR自身へのリンクのため、`isUserContentLink` で例外として許可する
 - 別のタブでのサインイン・サインアウト・アカウント切り替えを知らせる、全ページ共通の警告バナー（`.js-stale-session-flash`）
-- ディスカッション詳細（`/<owner>/<repo>/discussions/<番号>`）の、ピン留めのダイアログの説明文（`#discussion-create-spotlight p.note`）と、移譲のダイアログの説明文（`#discussion-transfer-conversation form > div > p`）。カテゴリへのピン留めのダイアログの説明はカテゴリ名を含むため対象にしない
+- ディスカッション詳細（`/<owner>/<repo>/discussions/<番号>`）の、回答の状態（`.State`）、質問した人とカテゴリ、コメント・返信・参加者の件数、回答した人の表示、入力欄の案内とエラー、行動規範などへの案内、右サイドバー（空のときの表示・通知・イベント）、サイドバーから開く各ダイアログの説明文（カテゴリへのピン留めのダイアログは、説明がカテゴリ名を含むため除く）、ツールバー・メニューのツールチップ。本文・コメント・タイトル・ユーザー名・ラベル（`.js-discussion-sidebar-item .IssueLabel`）は対象にしない。表示中のディスカッション自身へのリンクのうち、コメントの並び順（`#discussion-comment-header` の `?sort=`）と回答へのリンク（`.js-discussions-goto-answer-button`）は、リンクの保護から外す
 - ブランチの比較・PR作成画面（`/<owner>/<repo>/compare`、`/compare/<範囲>`）の、見出しの下の説明文（`.compare-show-header > .Subhead-description`・`.compare-pr-header > .Subhead-description`）、マージできるかどうかの案内（`.pre-mergability`）、ブランチの選択ボタンのラベル（`.range-editor summary.branch .Button-label > .fgColor-muted`）。ブランチ名とリポジトリ名は対象に入らない。既存のPRを開く「View pull request」ボタン（`.btn`）はPRへのリンクのため、`isUserContentLink` で例外として許可する
 - リポジトリSettings > Rulesのルールセット作成・編集画面（`/settings/rules/new`・`/settings/rules/<id>`）の、各セクションの見出し直後の説明（`.d-flex:has(> h2) + span.fgColor-muted`）と、ルールセット名の横の状態バッジ（`[class*="RulesetLabel__"]`）。作成画面だけは、ページの見出し（`[class*="RulesetPageHeader__"] .h1-override-shared-component > span`）も対象にする。編集画面では同じ位置にルールセット名が入るため対象にしない
 - リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）の固定文言。ページ全体は許可せず、次の要素だけを対象にする。ブランチ数・タグ数のリンク（`[class*="OverviewContent-module"] > a[href$="/branches"]`・`…[href$="/tags"]`）、最近pushしたブランチの案内にある「Compare & pull request」ボタン（`[class*="RecentlyTouchedBranches-module"] > [data-component="LinkButton"]`）、スクリーンリーダー用の見出し（`h2[class*="ScreenReaderHeading-module"]`）、ファイル一覧の列見出し（`table[aria-labelledby="folders-and-files"] thead`）、アップロードの案内（`.repo-file-upload-slate h2`）、サイドバーの見出しとAboutの固定リンク（`SidebarSection-module`・`SidebarAbout-module`）、リリース・パッケージ・スポンサー欄の固定文言（`SidebarReleases-module`・`SidebarPackages-module`・`SidebarSponsors-module`）、「Code」メニューの説明（`[class*="CodeDropdownButton"][role="tabpanel"] p`）。ファイル名、コミットメッセージ、リポジトリの説明、リリース名、ユーザー名は対象に入らない
@@ -230,7 +288,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 
 ### ページ単位でスコープを広げている箇所
 
-`nav`/`header`/`button`/`role=...`/`[aria-label]` だけでは拾えない見出し・ラベル・説明文がある画面では、確認済みのページに限定して `h1`〜`h6`/`label`/`a`/`p`/`span` 等を追加で許可している（`content.js` の `EXTRA_SELECTOR` / `EXACT_PATH_EXTRA_SELECTOR` / `PATTERN_EXTRA_SELECTOR` を参照）。特に `p`・`span` タグは、そのページにユーザー作成コンテンツが紛れ込まないことを個別に確認した上で、画面ごとに許可している（具体例は前節「確認済みページでの翻訳範囲の拡張」を参照）。
+`nav`/`header`/`button`/`role=...`/`[aria-label]` だけでは拾えない見出し・ラベル・説明文がある画面では、確認済みのページに限定して `h1`〜`h6`/`label`/`a`/`p`/`span` 等を追加で許可している（`content.js` の `EXTRA_SELECTOR` / `EXACT_PATH_EXTRA_SELECTOR` / `PATTERN_EXTRA_SELECTOR` を参照）。特に `p`・`span` タグは、固定の文言が入る場所とユーザー作成コンテンツを除外する条件を確認し、画面ごとに許可している（具体例は前節「確認済みページでの翻訳範囲の拡張」を参照）。
 
 なお、`/branches`・`/tags` も拡張スコープ対象（`h1`〜`h6`/`label`/`a`/`strong` を許可）。ブランチ名・タグ名は `/tree/`・`/releases/tag/` へのリンクのURLパターンで引き続き保護される。
 

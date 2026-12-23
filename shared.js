@@ -119,6 +119,101 @@
   // タグ名で入っているもので、ページ側は中身が原文と同じ場合だけ文全体を訳す（scripts/validate.mjsと揃える）
   const PROTECTED_INLINE_TAGS = new Set(['code']);
 
+  // ==== 変数入りのキー ====
+  //
+  // "Export … for <strong>@{user}</strong>." のように、人やリポジトリごとに変わる名前、
+  // メールアドレス、電話番号、キーの名前、カテゴリ名、件数を含む文のキーに使う。使える文字だけに一致させ、訳文にはページの値をそのまま入れる。
+  // 何にでも一致する変数は、ユーザーが書いた文章まで訳してしまうので用意しない。
+  // 1つの文に同じ種類の別の名前が出るときは {user2} のように番号を付ける（同じ変数は同じ名前にだけ一致する）
+  // scripts/variables.mjsと揃える
+  const VARIABLE_PATTERN = /\{(user|owner|repo|email|phone|key|category|count)([2-9]?)\}/g;
+  // Enterprise Managed Usersのユーザー名は「名前_短縮コード」の形で、アンダースコアを含む
+  const ACCOUNT_NAME = '[A-Za-z0-9][A-Za-z0-9_-]{0,38}';
+  // キーの名前（"⌘"・"Ctrl"・"k"）。OSによって変わる。長い名前から順に並べ、先頭が大文字の表記も含める
+  const KEY_NAMES = [
+    'question mark', 'page down', 'page up', 'backspace', 'command', 'control', 'windows', 'option', 'escape', 'return',
+    'delete', 'enter', 'shift', 'right', 'space', 'super', 'home', 'down', 'left', 'meta', 'ctrl', 'cmd', 'alt', 'end',
+    'esc', 'tab', 'win', 'up'
+  ].flatMap((name) => [name, name[0].toUpperCase() + name.slice(1)]).join('|');
+  const KEY = `(?:${KEY_NAMES}|[⌘⌥⇧⌃↑↓←→↵⏎⌫⇥]|[A-Za-z0-9?/.,>])`;
+  // 文の区切りの空白（正規表現の[]の中に書く）。\sから、名前の一部として残す全角スペース（U+3000）だけを除いたもの
+  const SPACE = ' \\t\\n\\v\\f\\r\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\ufeff';
+  const SPACE_PATTERN = new RegExp(`[${SPACE}]`);
+  const VARIABLE_VALUES = {
+    user: ACCOUNT_NAME,
+    owner: ACCOUNT_NAME,
+    repo: '[A-Za-z0-9._-]{1,100}',
+    // 「@」を必ず含む文字列だけに一致させる。文の区切りになる記号と、訳文のタグや変数と紛れる記号は除く
+    email: '[^\\s@<>"(),:;{}]{1,64}@[A-Za-z0-9.-]{1,255}',
+    // 国番号付きの電話番号（"+81 9012345678"）。GitHubは途中の桁を「X」で伏せて表示することがある
+    phone: '\\+[0-9]{1,4}[\\s-][0-9X][0-9X\\s-]{2,18}[0-9X]',
+    // 1つのキーか、その組み合わせ（"command + shift + k"・"command shift and V"）
+    key: `${KEY}(?:(?:\\s*\\+\\s*|\\s+and\\s+|\\s+)${KEY}){0,4}`,
+    // ディスカッションのカテゴリ名。管理者が自由に付けられる（空白や記号、絵文字も入る）。
+    // 前後の空白は文の区切りなので含めない
+    category: `[^<>{}${SPACE}](?:[^<>{}]{0,58}[^<>{}${SPACE}])?`,
+    // 件数（"2"・"1,234"）。英語の単数形（"1 key"）は別のキーにする
+    count: '(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)'
+  };
+  // 辞書 -> 変数入りのキーを正規表現にした配列。辞書は読み込んだあと変更しないので1回だけ作る
+  const variableKeyCache = new WeakMap();
+
+  // 対応していない変数（"{name}"）も含めて取り出す。訳文だけに書かれていると、そのまま画面に出るため
+  function variablesOf(text) {
+    return [...new Set(text.match(/\{[^{}]*\}/g))].sort().join();
+  }
+
+  function compileVariableKey(source) {
+    const seen = new Set();
+    let pattern = '';
+    let last = 0;
+    // 固定の文言の空白は、ページ側の改行やインデントにも一致させる
+    const escape = (text) => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&').replace(/ /g, `[${SPACE}]+`);
+    for (const match of source.matchAll(VARIABLE_PATTERN)) {
+      const name = match[1] + match[2];
+      pattern += escape(source.slice(last, match.index));
+      pattern += seen.has(name) ? `\\k<${name}>` : `(?<${name}>${VARIABLE_VALUES[match[1]]})`;
+      seen.add(name);
+      last = match.index + match[0].length;
+    }
+    // uフラグで、絵文字も1文字として数える
+    return new RegExp(`^${pattern}${escape(source.slice(last))}$`, 'u');
+  }
+
+  // 文字列を [前の空白, 本体, 後ろの空白] に分ける。固定の文言だけなら（exact）、すべての空白を外側とみなす。
+  // 名前が入るときは、全角スペースで始まる・終わる名前を変えないよう、文の区切りの空白だけを外側とみなす
+  function splitEdgeSpaces(text, exact) {
+    const isSpace = (char) => (exact ? /\s/ : SPACE_PATTERN).test(char);
+    let start = 0;
+    let end = text.length;
+    while (start < end && isSpace(text[start])) start++;
+    while (end > start && isSpace(text[end - 1])) end--;
+    return [text.slice(0, start), text.slice(start, end), text.slice(end)];
+  }
+
+  // textの訳を辞書から引き、キーと、変数に名前を入れた訳文、完全一致かどうか（exact）を返す。なければnull。
+  // 完全一致を優先し、一致しないときだけ変数入りのキーと文全体を照合する。
+  // textは連続する空白を1つにした文字列、rawはその元の文字列。名前の中の空白を変えないように、
+  // 変数入りのキーは元の文字列と照合する
+  function findTranslation(dict, text, raw = text) {
+    if (!text) return null;
+    if (dict[text]) return { dictKey: text, translation: dict[text], exact: true };
+    let variableKeys = variableKeyCache.get(dict);
+    if (!variableKeys) {
+      variableKeys = Object.keys(dict).filter((source) => source.search(VARIABLE_PATTERN) >= 0)
+        .map((source) => ({ source, regex: compileVariableKey(source) }));
+      variableKeyCache.set(dict, variableKeys);
+    }
+    const [, original] = splitEdgeSpaces(raw, false);
+    for (const { source, regex } of variableKeys) {
+      const names = regex.exec(original)?.groups;
+      if (!names) continue;
+      const translation = dict[source].replace(VARIABLE_PATTERN, (variable) => names[variable.slice(1, -1)] ?? variable);
+      return { dictKey: source, translation, exact: false };
+    }
+    return null;
+  }
+
   // その言語のユーザー辞書の項目キーに共通する接頭辞（"userDict:ja:"）
   function userDictKeyPrefix(language) {
     return `${USER_DICT_PREFIX}${language}:`;
@@ -191,22 +286,33 @@
   function validateTranslation(source, translation) {
     if (!translation) return 'userDictErrorEmpty';
     if (translation.length > MAX_TRANSLATION_LENGTH) return 'userDictErrorTooLong';
-    const tagsOf = (text) => [...text.matchAll(INLINE_TAG_PATTERN)].map((match) => match[1]).join(',');
-    const sourceTags = tagsOf(source);
-    if (sourceTags || /<\/?[a-z]+>/.test(translation)) {
-      if (tagsOf(translation) !== sourceTags) return 'userDictErrorTags';
+    // 変数が抜けると名前が消え、原文にない変数は "{user}" のまま表示される
+    if (variablesOf(translation) !== variablesOf(source)) return 'userDictErrorVariables';
+    const sourceTags = [...source.matchAll(INLINE_TAG_PATTERN)];
+    if (sourceTags.length || /<\/?[a-z]+>/.test(translation)) {
+      const translatedTags = [...translation.matchAll(INLINE_TAG_PATTERN)];
+      if (translatedTags.length !== sourceTags.length ||
+          sourceTags.some((match, i) => match[1] !== translatedTags[i][1])) return 'userDictErrorTags';
       // 対応の取れていないタグ（"<a>…" だけ等）が残っていないか
       if (/<\/?[a-z]+>/.test(translation.replace(INLINE_TAG_PATTERN, ''))) return 'userDictErrorTags';
-      // 原文で文字がない位置（文頭・文末・タグとタグの間）に訳文の文字を置いていないか。
-      // content.jsは既存のテキストノードに訳文を書き込み、ノードを新しく作らない（GitHubの
-      // DOMを変えないため）ので、ページにその位置のノードがないと文全体が英語のままになる
-      // <code>などの中身を変えていないか。変えるとページ側で文全体が訳されず英語のままになる
-      const protectedTexts = (text) => [...text.matchAll(INLINE_TAG_PATTERN)]
-        .filter((match) => PROTECTED_INLINE_TAGS.has(match[1])).map((match) => match[2]);
-      if (protectedTexts(translation).join('\u0000') !== protectedTexts(source).join('\u0000')) return 'userDictErrorCodeText';
-      const gapsOf = (text) => text.replace(INLINE_TAG_PATTERN, '\u0000').split('\u0000');
-      const sourceGaps = gapsOf(source);
-      if (gapsOf(translation).some((gap, i) => gap.trim() && !sourceGaps[i].trim())) return 'userDictErrorTagPosition';
+      // コードや名前のリンクはページ側で保護される。リンク先は動かせないため、同じ位置で比較する
+      for (const [i, [, tag, text]] of sourceTags.entries()) {
+        if (translatedTags[i][2] === text) continue;
+        if (PROTECTED_INLINE_TAGS.has(tag)) return 'userDictErrorCodeText';
+        if (tag === 'a' && /^@?\{(?:user|owner|repo)[2-9]?\}$/.test(text)) return 'userDictErrorNameLink';
+      }
+      // scripts/inline-text.mjsと同様に、空白だけの区間には書き込み先があるので許可する。
+      // 隣接するタグの間や文の両端など、原文の区間が完全に空のときだけ文字を足せない
+      let sourceStart = 0;
+      let translatedStart = 0;
+      for (let i = 0; i <= sourceTags.length; i++) {
+        const sourceEnd = sourceTags[i]?.index ?? source.length;
+        const translatedEnd = translatedTags[i]?.index ?? translation.length;
+        if (sourceStart === sourceEnd && translation.slice(translatedStart, translatedEnd).trim()) return 'userDictErrorTagPosition';
+        if (i === sourceTags.length) break;
+        sourceStart = sourceEnd + sourceTags[i][0].length;
+        translatedStart = translatedEnd + translatedTags[i][0].length;
+      }
     }
     return null;
   }
@@ -587,6 +693,8 @@
     exclusionEntriesFromItems,
     exclusionKey,
     exclusionsFromItems,
+    findTranslation,
+    splitEdgeSpaces,
     getMessage,
     gheOriginFromInput,
     gheOriginsOf,

@@ -106,6 +106,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - GitHub上の翻訳された文字をAlt+クリック（MacではOption+クリック）すると編集ダイアログが開き、訳の変更、「英語のまま表示する（訳さない）」、同梱の訳に戻す、を選べる。保存するとそのタブが再読み込みされ、ほかに開いているGitHubのタブには再読み込みしたときに反映される。Popupでこの機能をOFFにできる
 - オプション画面（Popupの「自分の訳を管理」からも開ける）では、選択した言語の同梱辞書の全項目を一覧でき、検索・編集・「編集済みのみ」の表示・リセットができる
 - 上書きできるのは同梱辞書の既存の項目だけで、新しい項目は追加できない。自分の訳はこの端末（`storage.local`）にのみ保存される。バックアップや別のブラウザへの移行には、オプション画面のエクスポート／インポートを使う
+- 「3 comments」の訳を編集すると、原文には `{count} comments` と表示される。訳文に `{count}` を残して保存すると、同じキーに一致するほかの件数にも反映される。`<a>{user}</a>` のような名前のリンクはそのまま残す
 - 「GitHubで改善を提案」を選ぶと、提案内容を入力済みにした翻訳リクエストのフォームを開く（1件ずつ、または選んだ最大20件をまとめて）。提案内容はページのURLに含まれるため、フォームを開いた時点でGitHubへ送られる。Issueが作成・公開されるのは、内容を確認して自分で送信したときだけ。トークンは不要で、閲覧中のページのURLは含めない
 
 ## 辞書のカスタマイズ
@@ -120,20 +121,24 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
   "translations": {
     // ==== リポジトリナビゲーション ====
     "Code": "コード",
-    "Issues": "イシュー"
+    "Issues": "イシュー",
+    // ==== Discussion詳細画面 ====
+    "1 comment": "1 件のコメント",
+    "{count} comments": "{count} 件のコメント"
   }
 }
 ```
 
 - このファイルは`//`行コメント付きのJSON（JSONC形式）です。行全体がコメントである場合のみ対応しており、値の後ろに続けて書くコメントには対応していません。標準の`JSON.parse`/`fetch().json()`はコメントを解釈できないため、拡張機能側でコメント行を除去してから読み込んでいます
-- キーは英語の原文と**完全一致**している必要があります。表示テキストも、`aria-label`・`placeholder`・ボタンの `value`・`data-disable-with` などの属性値も、照合前に前後の空白を取り除き、改行を含む連続した空白を半角スペース1つにまとめます。辞書のキー自体に前後の空白を含めることはできません
+- まず、空白を整理した原文と完全一致するキーを探します。表示テキストと、`aria-label`・`placeholder`・ボタンの `value`・`data-disable-with`・`data-confirm` などの属性値は、照合前に前後の空白を取り除き、改行を含む連続した空白を半角スペース1つにまとめます。辞書のキー自体に前後の空白を含めることはできません
+- 一致しない場合は、空白をまとめる前の原文全体を変数入りのキーと照合します。固定部分のスペースは改行や連続した空白にも一致します。`{category}` に入るカテゴリ名の連続した空白や全角スペースはそのまま残ります
 - 編集後は拡張機能を再読み込みしてください（Chromeは`chrome://extensions`、Edgeは`edge://extensions`、Firefoxは`about:debugging`から）
 
 ### 新しい言語を追加する場合
 
 1. 同じ形式で`dictionaries/<言語コード>.json`（例: `dictionaries/en.json`）を追加する
 2. `languages.json`に`{ "code": "<言語コード>", "name": "<表示名>" }`を追加する。Popupとオプション画面はこの共通一覧を読み込む
-3. `node scripts/validate.mjs`を実行し、辞書形式、重複キー、メタデータ、同梱辞書間のキー一致、自己マッピング、翻訳連鎖、収束しないサイクルを確認する
+3. `node scripts/validate.mjs`を実行し、辞書形式、重複キー、変数とインラインタグ、メタデータ、同梱辞書間のキー一致、自己マッピング、翻訳連鎖、収束しないサイクルを確認する
 
 Popup、オプション画面、拡張機能の名前・説明は、GitHub翻訳用辞書とは別にブラウザ拡張標準の`_locales`で多言語化しています。拡張機能自身のUIにも新しい言語を追加する場合は、`_locales/en/messages.json`と同じメッセージキーを持つ`_locales/<言語コード>/messages.json`も追加してください。
 
@@ -142,12 +147,12 @@ Popup、オプション画面、拡張機能の名前・説明は、GitHub翻訳
 ```
 github-ui-translator/
 ├─ manifest.json
-├─ shared.js        … 言語一覧・拡張機能UIローカライズの共通処理
+├─ shared.js        … 辞書検索・言語一覧・拡張機能のUIのローカライズ
 ├─ languages.json   … 同梱するGitHub翻訳言語の一覧
 ├─ background.js    … Enterprise の権限管理・翻訳スクリプトの登録・辞書の読み込み
 ├─ content.js       … 翻訳エンジン本体（許可リスト方式でDOMを走査）
 ├─ popup.html/js    … ツールバーのON/OFFトグル
-├─ options.html/js  … 辞書情報・バージョン表示
+├─ options.html/js  … ユーザー辞書・除外設定・Enterpriseの設定
 ├─ _locales/        … Popup・設定・拡張機能メタデータの翻訳
 ├─ dictionaries/
 │  ├─ ja.json       … 日本語辞書
@@ -164,7 +169,12 @@ github-ui-translator/
 │  ├─ translation-scope.md     … 英語版
 │  └─ translation-scope.ja.md  … 日本語版
 ├─ scripts/
-│  └─ validate.mjs  … 辞書・ローカライズの検証
+│  ├─ contributors.mjs   … 翻訳協力者の確認
+│  ├─ inline-text.mjs    … インラインタグ前後のテキストの検証
+│  ├─ manifest-for.mjs   … ブラウザ別のマニフェスト生成
+│  ├─ validate.mjs       … 辞書・ローカライズの検証
+│  └─ variables.mjs      … 辞書の変数の検証
+├─ test/            … 自動テスト
 └─ icons/
 ```
 
