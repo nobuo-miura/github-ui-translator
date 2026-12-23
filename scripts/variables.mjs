@@ -15,8 +15,8 @@ export function variableErrors(source, translation) {
   const expected = variablesOf(source);
   if (expected.length > 0) {
     // 固定の文言がないキーは、名前だけの表示にも一致してしまう
-    const fixedText = source.replace(VARIABLE_PATTERN, '').replace(/<\/?[a-z]+>/g, '');
-    if (!/[A-Za-z]/.test(fixedText)) errors.push('source must contain fixed text besides variables');
+    const fixedTexts = source.replace(VARIABLE_PATTERN, '').split(/<\/?[a-z]+>/);
+    if (!fixedTexts.some((text) => /[A-Za-z]/.test(text))) errors.push('source must contain fixed text besides variables');
   }
   if (variablesOf(translation).join() !== expected.join()) {
     errors.push(`translation must use the same variables as the source (${expected.join(', ') || 'none'})`);
