@@ -107,6 +107,30 @@
   ];
   // 右上のユーザーメニューの見出し。aria-labelはアカウント名なので訳さない（translateElementを参照）
   const USER_MENU_HEADING_SELECTOR = '[aria-labelledby="global-nav-user-menu-header"] [role="heading"]';
+  // ディスカッションでコメントした人の立場を示すラベル。title属性に
+  // 「This user is a maintainer on this repository.」のような説明が入る
+  const ROLE_LABEL_SELECTOR = 'span.Label[title]';
+  // 通知の受信トレイの行に出る、通知が届いた理由。小文字の短い語で、ほかの画面では
+  // 「octocat commented on …」のような文の一部にも出るため、この場所だけで訳す（lookupEntryを参照）
+  const NOTIFICATION_REASON_SELECTOR = '.notifications-list-item .flex-md-row-reverse > span.f6';
+  const NOTIFICATION_REASONS = new Set(['subscribed', 'commented', 'assigned', 'author']);
+  // 通知の受信トレイのサイドバーに出る、GitHubの既定の項目（絞り込み条件→表示名）。同じ場所にユーザーが
+  // 名前を付けたフィルターも並び、既定と同じ条件でも作れるため、条件と表示名の両方で見分ける
+  const NOTIFICATION_FILTER_SELECTOR = 'nav a.ActionListContent[href]';
+  const DEFAULT_NOTIFICATION_FILTERS = new Map([
+    ['', 'Inbox'],
+    ['is:saved', 'Saved'],
+    ['is:done', 'Done'],
+    ['reason:assign', 'Assigned'],
+    ['reason:participating', 'Participating'],
+    ['reason:mention', 'Mentioned'],
+    ['reason:team-mention', 'Team mentioned'],
+    ['reason:review-requested', 'Review requested']
+  ]);
+  // 新規イシューの選択画面で、GitHubが出す空のイシューへのリンク。外部リンク（contact_links）のURLと
+  // テンプレートのファイル名はリポジトリ側で自由に決められるため、部分一致では見分けられない。
+  // GitHubのリンクは「/」から始まる相対URLで、外部リンクは必ず絶対URLになる
+  const BLANK_ISSUE_LINK_SELECTOR = 'a[href^="/"]:not([href^="//"])[href$="/issues/new?template=BLANK_ISSUE"]';
   // ユーザーが作成した本文・タイトル・識別子を翻訳しないための安全策。
   // 親要素（navやdialog）を走査するときも、各テキストノードに対してこの判定を行う。
   // "p"は原則除外だが、個別に安全性を確認したページ（EXACT_PATH_EXTRA_SELECTOR）
@@ -171,12 +195,16 @@
     // /issues/new/choose ページと違い各テンプレートは<a href>ではなくReactの
     // ActionList項目としてレンダリングされURLパターンでは保護できない。テンプレート名
     // （name:）と説明（description:）はリポジトリ内のYAMLでユーザーが自由に付ける値
-    // なので、data-testid="template-list"配下の項目タイトルと説明を除外する。
-    // 「空のイシュー」等の固定行の文言もここに含まれ訳されなくなるが、誤訳を防ぐ側を優先する。
-    // タイトルのクラス名は「IssueTemplateItem-module__actionListTitle__<hash>」から
-    // 「actionListTitle__<hash>」に変わったため、共通部分で一致させる
-    '[data-testid="template-list"] [class*="actionListTitle__"]',
-    '[data-testid="template-list"] [class*="prc-ActionList-Description-"]',
+    // なので、項目のタイトルと説明を除外する。/issues/new/choose も同じ部品を使い、外部サイトなどへの
+    // リンク（contact_links）の名前と説明はテンプレートのURLパターンでは保護できないため、一緒に除外する。
+    // GitHubが出す固定の行は翻訳の対象に残す。「Report a security vulnerability」（盾のアイコン）、
+    // 「Maintainers only」のラベルが付く空のイシュー、/issues/new/choose の空のイシュー。
+    // アイコンとラベルはGitHubが付け、リポジトリの設定では変えられない。
+    // タイトルのクラス名は「IssueTemplateItem-module__actionListTitle__<hash>」、「actionListTitle__<hash>」、
+    // 「IssueTemplateItem-module_<hash>_actionListTitle」と変わってきたため、共通部分で一致させる
+    ...['[class*="actionListTitle"]', '[class*="prc-ActionList-Description-"]'].map((name) =>
+      ':is([data-testid="template-list"] li, [class*="IssueTemplateItem-module"][class*="templateItemContainer"])' +
+      `:not(:has(.octicon-shield, [class*="inlineLabel"], ${BLANK_ISSUE_LINK_SELECTOR})) ${name}`),
     // Issue Form本体のラベル・説明・Markdownはリポジトリ内のYAMLで定義される内容。
     // /issues/new ページに加え、一覧などから開くCreateIssueDialog内のフォームでも
     // 同じコンテナが使われる。パスに依存せずコンテナ単位で保護する（右側の担当者等の
@@ -875,6 +903,11 @@
         // 入力欄の案内と添付・投稿のエラー、行動規範などへの案内
         '.CommentBox-placeholder', '.file-attachment-errors p', '.comment-form-error',
         '.discussion-timeline-actions .text-small > span',
+        // 本文が空のときのプレビュー（「Nothing to preview」）。同じ場所にユーザーが書いた本文のプレビューも
+        // 表示されるが、そちらの<p>には必ずdirが付くため、dirのない<p>だけの場合に限る
+        '.markdown-body.js-preview-body:has(> p:only-child:not([dir]))', '.js-preview-body > p:only-child:not([dir])',
+        // コメントした人の立場のラベル（「Maintainer」等）。title属性の説明も訳す（translateElementを参照）
+        ROLE_LABEL_SELECTOR,
         // 右サイドバーの「None yet」、参加者数、通知の見出しと理由、イベント
         '.js-discussion-sidebar-item > .d-flex.flex-wrap', '.participation .discussion-sidebar-heading',
         '.thread-subscription-status .discussion-sidebar-heading', '.thread-subscription-status .reason',
@@ -887,6 +920,38 @@
         // ユーザーが付けた内容も同じ<tool-tip>に入るため、場所を限る
         'action-bar tool-tip', 'comment-actions-container tool-tip', '.discussion-vote-form tool-tip', 'reactions-menu > tool-tip'
       ]
+    },
+    // 通知の受信トレイ。通知の行（.notifications-list-item）のタイトルとリポジトリ名は対象にしない。
+    // 見出しは空のときの案内、受信トレイの整理の案内、サイドバーの見出しなど
+    {
+      pattern: /^\/notifications\/?$/,
+      selectors: [
+        ...['h1', 'h2', 'h3', 'h4', 'p'].map((tag) => `#js-repo-pjax-container ${tag}:not(.notifications-list-item *)`),
+        '.js-notifications-list-protip .ml-1', '#notifications-search-input-label', '.js-select-all-text',
+        // 検索欄の案内と、行にカーソルを当てると出るボタン（完了・購読解除・保存等）のツールチップ
+        '.QueryBuilder-Input[placeholder]', '.notifications-list-item > tool-tip',
+        NOTIFICATION_REASON_SELECTOR
+      ]
+    },
+    // ファイルの編集・新規作成画面。編集中の内容・ファイル名・ブランチ名は対象にせず、右上のボタン、
+    // 書き込み権限がないときの案内、インデントと折り返しの選択肢、エディターの下の案内だけを許可する
+    {
+      pattern: /^\/[^/]+\/[^/]+\/(edit|new)\/.+/,
+      selectors: [
+        '[class*="BlobEditor-module"][class*="_Button"]', '[class*="_Flash"][aria-live="polite"]',
+        '[class*="BlobEditHeader-module"] select option', '#focus-trap-help-panel', 'label.drag-and-drop span.default'
+      ]
+    },
+    // ファイルの表示・編集画面の左に出るファイルツリーの見出し（「Files」）
+    {
+      pattern: /^\/[^/]+\/[^/]+\/(blob|tree|edit|new)\/.+/,
+      selectors: ['h2[class*="CodeViewFileTreeLayout-module"][class*="heading"]']
+    },
+    // イシュー詳細の右上にあるアクティビティのボタン（時計のアイコン）のツールチップ。ラベルの説明も
+    // 同じ部品のツールチップに入るため、ボタンのアイコンで見分ける
+    {
+      pattern: /^\/[^/]+\/[^/]+\/issues\/\d+\/?$/,
+      selectors: ['button:has(.octicon-history) + [class*="TooltipV2-Tooltip"]']
     },
     // ブランチの比較・PR作成画面（/compare）。見出しの下の説明文、マージできるかどうかの案内、
     // ブランチの選択ボタンのラベル（「base:」「compare:」）だけを許可する。説明文は途中に
@@ -1209,7 +1274,7 @@
     // リポジトリ内の設定ファイルで自由に指定できる。Blank issueは固定UIなので残す
     {
       pattern: /^\/[^/]+\/[^/]+\/issues\/new\/choose$/,
-      selectors: ['a[href*="/issues/new?template="]:not([href*="template=BLANK_ISSUE"])']
+      selectors: [`a[href*="/issues/new?template="]:not(${BLANK_ISSUE_LINK_SELECTOR})`]
     },
     // ラベル管理一覧。各行のラベル名と説明はどちらもユーザーが編集できるため、
     // React ListViewが付与する明示的なlistitemロールを行単位で除外する。
@@ -1396,6 +1461,12 @@
     // /tree/<ブランチ>の表示中は、絶対URLに直すと現在のパスが入り、下のファイル・ディレクトリへの
     // リンクの判定に一致してしまう。ファイル一覧のリンクは保護したままにするため、ここだけを許可する
     if (link.matches('[class*="SidebarSection-module"][class*="sidebarSection"] > .mt-2 > a[href^="#"]')) return false;
+    // ディスカッションのコメント欄の上にある「Return to top」。ページ内リンクのため、絶対URLに直すと
+    // 表示中のディスカッションへのリンクとして除外されてしまう。スクロール時の追従ヘッダーに出る
+    // タイトル（.js-issue-title）も同じ #top へのリンクなので、そちらは保護したままにする
+    if (link.matches('.color-fg-muted[href="#top"]:not(.js-issue-title)')) return false;
+    // ファイルの編集画面の「Cancel changes」。リンク先が元のファイル（/blob/…）のため除外されてしまう
+    if (link.matches('[class*="BlobEditor-module"][class*="_Button"]')) return false;
     // 新しいPR画面のタブ（Overview/Commits/Checks/Files changed）。リンク先が
     // /pull/123や/pull/123/commitsのためPRへのリンクとして除外されてしまうが、
     // 表示テキストは固定UIなので、言語に依存しない計測用の属性で判別して許可する。
@@ -1456,6 +1527,14 @@
       /^\/[^/]+\/[^/]+\/pull\/\d+\/conflicts$/.test(path) &&
       path === `${location.pathname.replace(/\/$/, '')}/conflicts`) {
       return false;
+    }
+
+    // 通知の受信トレイのサイドバー。既定のフィルターと同じ場所に、ユーザーが名前を付けたフィルターが並ぶ。
+    // GitHubの既定の絞り込み条件へのリンクだけを翻訳の対象に残す。条件が既定と同じで名前だけが違う
+    // フィルターは、翻訳後の表示では見分けられないため、原文で引くlookupEntryで除外する
+    if (path === '/notifications' && link.matches(NOTIFICATION_FILTER_SELECTOR) &&
+      !DEFAULT_NOTIFICATION_FILTERS.has(url.searchParams.get('query') || '')) {
+      return true;
     }
 
     return /^\/[^/]+\/[^/]+\/(issues|pull|discussions)\/\d+(\/|$)/.test(path) ||
@@ -2522,9 +2601,21 @@
     return text.trim().replace(/\s+/g, ' ');
   }
 
+  // 通知の受信トレイのサイドバーで、既定のフィルターと同じ条件にユーザーが別の名前を付けたもの
+  function isRenamedNotificationFilter(key, el) {
+    if (!/^\/notifications(\/|$)/.test(location.pathname)) return false;
+    const link = el.closest(NOTIFICATION_FILTER_SELECTOR);
+    if (!link) return false;
+    const url = new URL(link.href, location.href);
+    if (url.pathname !== '/notifications') return false;
+    return DEFAULT_NOTIFICATION_FILTERS.get(url.searchParams.get('query') || '') !== key;
+  }
+
   // textの訳を引き、辞書のキーと訳文を返す。なければnull
   function lookupEntry(text, el, dict) {
     const key = normalizeText(text);
+    if (NOTIFICATION_REASONS.has(key) && !el.closest(NOTIFICATION_REASON_SELECTOR)) return null;
+    if (isRenamedNotificationFilter(key, el)) return null;
     const found = globalThis.GitHubUITranslator.findTranslation(dict, key, text);
     if (found) return found;
     // リリース作成画面のTargetボタンは固定ラベルとユーザーが選択したブランチ名を
@@ -2662,6 +2753,8 @@
     // クリックしたときにGitHubがconfirm()で表示する確認文。表示にしか使われず、送信もされないので、
     // nameを持つ送信ボタンでも訳す
     translateAttribute(el, 'data-confirm', dict);
+    // titleにはユーザー名やファイル名が入ることが多いため、固定の説明だけが入る立場のラベルに限る
+    if (el.matches(ROLE_LABEL_SELECTOR)) translateAttribute(el, 'title', dict);
 
     // <select>の<option>群（国名一覧など巨大な参照データ）は翻訳対象外
     if (el.tagName === 'SELECT') return;

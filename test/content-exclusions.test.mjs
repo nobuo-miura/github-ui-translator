@@ -285,6 +285,40 @@ describe('CSS Modulesのクラス名に依存する除外（新旧どちらの�
     assert.equal(page.text('#new'), 'Code');
     assert.equal(page.text('#title'), 'コード');
   });
+
+  for (const [path, open, close] of [
+    ['issues', '<div role="dialog"><ul data-testid="template-list">', '</ul></div>'],
+    ['issues/new/choose', '<main><ul>', '</ul></main>']
+  ]) {
+    it(`/${path} で、テンプレートと外部リンクの名前・説明は翻訳せず、GitHubの固定の行は翻訳する`, async () => {
+      // GitHubの実際のDOMと同じ形（クラス名は「IssueTemplateItem-module_<hash>_actionListTitle」）
+      const row = (id, icon, href, label = '') =>
+        '<li class="prc-ActionList-ActionListItem-So4vC IssueTemplateItem-module_ESPJua_templateItemContainer">' +
+        `<a aria-label="x" href="${href}"><span id="${id}" class="IssueTemplateItem-module_ESPJua_actionListTitle">Code</span>${label}` +
+        `<span id="${id}-desc" class="prc-ActionList-Description-Z-EZJ">General</span><svg class="octicon ${icon}"></svg></a></li>`;
+      page = await loadPage({
+        url: `https://github.com/octo/repo/${path}`,
+        dict: DICT,
+        body: open + row('template', 'octicon-arrow-right', '/octo/repo/issues') +
+          row('contact', 'octicon-link-external', 'https://example.com/') +
+          // 空のイシューのリンクに似たURL。外部リンクのURLとテンプレートのファイル名はリポジトリ側で自由に決められる
+          row('contact-similar', 'octicon-link-external', 'https://example.org/?template=BLANK_ISSUE_extra') +
+          row('contact-same', 'octicon-link-external', 'https://example.org/octo/repo/issues/new?template=BLANK_ISSUE') +
+          row('template-similar', 'octicon-arrow-right', '/octo/repo/issues/new?template=BLANK_ISSUE_extra.yml') +
+          row('blank-link', 'octicon-arrow-right', '/octo/repo/issues/new?template=BLANK_ISSUE') +
+          row('blank', 'octicon-arrow-right', '/octo/repo/issues', '<span class="IssueTemplateItem-module_ESPJua_inlineLabel">Maintainers only</span>') +
+          row('security', 'octicon-shield', '/octo/repo/security/advisories/new') + close
+      });
+      for (const id of ['template', 'contact', 'contact-similar', 'contact-same', 'template-similar']) {
+        assert.equal(page.text(`#${id}`), 'Code', id);
+        assert.equal(page.text(`#${id}-desc`), 'General');
+      }
+      for (const id of ['blank', 'blank-link', 'security']) {
+        assert.equal(page.text(`#${id}`), 'コード', id);
+        assert.equal(page.text(`#${id}-desc`), '一般');
+      }
+    });
+  }
 });
 
 describe('Issueのタイプ・フィールド', () => {

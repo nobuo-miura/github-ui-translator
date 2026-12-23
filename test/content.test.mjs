@@ -673,6 +673,163 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#labels'), 'Star');
   });
 
+  describe('通知・ファイル編集・ディスカッションの固定文言', () => {
+    const dict = JSON.parse(readRepoFile('dictionaries/ja.json').replace(/^\s*\/\/.*$/gm, '')).translations;
+    const normalize = (text) => text.replace(/\s+/g, ' ').trim();
+
+    it('通知の受信トレイで、固定文言は翻訳し、通知のタイトルとユーザーが作ったフィルターは翻訳しない', async () => {
+      const filter = (id, query, label) => `<li><a id="${id}" class="ActionListContent" href="/notifications?query=${query}">` +
+        `<span class="ActionListItem-label">${label}</span></a></li>`;
+      page = await loadPage({
+        url: 'https://github.com/notifications?query=is%3Aunread',
+        dict,
+        body: '<main id="js-repo-pjax-container"><nav><ul>' + filter('saved', 'is%3Asaved', 'Saved') +
+          filter('assigned', 'reason%3Aassign', 'Assigned') + filter('custom', 'repo%3Aocto%2Frepo', 'Saved') +
+          // 既定のフィルターと同じ条件で、別の名前を付けたフィルター
+          filter('same-query', 'reason%3Aassign', 'Saved') + filter('inbox-query', '', 'Done') + '</ul>' +
+          '<h2 id="filters" class="ActionList-sectionDivider-title">Filters</h2></nav>' +
+          '<button><span class="Button-label" id="group"><span>Group by:</span> <span>Date</span></span></button>' +
+          '<div class="QueryBuilder-InputWrapper"><input id="search" class="QueryBuilder-Input" placeholder="Search notifications"></div>' +
+          '<ul><li class="notifications-list-item"><a href="/octo/repo/issues/1"><p id="title" class="m-0 markdown-title">Saved</p></a>' +
+          '<button id="done" class="btn px-2" aria-label="Done"></button><tool-tip id="tip-done" for="done">Mark as done</tool-tip>' +
+          '<button id="unsave" class="btn px-2" aria-label="Unsave"></button><tool-tip id="tip-unsave" for="unsave">Unsave</tool-tip></li></ul>' +
+          '<div class="blankslate"><h2 id="empty" class="blankslate-heading">All caught up!</h2>' +
+          '<p id="empty-desc" class="blankslate-description">Take a break, write some code, do what you do best.</p></div>' +
+          '<div class="js-notifications-list-protip"><div id="tip" class="ml-1"><strong>ProTip!</strong> Filter by ' +
+          '<a class="Link--inTextBlock" href="/notifications?query=is%3Aunread">is:unread</a> to see what\'s new.</div></div></main>'
+      });
+      assert.equal(page.text('#saved'), '保存済み');
+      assert.equal(page.text('#assigned'), '自分に割り当て');
+      assert.equal(page.text('#custom'), 'Saved');
+      assert.equal(page.text('#same-query'), 'Saved');
+      assert.equal(page.text('#inbox-query'), 'Done');
+      assert.equal(page.text('#title'), 'Saved');
+      assert.equal(page.text('#tip-done'), '完了にする');
+      assert.equal(page.text('#tip-unsave'), '保存を取り消す');
+      assert.equal(page.document.querySelector('#search').placeholder, '通知を検索');
+      assert.equal(page.text('#filters'), 'フィルター');
+      assert.equal(normalize(page.text('#group')), 'グループ化: 日付');
+      assert.equal(page.text('#empty'), 'すべて確認しました！');
+      assert.notEqual(page.text('#empty-desc'), 'Take a break, write some code, do what you do best.');
+      assert.equal(normalize(page.text('#tip')), 'ヒント: 新着を確認するには、is:unreadで絞り込みます。');
+    });
+
+    it('通知の理由は受信トレイの行だけで翻訳し、ほかの画面の文の一部は翻訳しない', async () => {
+      const reasons = { subscribed: '購読中', commented: 'コメント済み', assigned: '担当', author: '作成者' };
+      const words = Object.keys(reasons);
+      const row = (word) => '<li class="notifications-list-item"><div class="d-flex flex-row flex-md-row-reverse">' +
+        `<span id="${word}" class="f6 flex-self-center ml-2">\n ${word}\n </span></div><p id="${word}-title" class="markdown-title">${word}</p></li>`;
+      page = await loadPage({
+        url: 'https://github.com/notifications',
+        dict,
+        body: `<main id="js-repo-pjax-container"><ul>${words.map(row).join('')}</ul></main>`
+      });
+      for (const word of words) {
+        assert.equal(normalize(page.text(`#${word}`)), reasons[word]);
+        assert.equal(page.text(`#${word}-title`), word);
+      }
+      page.close();
+      // PR画面の読み上げ用の見出しと同じ形。語だけが訳されると、英語の文に訳が混ざる
+      page = await loadPage({
+        url: 'https://github.com/octo/repo/pull/1',
+        dict,
+        body: words.map((word) => `<h3 id="${word}" class="sr-only"><a href="/octocat">octocat</a> <span>${word}</span> on Dec 21, 2026</h3>`).join('')
+      });
+      for (const word of words) assert.equal(page.text(`#${word}`), `octocat ${word} on Dec 21, 2026`);
+    });
+
+    it('ファイルの編集画面で、固定文言は翻訳し、編集中の内容とファイル名は翻訳しない', async () => {
+      // Reactは文を複数のテキストノードに分けて描画するため、コメントで区切って同じ形にする
+      page = await loadPage({
+        url: 'https://github.com/octo/repo/edit/main/docs/Tabs',
+        dict,
+        body: '<main><div id="fork" class="EditingForkBanner-module_a1b2c3_Flash" aria-live="polite">You’re making changes in a project you ' +
+          'don’t have write access to. Submitting a change will write it to a new branch in your fork <b>octocat/repo</b>' +
+          '<!-- -->, so you can send a pull request<!-- -->.</div>' +
+          '<a id="dir" class="Breadcrumb-module_a_directoryLink" href="/octo/repo/tree/main/Tabs">Tabs</a>' +
+          '<a id="cancel" class="prc-Button-ButtonBase-9n-Xk BlobEditor-module_SQyN6a_Button_1" href="/octo/repo/blob/main/docs/Tabs"><span>Cancel changes</span></a>' +
+          '<button id="commit">Commit changes...</button>' +
+          '<div class="BlobEditHeader-module_5oioMW_Controls"><select aria-label="Indent mode"><optgroup><option id="tabs" value="tab">Tabs</option></optgroup></select></div>' +
+          '<div class="cm-editor"><div id="code" class="cm-content" contenteditable="true"><div>Tabs</div></div>' +
+          '<div id="focus-trap-help-panel">Use <kbd>Control + Shift + m</kbd> to toggle the <kbd>tab</kbd> key moving focus. ' +
+          'Alternatively, use <kbd>esc</kbd> then <kbd>tab</kbd> to move to the next interactive element on the page.</div></div>' +
+          '<label class="drag-and-drop"><span class="default" id="attach">Attach files by <!-- -->dragging &amp; dropping, <!-- -->selecting or pasting them.</span></label></main>'
+      });
+      assert.match(page.text('#fork'), /^書き込み権限のない.*フォークoctocat\/repoの新しいブランチ/);
+      assert.equal(page.document.querySelector('#fork b').textContent, 'octocat/repo');
+      assert.equal(page.text('#cancel'), '変更をキャンセル');
+      assert.equal(page.text('#commit'), '変更をコミット...');
+      assert.equal(page.text('#tabs'), 'タブ');
+      assert.match(page.text('#focus-trap-help-panel'), /^キー操作: Control \+ Shift \+ mで、tabキー/);
+      assert.equal(page.text('#attach'), 'ドラッグ&ドロップ、選択、貼り付けでファイルを添付できます。');
+      assert.equal(page.text('#dir'), 'Tabs');
+      assert.equal(page.text('#code'), 'Tabs');
+    });
+
+    it('ディスカッションで、空のプレビュー・立場のラベルの説明・「Return to top」を翻訳し、本文のプレビューは翻訳しない', async () => {
+      const preview = (id, p) => `<div id="${id}" class="comment-body markdown-body js-preview-body">\n ${p}\n </div>`;
+      page = await loadPage({
+        url: 'https://github.com/octo/repo/discussions/1',
+        dict,
+        body: preview('empty', '<p>Nothing to preview</p>') + preview('user', '<p dir="auto">Nothing to preview</p>') +
+          '<span id="role" class="Label ml-1" title="This user is a maintainer on this repository.">Maintainer</span>' +
+          '<a id="named" title="This user is a maintainer on this repository.">x</a>' +
+          '<div class="sticky-header-container"><a id="sticky" class="js-issue-title css-truncate css-truncate-target Link--primary" href="#top">Return to top</a></div>' +
+          '<a id="top" class="color-fg-muted ml-2 f6" href="#top">Return to top</a>'
+      });
+      assert.equal(normalize(page.text('#empty')), 'プレビューする内容がありません');
+      assert.equal(normalize(page.text('#user')), 'Nothing to preview');
+      assert.equal(page.document.querySelector('#role').title, 'このユーザーはこのリポジトリのメンテナーです。');
+      assert.equal(page.document.querySelector('#named').title, 'This user is a maintainer on this repository.');
+      assert.equal(page.text('#top'), '先頭に戻る');
+      // 追従ヘッダーのタイトルも同じ #top へのリンク
+      assert.equal(page.text('#sticky'), 'Return to top');
+    });
+
+    for (const path of ['blob/main/README.md', 'tree/main/docs', 'edit/main/README.md']) {
+      it(`/${path} で、ファイルツリーの見出しは翻訳し、同じ名前のファイルとREADMEの見出しは翻訳しない`, async () => {
+        page = await loadPage({
+          url: `https://github.com/octo/repo/${path}`,
+          dict,
+          body: '<h2 id="heading" class="CodeViewFileTreeLayout-module_tX_ofa_heading">Files</h2>' +
+            '<nav aria-label="File Tree Navigation"><ul role="tree"><li role="treeitem"><span id="file">Files</span></li></ul></nav>' +
+            '<div class="markdown-body"><h2 id="md">Files</h2></div>'
+        });
+        assert.equal(page.text('#heading'), 'ファイル');
+        assert.equal(page.text('#file'), 'Files');
+        assert.equal(page.text('#md'), 'Files');
+      });
+    }
+
+    it('イシューの新規作成画面で、見出しと空のイシューの行を翻訳する', async () => {
+      page = await loadPage({
+        url: 'https://github.com/octo/repo/issues/new/choose',
+        dict,
+        body: '<ul><li><h2 id="heading">Templates and forms</h2><ul>' +
+          '<li class="IssueTemplateItem-module_ESPJua_templateItemContainer"><a aria-label="x" href="/octo/repo/issues/new">' +
+          '<span id="title" class="IssueTemplateItem-module_ESPJua_actionListTitle">Blank issue<span> (Maintainers only)</span>' +
+          '<span id="label" class="IssueTemplateItem-module_ESPJua_inlineLabel">Maintainers only</span></span>' +
+          '<span id="desc" class="prc-ActionList-Description-Z-EZJ">Create a new issue from scratch</span></a></li></ul></li></ul>'
+      });
+      assert.equal(page.text('#heading'), 'テンプレートとフォーム');
+      assert.equal(normalize(page.text('#title')), '空のイシュー （メンテナーのみ）メンテナーのみ');
+      assert.equal(page.text('#label'), 'メンテナーのみ');
+      assert.equal(page.text('#desc'), '新しいイシューを一から作成します');
+    });
+
+    it('イシュー詳細のアクティビティのボタンのツールチップだけを翻訳する', async () => {
+      page = await loadPage({
+        url: 'https://github.com/octo/repo/issues/1',
+        dict,
+        body: '<button><svg class="octicon octicon-history"></svg></button><span id="tip" class="prc-TooltipV2-Tooltip-a">Open activity panel</span>' +
+          // ラベルの説明も同じツールチップに入る。ユーザーが付けた内容なので翻訳しない
+          '<a href="/octo/repo/issues?q=label"><span>x</span></a><span id="other" class="prc-TooltipV2-Tooltip-a">Open activity panel</span>'
+      });
+      assert.equal(page.text('#tip'), 'アクティビティパネルを開く');
+      assert.equal(page.text('#other'), 'Open activity panel');
+    });
+  });
+
   describe('ブランチの比較・PR作成画面（/compare）', () => {
     // GitHubの実際のDOMと同じ形。<button>の中の末尾の改行は、キーではタグの外の空白になる
     const intro = '<div class="compare-pr-header Subhead"><div id="intro" class="Subhead-description">\n' +
