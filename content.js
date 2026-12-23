@@ -4,7 +4,8 @@
 // - 走査対象は許可リスト方式（nav, header, button, role=tab, role=menuitem, aria-label）のみ
 // - 走査対象（許可リスト）はCSSクラス名やdata-testidには依存しない
 //   （ユーザー作成コンテンツの除外のみ、CSSクラス名への限定的な例外あり）
-// - 辞書に完全一致した文字列のみ置換し、動的文字列（数値・日付混じり）は対象外
+// - 辞書に完全一致した文字列のみ置換し、動的文字列（日付混じりなど）は対象外。
+//   ユーザー名・リポジトリ名・メールアドレス・電話番号・キーの名前・件数を含む文だけは、{user}などの変数入りのキーで文全体を照合する
 // - リンク等のインライン要素で分割された文は、タグ付きキー（例: "… <a>Learn more</a>."）
 //   として文全体で完全一致させる
 // - 一致しない場合は原文表示のまま（翻訳失敗時のフォールバック）
@@ -104,6 +105,8 @@
     'input[placeholder]',
     'textarea[placeholder]'
   ];
+  // 右上のユーザーメニューの見出し。aria-labelはアカウント名なので訳さない（translateElementを参照）
+  const USER_MENU_HEADING_SELECTOR = '[aria-labelledby="global-nav-user-menu-header"] [role="heading"]';
   // ユーザーが作成した本文・タイトル・識別子を翻訳しないための安全策。
   // 親要素（navやdialog）を走査するときも、各テキストノードに対してこの判定を行う。
   // "p"は原則除外だが、個別に安全性を確認したページ（EXACT_PATH_EXTRA_SELECTOR）
@@ -118,6 +121,22 @@
     'option:not([value])',
     '[data-hovercard-type="repository"]',
     '[data-hovercard-type="user"]',
+    // 依存関係グラフ（/network/dependencies）のパッケージ名のリンク。属性値はGitHub側の綴りが
+    // 「dependendency_graph_package」と誤っているため、綴りが直っても一致するよう末尾だけを見る
+    '[data-hovercard-type$="_graph_package"]',
+    // 同じ行の「Detected by <名前>」。依存関係を送信したツールが付けた名前
+    '#dependencies .Box-row .text-small strong',
+    // 依存元（/network/dependents）の行に並ぶオーナー名（Organizationを含む）・リポジトリ名と、
+    // パッケージを選ぶメニューの候補・選択中の表示（「Package: <名前>」のsummary）。
+    // 隣の「Owner」のメニューはselect-menuクラスを持たないため、一致せず翻訳対象に残る
+    '[data-test-id="dg-repo-pkg-dependent"] a',
+    '[role="menuitemradio"][href*="/network/dependents?package_id="]',
+    '#dependents details.select-menu > summary',
+    // 右上のユーザーメニューの見出しに出るアカウント名と表示名。同じ見出しの中にあるボタンの
+    // ツールチップ（「Account switcher」等）はtitleを持たないため、一致せず翻訳対象に残る
+    `${USER_MENU_HEADING_SELECTOR} [title]`,
+    // アカウント切り替えメニューの候補（アカウント名と表示名）
+    '[data-telemetry-action="global.user_menu.switch_account"]',
     // プロフィール等に表示されるユーザーのステータス。本人が付けた文言で、設定ダイアログの候補
     // （「On vacation」等）と同じ文字列になりうる
     '.user-status-message-wrapper',
@@ -362,11 +381,15 @@
     // テーマ・コントラスト・絵文字・タブ幅などの固定の選択肢と説明文だけで、ユーザーが入力した内容は出ない。
     // 説明文がp・span・div・バッジにばらばらに入っているため、設定本体（#settings-frame）全体を許可する
     '/settings/appearance': ['p', '#settings-frame'],
-    // ユーザー名変更ダイアログ（<dialog>にroleが付かず許可リスト外）の注意事項リスト
-    '/settings/admin': ['p', '.Overlay-body li'],
+    // ユーザー名変更ダイアログ（<dialog>にroleが付かず許可リスト外）の警告と注意事項リスト
+    '/settings/admin': ['p', '.Overlay-body li', '.Overlay-body .flash'],
     // 各設定の説明文が#settings-frame内の<div class="f5/f6">（Hovercardsだけ1段深い）、
     // 選択肢の説明が.FormControl-captionで表示される。ユーザーが入力した内容は表示されない
-    '/settings/accessibility': ['#settings-frame .f5', '#settings-frame .f6', '.FormControl-caption'],
+    // コマンドパレットのショートカットの選択肢は、キーの組み合わせと「(default)」「Disabled」だけ
+    '/settings/accessibility': [
+      '#settings-frame .f5', '#settings-frame .f6', '.FormControl-caption',
+      '#user_search_mode_shortcut option', '#user_command_mode_shortcut option'
+    ],
     // React製のシステム通知設定の各行の説明。クラス名は「Row-module__rowSubtitle__<hash>」
     // から「rowSubtitle__<hash>」に変わったため、共通部分で新旧どちらにも一致させる
     '/settings/notifications': ['p', '[class*="rowSubtitle__"]'],
@@ -379,20 +402,32 @@
     // 各認証方式の説明文（.note）、状態のバッジ（.Label）、二要素認証の説明（p）、無効化確認ダイアログの
     // 見出し（roleのない<dialog>内）、セキュリティキー登録時のメッセージ。登録済みキーの一覧は除外する
     '/settings/security': [
-      'p', '.note', '.Label', '.Overlay-titleWrap',
+      'p', '.note', '.Label', '.Overlay-titleWrap', '#two-factor-summary tool-tip', '#login_preference option',
       '.webauthn-sorry', '.webauthn-request-interaction', '.js-webauthn-message'
     ],
-    // 各項目の説明文（.note）、メールアドレス横のバッジ、「Keep my email addresses private」の見出し。
-    // メールアドレスを文中に含む<p>があるため、p全体は許可しない
-    '/settings/emails': ['.note', '#labels .Label', '#toggle_visibility_label'],
-    '/settings/interaction_limits': ['p'],
-    '/settings/copilot/coding_agent': ['p'],
+    // ページ冒頭の説明文、各項目の説明文（.note）、メールアドレス横のバッジ、「Keep my email addresses private」の
+    // 見出し、メールアドレスごとの操作メニューのツールチップ、バックアップの固定の選択肢、トグルのOn/Off
+    '/settings/emails': [
+      '#settings-emails > p', '.note', '#labels .Label', '#toggle_visibility_label',
+      '#settings-emails tool-tip', '#backup_email_select option', '.ToggleSwitch-status'
+    ],
+    // 説明文（p）、一覧の各行の自分のロール（.Label）、脱退の確認ダイアログの本文（roleのない<dialog>内）
+    '/settings/organizations': ['p', '.Label', '.Overlay-body'],
+    // 個人アカウント全体のインタラクション制限・コードレビューの制限。説明文（p）と、
+    // 各制限で対象になるユーザーの種類（New users等）。ユーザーが入力した内容は表示されない
+    '/settings/interaction_limits': ['p', '.Box-row .pr-2 > .d-flex > span'],
+    '/settings/code_review_limits': ['p'],
+    // 説明文（p）のほか、クラウドセッションへの同期の説明（FormControl.Caption）とトグルの状態表示（On・Off）
+    '/settings/copilot/coding_agent': ['p', '[data-component="FormControl.Caption"]', '[class*="ToggleSwitch-StatusText"]'],
+    // 個人のMCPサーバー用シークレット。説明文（p）と、追加ダイアログの入力欄の説明（FormControl.Caption）
+    '/settings/copilot/agent-secrets': ['p', '[data-component="FormControl.Caption"]'],
     '/settings/apps': ['p'],
     // GitHub App / OAuth App登録フォーム。名前やURL等の入力内容はinputの値なので対象外
     '/settings/apps/new': ['p'],
     // OAuth App登録フォームはformにaria-labelがなく、見出し下の説明（.Subhead-description）も許可する
     '/settings/applications/new': ['p', '.Subhead-description'],
-    '/settings/security_analysis': ['p'],
+    // 説明文（p）と、「User」「Repositories」の見出しの下の説明
+    '/settings/security_analysis': ['p', '.Subhead-description'],
     '/settings/keys': ['p'],
     // ページの説明文だけがpで表示される（各カードの件数は<span>で、ユーザーが入力した内容は出ない）
     '/settings/credentials': ['p'],
@@ -407,9 +442,9 @@
     '/settings/personal-access-tokens/new': ['p', '.FormControl-caption'],
     '/settings/tokens/new': ['p'],
     // アカウントのCopilot設定（機能トグル一覧）。機能名・バッジ・説明文が素の
-    // <span>/<p>でレンダリングされており、この画面はユーザー入力を一切含まないため
-    // spanまで許可する。リンクを含む説明文はテキストノードが分割され訳されない
-    '/settings/copilot/features': ['p', 'span']
+    // <span>/<p>でレンダリングされているため、spanまで許可する。課金の説明と反映時間の案内だけは
+    // <div>に入る。所属するOrganizationの名前もspanで出るので、除外セレクターで保護する
+    '/settings/copilot/features': ['p', 'span', '#settings-frame .Box-row div.color-fg-muted', '#settings-frame div.mt-1']
   };
 
   // owner/repoのように可変のパスセグメントを含むため完全一致では表現できない
@@ -708,7 +743,43 @@
     // オーナー名が埋め込まれるが、それらは辞書キーと衝突しない完全な単語単位では
     // ないため許可する
     // Actions permissions等のラジオボタン・チェックボックスの説明文は<span class="FormControl-caption">
-    { pattern: /^\/[^/]+\/[^/]+\/settings\/actions$/, selectors: ['p', '.FormControl-caption'] },
+    // 保持期間・容量の入力欄の横の単位（「days」「GB」）は<retention-form>等の中の素の<span>
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/actions$/, selectors: ['p', '.FormControl-caption', '.form-group > .d-flex > span'] },
+    // リポジトリSettings > General。ラベル（「Preview」）と、公開範囲の現在の状態
+    { pattern: /^\/[^/]+\/[^/]+\/settings$/, selectors: ['#options_bucket .Label', '#options_bucket .Box-row > .flex-auto > .mb-0'] },
+    // リポジトリSettings > Collaborators。公開範囲と直接のアクセス権の説明。名前が並ぶ一覧は別の要素
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/access$/,
+      selectors: ['.gap-3 span.flex-1.color-fg-muted', '.border.color-border-muted span.flex-auto.f5', '.border.color-border-muted p.f6.color-fg-muted']
+    },
+    // Actionsの実行一覧。アンケートの案内と、見出しの下の説明（ワークフロー別の画面ではファイル名なので対象外）
+    {
+      pattern: /^\/[^/]+\/[^/]+\/actions$/,
+      selectors: ['#actions-survey .BannerDescription', '[class*="prc-PageHeader-Description"] > span']
+    },
+    // イシュー・PRの一覧が0件のときの案内と、一覧の下のヒント
+    { pattern: /^\/[^/]+\/[^/]+\/(issues|pulls)$/, selectors: ['p.Blankslate-Description', '#issues-index-tip'] },
+    // ブランチ一覧の表の見出し。ブランチ名は表の本体（td）にある
+    { pattern: /^\/[^/]+\/[^/]+\/branches(\/(yours|active|stale|all))?$/, selectors: ['thead th'] },
+    // 依存関係グラフ。確認日時・合計・推移的依存のラベルと案内。パッケージ名・パス・ライセンスの行は対象外
+    {
+      pattern: /^\/[^/]+\/[^/]+\/network\/(dependencies|dependents)$/,
+      selectors: [
+        '#dependencies > .tmp-mb-3', '#dependencies .Box-header > .flex-items-center', '#dependencies .Box-row .Label',
+        '#dependencies .Popover-message p', '#dependencies .ml-2.color-fg-muted', 'p.blankslate-description'
+      ]
+    },
+    // Dependabotアラートの一覧。確認日時、0件のときの案内、一覧の下のヒント
+    {
+      pattern: /^\/[^/]+\/[^/]+\/security\/dependabot$/,
+      selectors: ['[class*="prc-PageHeader-Description"] p', 'p.Blankslate-Description', 'p.text-center.color-fg-muted']
+    },
+    // トラフィック。グラフの上の合計と表の見出し。中央の列の「Views」は、辞書の「Views」が
+    // Projectsのビューの訳なので（表示回数とは別の語になる言語がある）、両端の列だけを対象にする
+    {
+      pattern: /^\/[^/]+\/[^/]+\/graphs\/traffic$/,
+      selectors: ['[class*="ChartCardDescriptionText"]', 'thead th:first-child', 'thead th:last-child']
+    },
     // パッケージ設定（/users/<user>/packages/<type>/<name>/settings）。ソースリポジトリや
     // アクセス管理・削除の説明文がpで表示される
     { pattern: /^\/(users|orgs)\/[^/]+\/packages\/[^/]+\/[^/]+\/settings$/, selectors: ['p'] },
@@ -734,6 +805,7 @@
         '.Box-row .pr-2 > .d-flex > span',
         '.Subhead-description',
         '.pr-cap-toggler .sr-only',
+        '.org-pr-cap-toggler .sr-only',
         '.pr-cap-select-all-text',
         '.pr-cap-bypass-list > .Box-row.text-center'
       ]
@@ -791,11 +863,30 @@
       pattern: /^\/[^/]+\/[^/]+\/discussions\/new$/,
       selectors: ['.text-bold.color-fg-success', '.discussion-sidebar-item > .text-bold']
     },
-    // ディスカッション詳細の右サイドバーから開く、ピン留めと移譲のダイアログの説明文（素の<p>）。
-    // カテゴリへのピン留めのダイアログの説明はカテゴリ名を含むため対象にしない
+    // ディスカッション詳細。本文・コメントは.markdown-body、タイトルとユーザー名はリンク・hovercardの判定で保護される
     {
       pattern: /^\/[^/]+\/[^/]+\/discussions\/\d+$/,
-      selectors: ['#discussion-create-spotlight p.note', '#discussion-transfer-conversation form > div > p']
+      selectors: [
+        // ヘッダー（回答の状態、「… asked this question in …」）と、スクロール時の追従ヘッダーの件数
+        '.State', '#partial-discussion-header .color-fg-muted.my-1', '.sticky-header-container .meta',
+        // コメント・返信の件数と新着の表示、回答した人・回答を選んだ人の表示
+        '#discussion-comment-count', '.f6 > .color-fg-muted.no-wrap', '.f6 > .Label--info',
+        '.color-bg-success span.color-fg-success', '.mt-2.color-fg-success > span',
+        // 入力欄の案内と添付・投稿のエラー、行動規範などへの案内
+        '.CommentBox-placeholder', '.file-attachment-errors p', '.comment-form-error',
+        '.discussion-timeline-actions .text-small > span',
+        // 右サイドバーの「None yet」、参加者数、通知の見出しと理由、イベント
+        '.js-discussion-sidebar-item > .d-flex.flex-wrap', '.participation .discussion-sidebar-heading',
+        '.thread-subscription-status .discussion-sidebar-heading', '.thread-subscription-status .reason',
+        '.discussion-event-wrapper .TimelineItem-body',
+        // 右サイドバーから開くダイアログの説明文。カテゴリへのピン留めのダイアログの説明は、カテゴリ名を含むため対象にしない
+        'discussion-spotlight-preview p.note', '#discussion-create-spotlight p.note', '#discussion-destroy-spotlight p',
+        '#discussion-transfer-conversation form > div > p',
+        '#discussion-lock-conversation :is(p, li)', '#delete-discussion p',
+        // 書式ツールバー・メニュー・投票・リアクションの各ボタンのツールチップ。ラベルの説明などの
+        // ユーザーが付けた内容も同じ<tool-tip>に入るため、場所を限る
+        'action-bar tool-tip', 'comment-actions-container tool-tip', '.discussion-vote-form tool-tip', 'reactions-menu > tool-tip'
+      ]
     },
     // ブランチの比較・PR作成画面（/compare）。見出しの下の説明文、マージできるかどうかの案内、
     // ブランチの選択ボタンのラベル（「base:」「compare:」）だけを許可する。説明文は途中に
@@ -855,6 +946,8 @@
       pattern: /^\/organizations\/[^/]+\/settings\/(profile|member_privileges|blocked_users|interaction_limits|moderators|repository-defaults|actions\/caches|security|code-quality|deploy_keys|secrets\/private_registries|oauth_application_policy|personal-access-tokens|apps|discussions|packages)$/,
       selectors: ['p']
     },
+    // Organization Settings > モデレーター。追加済みのモデレーターがいないときの案内
+    { pattern: /^\/organizations\/[^/]+\/settings\/moderators$/, selectors: ['.Box-body.text-center'] },
     // Organizationのディスカッション設定で、有効にするチェックを入れると表示される注意事項リスト
     { pattern: /^\/organizations\/[^/]+\/settings\/discussions$/, selectors: ['.js-org-level-discussion-form li'] },
     // Organization名の変更・削除ダイアログ（<dialog>にroleが付かず許可リスト外）の注意事項リストと、
@@ -909,7 +1002,9 @@
       pattern: /^\/[^/]+\/[^/]+\/settings\/security_analysis$/,
       selectors: [
         '.Subhead-description', '.ControlGroup-item-footer',
-        '.ToggleSwitch-status', '.text-medium', 'dependabot-runner-settings span'
+        '.ToggleSwitch-status', '.text-medium', 'dependabot-runner-settings span',
+        // 項目名、有効なルールの数、CodeQLの前回のスキャン
+        '.ControlGroup-item-title', '.ControlGroup-item-trailingVisual .color-fg-muted', 'div.text-small.color-fg-muted'
       ]
     },
     // Deploy key追加画面・メール通知設定画面のチェックボックス/入力欄の説明文。
@@ -949,8 +1044,14 @@
     // そのものであり、select-panel（GitHub共通の選択パネル用カスタム要素）の
     // ボタンラベルとして表示される
     '/settings/personal-access-tokens/new': ['select-panel .Button-label'],
-    // 登録済みのセキュリティキーの一覧。ユーザーが付けたニックネームが並ぶ
-    '/settings/security': ['.js-u2f-registrations'],
+    // 登録済みのセキュリティキーの一覧と、パスキーの名前。どちらもユーザーが付けたニックネーム
+    '/settings/security': ['.js-u2f-registrations', '.js-passkey-nickname'],
+    // 所属するOrganizationの一覧の名前。「Projects」のような名前が辞書キーと一致しうる
+    '/settings/organizations': ['.Box-row .py-1 > strong'],
+    // 「Get Copilot from an organization」の一覧に出るOrganizationの名前
+    '/settings/copilot/features': ['span.f5.text-bold'],
+    // シークレットを使えるアカウント・Organizationの名前
+    '/settings/copilot/agent-secrets': ['[class*="PersonalMcpCaption"]', '[class*="PersonalMcpAccount"]'],
     // セッション一覧の各行の先頭にあるログイン場所（都市名）。「Standard」のような地名が
     // 辞書キーと一致しうるため、行の strong.d-block を除外する（状態表示のsmallは対象のまま）
     '/settings/sessions': ['.Box-row .flex-auto > strong.d-block'],
@@ -1128,6 +1229,11 @@
     {
       pattern: /^\/[^/]+\/[^/]+\/(issues|pull|discussions)\/\d+$/,
       selectors: ['h1 .markdown-title', 'h2 .markdown-title', '.sticky-header-container .markdown-title']
+    },
+    // ディスカッション詳細の右サイドバーに付いているラベル。名前はユーザーが付ける
+    {
+      pattern: /^\/[^/]+\/[^/]+\/discussions\/\d+$/,
+      selectors: ['.js-discussion-sidebar-item .IssueLabel']
     },
     // Actions実行詳細のタイトルとJob詳細見出し。Workflow名とJob名はWorkflow YAMLで
     // ユーザーが設定するため、実行番号や固定のステータスUIとは分けて保護する
@@ -1314,6 +1420,14 @@
       /^\/[^/]+\/[^/]+\/pull\/\d+$/.test(path) &&
       path === location.pathname &&
       url.searchParams.has('comments')) {
+      return false;
+    }
+
+    // ディスカッション詳細で、表示中のディスカッション自身へのリンク。コメントの並び順（?sort=）と、
+    // 回答へのリンク（「Answered」「View full answer」）の表示は固定文言
+    if (path === location.pathname && /^\/[^/]+\/[^/]+\/discussions\/\d+$/.test(path) &&
+      (link.matches('.js-discussions-goto-answer-button') ||
+        (link.closest('#discussion-comment-header') && url.searchParams.has('sort')))) {
       return false;
     }
 
@@ -1650,7 +1764,7 @@
     if (!el || !dictKey) return;
     // 全文照合に進めない構造でも、個別訳を記録したspanの除外・解除には追従する
     if (slot.nodeType === Node.TEXT_NODE || slot === 'mixed') {
-      const span = el.closest(RESPONSIVE_SPAN_SELECTOR);
+      const span = el.closest(INLINE_SPAN_SELECTOR);
       if (span) responsiveSpans.add(span);
     }
     let slots = translatedSources.get(el);
@@ -2082,13 +2196,26 @@
   // 訳文はタグの種類と順序を原文と揃える必要がある（scripts/validate.mjsで検証）
   const INLINE_TAGS = new Set(['A', 'B', 'BUTTON', 'CODE', 'EM', 'I', 'KBD', 'STRONG']);
   const INLINE_TAG_PATTERN = /<([a-z]+)>([^<]*)<\/\1>/g;
-  // <span>は用途が広くユーザーの内容も入るため、画面幅で表示を切り替えるものだけを
-  // 文の一部として扱う（"Switch <span class="d-none d-md-inline">settings </span>context"）
-  const RESPONSIVE_SPAN_SELECTOR = ['sm', 'md', 'lg', 'xl']
-    .map((size) => `span.hide-${size}, span.d-none.d-${size}-inline`).join(', ');
+  // <span>は用途が広くユーザーの内容も入るため、画面幅で表示を切り替えるもの
+  // （"Switch <span class="d-none d-md-inline">settings </span>context"）と、後継者の同意文
+  // （/settings/admin）で選んだユーザー名に差し替わるもの、パスワードの条件（<password-strength>が
+  // 入力に合わせて色のクラスだけを切り替える）、<kbd>の直前にある読み上げ用のキーの名前
+  // （"<span class="sr-only">option up</span><kbd>⌥</kbd>"）、ディスカッションの状態の「by」
+  // （"Answered <span class="color-fg-muted">by</span> <a>名前</a>"）だけを文の一部として扱う
+  const VISIBLE_INLINE_SPAN_SELECTOR = [
+    '.State span.color-fg-muted',
+    ...['data-more-than-n-chars', 'data-min-chars', 'data-number-requirement', 'data-letter-requirement']
+      .map((name) => `password-strength span[${name}]`)
+  ].join(', ');
+  const INLINE_SPAN_SELECTOR = [
+    ...['sm', 'md', 'lg', 'xl'].map((size) => `span.hide-${size}, span.d-none.d-${size}-inline`),
+    'span.js-designated-user',
+    'span.sr-only:has(+ kbd)',
+    VISIBLE_INLINE_SPAN_SELECTOR
+  ].join(', ');
 
   function isInlineElement(el) {
-    return INLINE_TAGS.has(el.tagName) || (el.tagName === 'SPAN' && el.matches(RESPONSIVE_SPAN_SELECTOR));
+    return INLINE_TAGS.has(el.tagName) || (el.tagName === 'SPAN' && el.matches(INLINE_SPAN_SELECTOR));
   }
 
   // 表示切り替え用のクラスが外れた後も、個別訳の除外・解除に追従する
@@ -2123,12 +2250,11 @@
 
   // 文の外端にある空白は元の位置に残す。文中では独立した空白ノードも含めて
   // 原文の空白を取り除き、訳文の区切りに合わせる
-  function writeResponsiveSpan({ node, leading, trailing, atStart, atEnd }, text) {
+  function writeResponsiveSpan({ node, leading, trailing, atStart, atEnd }, text, exact) {
     if (!atStart) leading.forEach((space) => setNodeValue(space, ''));
     if (!atEnd) trailing.forEach((space) => setNodeValue(space, ''));
-    const prefix = atStart ? node.nodeValue.match(/^\s*/)[0] : '';
-    const suffix = atEnd ? node.nodeValue.match(/\s*$/)[0] : '';
-    setNodeValue(node, prefix + text + suffix);
+    const [prefix, , suffix] = globalThis.GitHubUITranslator.splitEdgeSpaces(node.nodeValue, exact);
+    setNodeValue(node, (atStart ? prefix : '') + text + (atEnd ? suffix : ''));
   }
 
   function* mixedTextNodes(root) {
@@ -2179,13 +2305,17 @@
     // <br>の前後でグループを分け、訳文を書き込むときに改行をまたがないようにする
     const gaps = [[[]]];
     const inlines = [];
+    // keyは固定の文、nameKeyは変数入りのキーとの照合に使う。違うのは、タグの内側の端にある全角スペースの扱いだけ。
+    // 固定の文では区切りとしてタグの外に出し、変数入りのキーでは名前の一部として中に残す
     let key = '';
+    let nameKey = '';
     let textCount = 0;
-    let afterControl = false;
+    let afterLeadingControl = false;
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
         gaps.at(-1).at(-1).push(child);
         key += sourceText(child);
+        nameKey += sourceText(child);
         if (child.nodeValue.trim()) textCount++;
       } else if (child.nodeType === Node.ELEMENT_NODE && isInlineElement(child)) {
         // アイコン用svg等は無視し、文言を持つテキストノードが1つだけの要素に限る
@@ -2208,21 +2338,24 @@
         const raw = tag === 'span'
           ? leading.map(sourceText).join('') + sourceText(label) + trailing.map(sourceText).join('')
           : sourceText(label);
-        const text = raw.trim();
-        inlines.push({ tag, element: child, node: label, text, leading, trailing });
+        const [before, text, after] = globalThis.GitHubUITranslator.splitEdgeSpaces(raw, true);
+        const [nameBefore, nameText, nameAfter] = globalThis.GitHubUITranslator.splitEdgeSpaces(raw, false);
+        inlines.push({ tag, element: child, node: label, text, nameText, leading, trailing });
         gaps.push([[]]);
         // 要素内側の前後空白は表示上タグの外側の空白と同じなので、キーではタグの外に出す
-        key += `${raw.match(/^\s*/)[0]}<${tag}>${text}</${tag}>${raw.match(/\s*$/)[0]}`;
+        key += `${before}<${tag}>${text}</${tag}>${after}`;
+        nameKey += `${nameBefore}<${tag}>${nameText}</${tag}>${nameAfter}`;
       } else if (child.nodeType === Node.ELEMENT_NODE && child.tagName === 'BR') {
         // キーでは改行を空白として扱い、書き込み先は改行の前後で分ける
         gaps.at(-1).push([]);
         key += ' ';
+        nameKey += ' ';
       } else if (!key.trim() && child.nodeType === Node.ELEMENT_NODE &&
-          child.matches('input:is([type="checkbox"], [type="radio"], [type="hidden"])')) {
-        // <label>の先頭に入ったチェックボックス等は文の一部ではないので飛ばす。
-        // 手前の空白には訳文を書き込まず、入力欄の後ろのテキストノードから文を始める
+          child.matches('svg, input:is([type="checkbox"], [type="radio"], [type="hidden"])')) {
+        // 先頭に入ったアイコンや、<label>のチェックボックス等は文の一部ではないので飛ばす。
+        // 手前の空白には訳文を書き込まず、その後ろのテキストノードから文を始める
         gaps[0] = [[]];
-        afterControl = true;
+        afterLeadingControl = true;
       } else if (child.nodeType !== Node.COMMENT_NODE) {
         return;
       }
@@ -2231,13 +2364,21 @@
     // Reactは "Update " と "comment" のように、1つの要素の中にテキストノードを分けて
     // 作ることがあり、個別に引くと一致した片方だけが訳されて「更新 comment」になるため。
     // テキストノードが1つだけなら、あとの個別の翻訳で足りる
-    if (textCount === 0 || (inlines.length === 0 && textCount < 2)) return;
+    // 文言がすべてインライン要素の中にある場合は、ふつうはリンク等が並んでいるだけで文ではない。
+    // 文の一部と分かっている<span>を含むとき（"<a>Answered</a> <span>by</span> <a>名前</a>"）だけ照合する
+    if (textCount === 0 && !(inlines.length > 1 && inlines.some(({ tag }) => tag === 'span'))) return;
+    if (inlines.length === 0 && textCount < 2) return;
     if (inlines.length) inlineSentences.add(el);
 
     // 大半の要素は辞書に載らないため、重い除外判定より先に辞書を引く
-    const dictKey = normalizeText(key);
-    const translated = dict[dictKey];
-    if (!translated || isExcludedElement(el)) return;
+    // 変数入りのキーで一致したときは、dictKeyは "{user}" を含むキー、translatedは名前を入れた訳文になる
+    const source = normalizeText(key);
+    const found = globalThis.GitHubUITranslator.findTranslation(dict, source, nameKey);
+    if (!found || isExcludedElement(el)) return;
+    const { dictKey, translation: translated, exact } = found;
+    // 訳文に入る名前は元の空白のままなので、空白をそろえて比べる。「英語のまま表示」なら書き換えない
+    const changed = normalizeText(translated) !== (exact ? source : normalizeText(nameKey));
+    if (!exact) inlines.forEach((inline) => { inline.text = inline.nameText; });
 
     const parts = [];
     const pieces = [];
@@ -2266,16 +2407,23 @@
     }
     if (hasExcludedInlineText(inlineParents)) return;
     const targets = [];
-    if (translated !== dictKey) {
+    if (changed) {
       for (const [i, groups] of gaps.entries()) {
         const textGroups = groups.filter((nodes) => nodes.some((node) => node.nodeValue.trim()));
         // 同じ区間の改行の両側に原文がある場合、単一の訳文を安全に分割できない
         if (textGroups.length > 1) return;
         const target = textGroups[0] || (groups.length === 1 ? groups[0] : []);
-        if (parts[i].trim() && target.length === 0) return;
-        // タグ間に書き込み先がないときだけ、訳文の区切りを片方のspanに持たせる。
-        // <br>があれば改行自体が区切りになる
-        if (!target.length && groups.length === 1 && parts[i] && i > 0 && i < inlines.length) {
+        // タグ間の空白がタグの内側にあるときは、区切りを書き込めるノードが外側にない。
+        // 文字を足せるのは常に表示される固定文のspanだけ。リンクや名前の中には入れない
+        if (!target.length && parts[i].trim()) {
+          if (groups.length !== 1 || i === 0 || i === inlines.length) return;
+          if (inlines[i - 1].element.matches(VISIBLE_INLINE_SPAN_SELECTOR)) {
+            pieces[i - 1].text += parts[i];
+          } else if (inlines[i].element.matches(VISIBLE_INLINE_SPAN_SELECTOR)) {
+            pieces[i].text = parts[i] + pieces[i].text;
+          } else return;
+        } else if (!target.length && groups.length === 1 && parts[i] && i > 0 && i < inlines.length) {
+          // 空白だけなら表示切り替え用のspanにも持たせられる。<br>は改行自体が区切りになる
           const left = inlines[i - 1];
           const right = inlines[i];
           // span以外のタグは内側の空白が原文のまま残るため、二重に足さない
@@ -2303,27 +2451,31 @@
       singleOriginals.delete(node);
     }
     const entries = nodes.map((node) => ({ node, owner: el, parent: node.parentElement, original: node.nodeValue }));
-    if (translated !== dictKey) {
+    if (changed) {
+      const edgeSpaces = (text) => globalThis.GitHubUITranslator.splitEdgeSpaces(text, exact);
       // 隣の要素と文字が詰まらないように、書き換える区間の外端の空白を残す。
       // spanが隠れても区切りが残るよう、タグの外側の空白は外側に書き戻す
       if (inlines.length === 0) {
-        parts[0] = key.replace(key.trim(), () => parts[0]);
+        const [before, , after] = edgeSpaces(key);
+        parts[0] = before + parts[0] + after;
       } else if (inlines.some(({ tag }) => tag === 'span')) {
         const first = targets[0].map((node) => node.nodeValue).join('');
         const last = targets.at(-1).map((node) => node.nodeValue).join('');
         inlines[0].atStart = !first.trim() && !parts[0].trim();
         inlines.at(-1).atEnd = !last.trim() && !parts.at(-1).trim();
-        parts[0] = first.match(/^\s*/)[0] + parts[0];
-        parts[parts.length - 1] += last.match(/\s*$/)[0];
-      } else if (afterControl) {
-        // チェックボックスと文言の間の空白を残す
-        parts[0] = targets[0].map((node) => node.nodeValue).join('').match(/^\s*/)[0] + parts[0];
+        parts[0] = edgeSpaces(first)[0] + parts[0];
+        // 空白だけの区間は、全体が前の空白になる
+        const [before, , after] = edgeSpaces(last);
+        parts[parts.length - 1] += last.trim() ? after : before + after;
+      } else if (afterLeadingControl) {
+        // アイコンやチェックボックスと文言の間の空白を残す
+        parts[0] = edgeSpaces(targets[0].map((node) => node.nodeValue).join(''))[0] + parts[0];
       }
       targets.forEach((nodes, i) => nodes.forEach((node, j) => setNodeValue(node, j === 0 ? parts[i] : '')));
       inlines.forEach((inline, i) => {
         const { tag, node, text } = inline;
         if (tag === 'span') {
-          writeResponsiveSpan(inline, pieces[i].text);
+          writeResponsiveSpan(inline, pieces[i].text, exact);
         } else {
           setNodeValue(node, node.nodeValue.replace(text, () => pieces[i].text));
         }
@@ -2370,34 +2522,34 @@
     return text.trim().replace(/\s+/g, ' ');
   }
 
-  // textを訳すときに引く辞書のキーを返す。なければnull。Alt+クリックで編集する項目は、
-  // 画面上の文字全体ではなくこのキーにする（"Target: main" は "Target:" の項目で訳すため）
-  function lookupKey(text, el, dict) {
+  // textの訳を引き、辞書のキーと訳文を返す。なければnull
+  function lookupEntry(text, el, dict) {
     const key = normalizeText(text);
-    if (!key) return null;
-    if (dict[key]) return key;
+    const found = globalThis.GitHubUITranslator.findTranslation(dict, key, text);
+    if (found) return found;
     // リリース作成画面のTargetボタンは固定ラベルとユーザーが選択したブランチ名を
     // 1つの文字列（例: "Target: main"）に結合する。完全一致の原則を保ちつつ、
     // 用途を限定して固定の接頭辞だけを訳し、選択値は原文のまま保持する
-    if (dict['Target:'] && /^Target:\s+.+$/.test(key) && el.closest('.js-release-target-wrapper')) return 'Target:';
+    const target = dict['Target:'] && key.match(/^Target:\s+(.+)$/);
+    if (target && el.closest('.js-release-target-wrapper')) {
+      return { dictKey: 'Target:', translation: `${dict['Target:']} ${target[1]}`, exact: true };
+    }
     return null;
   }
 
-  function lookup(text, el, dict) {
-    const key = lookupKey(text, el, dict);
-    if (key === null) return null;
-    const normalized = normalizeText(text);
-    if (key === normalized) return dict[key];
-    // "Target: main" -> "<Target:の訳> main"
-    return `${dict[key]} ${normalized.match(/^Target:\s+(.+)$/)[1]}`;
+  // Alt+クリックで編集する項目は、画面上の文字全体ではなく辞書のキーにする
+  // （"Target: main" は "Target:"、名前を含む文は "{user}" などの変数入りのキーの項目で訳すため）
+  function lookupKey(text, el, dict) {
+    return lookupEntry(text, el, dict)?.dictKey ?? null;
   }
 
   // 前後の空白は残したまま訳文に置き換えた値を返す。辞書に一致しなければnull。
-  // 置換対象は正規化前のtrim結果なので、値の中の余分な改行も訳文で解消される
+  // 前後の空白を除いた全体を置き換えるので、値の中の余分な改行も訳文で解消される
   function translateValue(value, el, dict) {
-    const translated = lookup(value, el, dict);
-    // 置換文字列中の "$&" 等が特殊解釈されないよう関数形式で渡す
-    return translated ? value.replace(value.trim(), () => translated) : null;
+    const found = lookupEntry(value, el, dict);
+    if (!found?.translation) return null;
+    const [before, , after] = globalThis.GitHubUITranslator.splitEdgeSpaces(value, found.exact);
+    return before + found.translation + after;
   }
 
   // 属性値の翻訳。書き込みは値が変わるときだけ（理由はsetNodeValueを参照）
@@ -2503,9 +2655,13 @@
   }
 
   function translateElement(el, dict) {
-    translateAttribute(el, 'aria-label', dict);
+    // 見出しごと除外すると中のツールチップも訳されなくなるため、aria-labelだけを対象から外す
+    if (!el.matches(USER_MENU_HEADING_SELECTOR)) translateAttribute(el, 'aria-label', dict);
     // placeholder属性もテキストノードではないため個別に処理する
     translateAttribute(el, 'placeholder', dict);
+    // クリックしたときにGitHubがconfirm()で表示する確認文。表示にしか使われず、送信もされないので、
+    // nameを持つ送信ボタンでも訳す
+    translateAttribute(el, 'data-confirm', dict);
 
     // <select>の<option>群（国名一覧など巨大な参照データ）は翻訳対象外
     if (el.tagName === 'SELECT') return;
@@ -2948,6 +3104,14 @@
       if (isPaused() || reloadPendingPath !== null) return;
       for (const mutation of mutations) {
         const element = mutation.type === 'characterData' ? mutation.target.parentElement : mutation.target;
+        // 同じボタンで確認文だけが差し替わる場合もある。ページ側の変更なので、前回の訳の記録を外す
+        if (mutation.attributeName === 'data-confirm') {
+          writtenAttributes.get(element)?.delete('data-confirm');
+          if (element.hasAttribute('data-confirm') && element.matches(getAllowlistSelector())) {
+            addPendingRoot(element);
+          }
+          continue;
+        }
         // <a><span>…</span></a> の内側や除外対象のcodeだけが変わった場合も、
         // 最寄りの許可リスト要素からの走査では届かない外側の文を引き直す。
         for (let el = element; el; el = el.parentElement) {
@@ -3054,8 +3218,13 @@
       for (const root of roots) {
         if (root.isConnected) translateAll(root, dict);
       }
-      const records = observer.takeRecords()
-        .filter((record) => !(record.type === 'characterData' && selfWrittenNodes.has(record.target)));
+      const records = observer.takeRecords().filter((record) => {
+        if (record.type === 'characterData') return !selfWrittenNodes.has(record.target);
+        if (record.attributeName === 'data-confirm') {
+          return !isOwnAttribute(record.target, 'data-confirm', record.target.getAttribute('data-confirm'));
+        }
+        return true;
+      });
       selfWrittenNodes.clear();
       if (records.length > 0) handleMutations(records);
     }
@@ -3065,7 +3234,7 @@
       childList: true,
       subtree: true,
       characterData: true,
-      attributeFilter: ['class']
+      attributeFilter: ['class', 'data-confirm']
     });
 
     // 初回やリロードの取り消し後に、監視を始めていないhydration待ちパーシャルも拾う

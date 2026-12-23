@@ -1507,6 +1507,15 @@ describe('タグ付き訳文の文字の位置', () => {
   const shared = loadShared();
   const SOURCE = 'Making a note in your <a>organization README</a>';
 
+  it('どの言語でも同梱の訳文をそのまま編集画面で検証できる', () => {
+    for (const { code } of JSON.parse(readRepoFile('languages.json')).languages) {
+      const { translations } = JSON.parse(shared.stripJsonComments(readRepoFile(`dictionaries/${code}.json`)));
+      for (const [source, translation] of Object.entries(translations)) {
+        assert.equal(shared.validateTranslation(source, translation), null, `${code}: ${source}`);
+      }
+    }
+  });
+
   it('原文で文字がない位置（文末）に文字を置いた訳文は、保存前にエラーにする', () => {
     assert.equal(shared.validateTranslation(SOURCE, '<a>OrganizationのREADME</a>にメモを残す。'), 'userDictErrorTagPosition');
     assert.equal(shared.validateTranslation(SOURCE, 'メモを残す: <a>OrganizationのREADME</a>'), null);
@@ -1517,6 +1526,7 @@ describe('タグ付き訳文の文字の位置', () => {
     assert.equal(shared.validateTranslation(source, '詳細は<a>ドキュメント</a>と<code>x</code>'), 'userDictErrorTagPosition');
     assert.equal(shared.validateTranslation(source, '<a>ドキュメント</a>と<code>x</code> '), null);
     assert.equal(shared.validateTranslation('<a>A</a><a>B</a>', '<a>A</a>、<a>B</a>'), 'userDictErrorTagPosition');
+    assert.equal(shared.validateTranslation('<span>A</span> <span>B</span>', '<span>A</span>と<span>B</span>'), null);
   });
 
   it('保存済みの反映できない訳文は無視し、同梱の訳を使う', () => {
@@ -1617,6 +1627,45 @@ describe('Targetボタンの編集', () => {
     assert.ok(host);
     assert.equal(host.shadowRoot.querySelector('textarea').value, 'ターゲット:');
     assert.match(host.shadowRoot.textContent, /Target:/);
+  });
+});
+
+describe('変数入りのキーの訳文', () => {
+  const shared = loadShared();
+  const SOURCE = 'Export data for {user}';
+  const BUNDLED = { [SOURCE]: '{user} のデータを書き出す' };
+
+  it('ユーザー名のリンクを変えた訳は保存せず、保存済みでも同梱の訳を使う', () => {
+    const source = '<a>Answered</a> <span>by</span> <a>{user}</a>';
+    const base = '<a>回答済み</a> <span>回答者:</span> <a>{user}</a>';
+    const t = base.replace('{user}', '@{user}');
+    assert.equal(shared.updateUserEntry({}, source, base, t).error, 'userDictErrorNameLink');
+    assert.equal(shared.mergeDictionaries({ [source]: base }, { [source]: { t, base } }).dictionary[source], base);
+    assert.equal(shared.validateTranslation(source, base.replace('回答済み', '回答あり')), null);
+    assert.equal(shared.validateTranslation('<a>{user}</a> and <a>{user2}</a>', '<a>{user2}</a> と <a>{user}</a>'), 'userDictErrorNameLink');
+  });
+
+  it('変数が抜けた訳文や、原文にない変数を足した訳文はエラーにする', () => {
+    assert.equal(shared.validateTranslation(SOURCE, 'データを書き出す'), 'userDictErrorVariables');
+    assert.equal(shared.validateTranslation('Code', '{user} のコード'), 'userDictErrorVariables');
+    // 対応していない変数は、そのまま画面に表示されてしまう
+    assert.equal(shared.validateTranslation(SOURCE, '{user} をエクスポート {name}'), 'userDictErrorVariables');
+    assert.equal(shared.validateTranslation('Code', '{name} のコード'), 'userDictErrorVariables');
+    assert.equal(shared.validateTranslation(SOURCE, '{user} をエクスポート'), null);
+  });
+
+  it('ユーザー辞書の訳と「英語のまま表示」を、名前を含む文に反映する', async () => {
+    const open = (t) => loadPage({
+      url: `${REPO_URL}/settings`,
+      body: '<nav><span id="x">Export data for octocat</span></nav>',
+      dict: BUNDLED,
+      settings: { [`userDict:ja:${SOURCE}`]: { t, base: BUNDLED[SOURCE] } }
+    });
+    for (const [t, expected] of [['{user} をエクスポート', 'octocat をエクスポート'], [null, 'Export data for octocat']]) {
+      const page = await open(t);
+      assert.equal(page.text('#x'), expected);
+      page.close();
+    }
   });
 });
 

@@ -105,6 +105,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - 在 GitHub 上按住 Alt（Mac 上為 Option）並點擊已翻譯的文字，即可開啟編輯器。可以修改譯文、選擇「以英文顯示（不翻譯）」或還原為內建譯文。儲存後，目前分頁會重新載入；其他已開啟的 GitHub 分頁在重新載入後套用變更。可以在彈出視窗中關閉此功能。
 - 選項頁面（也可透過彈出視窗中的「管理我的譯文」開啟）會列出所選語言的全部內建項目，可以搜尋、編輯、僅顯示已編輯項目以及重設。
 - 我的譯文只能覆寫內建字典中已有的項目，不能新增項目。譯文僅儲存在此裝置上（`storage.local`）。如需備份或移轉到其他瀏覽器，請使用選項頁面的匯出／匯入功能。
+- 編輯「3 comments」的譯文時，編輯器會將原文顯示為 `{count} comments`。請在譯文中保留 `{count}`。只要符合這個鍵，不同的留言數都會使用修改後的譯文。請原樣保留 `<a>{user}</a>` 這類只包含名稱的連結。
 - 選擇「在 GitHub 上提出建議」會開啟本儲存庫的翻譯請求表單，並預先填好你的建議（可逐筆提交，或一次提交最多 20 筆所選項目）。建議內容包含在頁面 URL 中，因此開啟表單時就會傳送到 GitHub。只有在你檢查並親自提交表單後，才會建立並公開 Issue。不需要權杖，也不會包含你正在瀏覽的頁面 URL。
 
 ## 自訂字典
@@ -117,22 +118,26 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
   "language": "ja",
   "name": "日本語",
   "translations": {
-    // ==== リポジトリナビゲーション ====
+    // ==== 儲存庫導覽 ====
     "Code": "コード",
-    "Issues": "イシュー"
+    "Issues": "イシュー",
+    // ==== 討論詳細資料 ====
+    "1 comment": "1 件のコメント",
+    "{count} comments": "{count} 件のコメント"
   }
 }
 ```
 
 - 字典檔案採用帶有 `//` 行註解的 JSON（類似 JSONC）。僅支援整行註解，不支援在值後新增行尾註解。標準的 `JSON.parse` 和 `fetch().json()` 無法解析註解，因此擴充功能會先移除註解行再解析檔案。
-- 字典的鍵必須與原始英文文字**完全一致**。比對前，擴充功能會移除開頭和結尾的空白，並將包含換行符號在內的連續空白合併為一個空格。此規則適用於可見文字和 `aria-label`、`placeholder`、按鈕的 `value`、`data-disable-with` 等屬性值。字典的鍵本身不得包含首尾空白。
+- 擴充功能會先整理空白，再尋找與原文完全相符的鍵。比對前，擴充功能會移除開頭和結尾的空白，並將包含換行符號在內的連續空白合併為一個空格。此規則適用於可見文字和 `aria-label`、`placeholder`、按鈕的 `value`、`data-disable-with`、`data-confirm` 等屬性值。字典的鍵本身不得包含首尾空白。
+- 若沒有完全相符的鍵，擴充功能會用整理空白前的整段原文比對含有變數的鍵。固定部分的一個空格也能比對換行符號和連續空白。分類名稱（`{category}`）中的連續空格和全形空格會原樣保留。
 - 編輯字典後，請重新載入擴充功能：Chrome 使用 `chrome://extensions`，Edge 使用 `edge://extensions`，Firefox 使用 `about:debugging`。
 
 ### 新增語言
 
 1. 按照相同格式新增 `dictionaries/<code>.json`（例如 `dictionaries/en.json`）。
 2. 將 `{ "code": "<code>", "name": "<display name>" }` 新增到 `languages.json`。彈出視窗和選項頁面都會讀取此共用清單。
-3. 執行 `node scripts/validate.mjs`，檢查字典格式、重複鍵、中繼資料、內建字典之間的鍵一致性、自我對應、翻譯鏈以及不收斂的迴圈。
+3. 執行 `node scripts/validate.mjs`，檢查字典格式、重複鍵、變數和行內標籤、中繼資料、內建字典之間的鍵一致性、自我對應、翻譯鏈以及不收斂的迴圈。
 
 彈出視窗、選項頁面以及擴充功能中繼資料使用瀏覽器擴充功能的 `_locales` 機制，與 GitHub 翻譯字典相互獨立。如果還要為擴充功能自身的介面新增語言，請建立 `_locales/<code>/messages.json`，並確保其訊息鍵與 `_locales/en/messages.json` 一致。
 
@@ -141,12 +146,12 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ```text
 github-ui-translator/
 ├─ manifest.json
-├─ shared.js        # 共用語言清單和擴充功能介面在地化輔助函式
+├─ shared.js        # 字典查詢、語言清單和擴充功能介面在地化
 ├─ languages.json   # 內建的 GitHub 翻譯語言
 ├─ background.js    # 管理 Enterprise 權限、註冊內容指令碼及載入字典
 ├─ content.js       # 使用允許清單掃描 DOM 的翻譯引擎
 ├─ popup.html/js    # 帶有翻譯開關的工具列彈出視窗
-├─ options.html/js  # 字典資訊和版本顯示
+├─ options.html/js  # 使用者字典、排除項目和 Enterprise 設定
 ├─ _locales/        # 在地化的彈出視窗、選項頁面和擴充功能中繼資料訊息
 ├─ dictionaries/
 │  ├─ ja.json       # 日語字典
@@ -163,7 +168,12 @@ github-ui-translator/
 │  ├─ translation-scope.md     # 英文版
 │  └─ translation-scope.ja.md  # 日文版
 ├─ scripts/
-│  └─ validate.mjs  # 字典和在地化驗證
+│  ├─ contributors.mjs   # 檢查翻譯貢獻者資訊
+│  ├─ inline-text.mjs    # 檢查行內標籤前後的文字位置
+│  ├─ manifest-for.mjs   # 依瀏覽器產生資訊清單
+│  ├─ validate.mjs       # 字典和在地化驗證
+│  └─ variables.mjs      # 檢查字典變數
+├─ test/            # 自動化測試
 └─ icons/
 ```
 

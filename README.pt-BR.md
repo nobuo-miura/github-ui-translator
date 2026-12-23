@@ -105,6 +105,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Use Alt+clique (Option+clique no Mac) em um texto traduzido no GitHub para abrir um editor. Você pode alterar a tradução, escolher "Mostrar em inglês (não traduzir)" ou restaurar a tradução incluída. Ao salvar, a aba atual é recarregada; nas outras abas abertas do GitHub, a alteração é aplicada ao recarregá-las. Isso pode ser desativado no pop-up.
 - A página de opções (também aberta por "Gerenciar suas traduções" no pop-up) lista todos os textos incluídos do idioma selecionado. Você pode pesquisar, editar, mostrar somente os editados e redefini-los.
 - Suas traduções substituem apenas textos incluídos existentes; não é possível adicionar textos novos. Elas são salvas somente neste dispositivo (`storage.local`). Use Exportar / Importar na página de opções para fazer backup ou levá-las para outro navegador.
+- Ao editar a tradução de `3 comments`, você verá `{count} comments` como texto original. Mantenha `{count}` na tradução. A alteração vale para todas as quantidades que correspondem a essa chave. Deixe intactos os links que contêm apenas um nome, como `<a>{user}</a>`.
 - "Sugerir no GitHub" abre o formulário de solicitação de tradução deste repositório com sua sugestão preenchida, um texto por vez ou até 20 textos selecionados de uma vez. Sua sugestão vai na URL da página, então ela é enviada ao GitHub quando o formulário é aberto. Nenhuma issue é criada nem publicada até que você revise o formulário e o envie por conta própria. Nenhum token é necessário, e a URL da página que você estava vendo não é incluída.
 
 ## Personalização do dicionário
@@ -119,20 +120,24 @@ As entradas são agrupadas por tela do GitHub (navegação do repositório, conf
   "translations": {
     // ==== Navegação do repositório ====
     "Code": "コード",
-    "Issues": "イシュー"
+    "Issues": "イシュー",
+    // ==== Detalhes da discussão ====
+    "1 comment": "1 件のコメント",
+    "{count} comments": "{count} 件のコメント"
   }
 }
 ```
 
 - O arquivo usa JSON com comentários de linha `//` (estilo JSONC). Somente comentários que ocupam a linha inteira são aceitos; comentários depois de um valor na mesma linha não são compatíveis. Como `JSON.parse` e `fetch().json()` não processam comentários, a extensão remove as linhas comentadas antes de analisar o arquivo.
-- As chaves do dicionário precisam corresponder **exatamente** ao texto original em inglês. Antes da comparação, a extensão remove os espaços no início e no fim e reduz sequências de espaços, incluindo quebras de linha, a um único espaço. Isso vale para o texto visível e os valores de atributos como `aria-label`, `placeholder`, `value` de botões e `data-disable-with`. As próprias chaves do dicionário não podem conter espaços no início ou no fim.
+- A extensão procura primeiro uma correspondência exata após normalizar os espaços em branco. Antes da comparação, a extensão remove os espaços no início e no fim e reduz sequências de espaços, incluindo quebras de linha, a um único espaço. Isso vale para o texto visível e os valores de atributos como `aria-label`, `placeholder`, `value` de botões, `data-disable-with` e `data-confirm`. As próprias chaves do dicionário não podem conter espaços no início ou no fim.
+- Se não houver correspondência exata, a extensão compara todo o texto original com as chaves que contêm variáveis. Um espaço na parte fixa também corresponde a quebras de linha e a vários espaços seguidos. Os espaços consecutivos e ideográficos no nome da categoria (`{category}`) são preservados.
 - Depois de editar o dicionário, recarregue a extensão em `chrome://extensions` no Chrome, `edge://extensions` no Edge ou `about:debugging` no Firefox.
 
 ### Adição de um idioma
 
 1. Adicione `dictionaries/<code>.json` (por exemplo, `dictionaries/en.json`) no mesmo formato.
 2. Adicione `{ "code": "<code>", "name": "<display name>" }` a `languages.json`. O pop-up e a página de opções carregam essa lista compartilhada.
-3. Execute `node scripts/validate.mjs` para verificar o formato dos dicionários, chaves duplicadas, metadados, igualdade das chaves entre os dicionários incluídos, automapeamentos, cadeias de tradução e ciclos que não convergem.
+3. Execute `node scripts/validate.mjs` para verificar o formato dos dicionários, chaves duplicadas, variáveis e tags inline, metadados, igualdade das chaves entre os dicionários incluídos, automapeamentos, cadeias de tradução e ciclos que não convergem.
 
 O pop-up, a página de opções e os metadados da extensão usam o mecanismo `_locales` das extensões de navegador, independentemente dos dicionários de tradução do GitHub. Para adicionar um idioma também à interface da extensão, crie `_locales/<code>/messages.json` com as mesmas chaves de mensagem de `_locales/en/messages.json`.
 
@@ -141,12 +146,12 @@ O pop-up, a página de opções e os metadados da extensão usam o mecanismo `_l
 ```text
 github-ui-translator/
 ├─ manifest.json
-├─ shared.js        # Lista compartilhada de idiomas e utilitários de localização da interface
+├─ shared.js        # Consulta ao dicionário, lista de idiomas e localização da interface
 ├─ languages.json   # Idiomas incluídos para a tradução do GitHub
 ├─ background.js    # Permissões do Enterprise, registro de scripts de conteúdo e carregamento de dicionários
 ├─ content.js       # Mecanismo de tradução que percorre o DOM usando uma lista de permissões
 ├─ popup.html/js    # Pop-up da barra de ferramentas com o botão de tradução
-├─ options.html/js  # Informações dos dicionários e exibição da versão
+├─ options.html/js  # Dicionário do usuário, exclusões e configurações do Enterprise
 ├─ _locales/        # Mensagens localizadas do pop-up, das opções e dos metadados
 ├─ dictionaries/
 │  ├─ ja.json       # Dicionário japonês
@@ -163,7 +168,12 @@ github-ui-translator/
 │  ├─ translation-scope.md     # Versão em inglês
 │  └─ translation-scope.ja.md  # Versão em japonês
 ├─ scripts/
-│  └─ validate.mjs  # Validação dos dicionários e da localização
+│  ├─ contributors.mjs   # Verificação dos créditos de tradução
+│  ├─ inline-text.mjs    # Posição do texto ao redor das tags inline
+│  ├─ manifest-for.mjs   # Geração de manifestos por navegador
+│  ├─ validate.mjs       # Validação dos dicionários e da localização
+│  └─ variables.mjs      # Validação das variáveis do dicionário
+├─ test/            # Testes automatizados
 └─ icons/
 ```
 

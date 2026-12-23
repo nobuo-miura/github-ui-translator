@@ -105,6 +105,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Alt+Klick (auf dem Mac Wahltaste+Klick) auf übersetzten Text in GitHub öffnet einen Editor. Dort kannst du die Übersetzung ändern, „Auf Englisch anzeigen (nicht übersetzen)“ wählen oder zur mitgelieferten Übersetzung zurückkehren. Beim Speichern wird der aktuelle Tab neu geladen; in anderen geöffneten GitHub-Tabs wird die Änderung nach dem Neuladen übernommen. Die Funktion lässt sich im Popup ausschalten.
 - Die Optionsseite (auch über „Eigene Übersetzungen verwalten“ im Popup erreichbar) listet alle mitgelieferten Texte der gewählten Sprache auf. Du kannst suchen, bearbeiten, nur bearbeitete Texte anzeigen und sie zurücksetzen.
 - Eigene Übersetzungen überschreiben nur vorhandene mitgelieferte Texte; neue Texte können nicht hinzugefügt werden. Sie werden nur auf diesem Gerät gespeichert (`storage.local`). Mit Exportieren / Importieren auf der Optionsseite kannst du sie sichern oder in einen anderen Browser übernehmen.
+- Wenn du die Übersetzung von `3 comments` bearbeitest, zeigt der Editor `{count} comments` als Original an. Behalte `{count}` in der Übersetzung bei. Die Änderung gilt für alle Zahlen, die zu diesem Schlüssel passen. Lass Links, die nur einen Namen enthalten, etwa `<a>{user}</a>`, unverändert.
 - „Auf GitHub vorschlagen“ öffnet das Formular für Übersetzungsanfragen dieses Repositorys mit deinem Vorschlag – einzeln oder bis zu 20 ausgewählte Texte auf einmal. Dein Vorschlag steht in der URL der Seite und wird daher beim Öffnen des Formulars an GitHub übertragen. Ein Issue wird erst erstellt und veröffentlicht, wenn du das Formular geprüft und selbst abgeschickt hast. Es ist kein Token nötig, und die URL der angezeigten Seite wird nicht übernommen.
 
 ## Wörterbuch anpassen
@@ -119,20 +120,24 @@ Die Einträge sind nach GitHub-Seiten gruppiert (Repository-Navigation, Reposito
   "translations": {
     // ==== Repository-Navigation ====
     "Code": "コード",
-    "Issues": "イシュー"
+    "Issues": "イシュー",
+    // ==== Diskussionsdetails ====
+    "1 comment": "1 件のコメント",
+    "{count} comments": "{count} 件のコメント"
   }
 }
 ```
 
 - Die Datei ist JSON mit `//`-Zeilenkommentaren (JSONC-Stil). Unterstützt werden nur vollständige Kommentarzeilen, nicht jedoch Kommentare hinter einem Wert. Da `JSON.parse` und `fetch().json()` keine Kommentare unterstützen, entfernt die Erweiterung die Kommentarzeilen vor dem Einlesen.
-- Wörterbuchschlüssel müssen **exakt** dem englischen Originaltext entsprechen. Vor dem Abgleich entfernt die Erweiterung bei sichtbarem Text und bei Attributwerten wie `aria-label`, `placeholder`, `value` von Schaltflächen und `data-disable-with` Leerraum am Anfang und Ende. Aufeinanderfolgende Leerzeichen und Zeilenumbrüche fasst sie zu einem Leerzeichen zusammen. Die Wörterbuchschlüssel selbst dürfen keine führenden oder nachgestellten Leerzeichen enthalten.
+- Die Erweiterung sucht zuerst nach einer exakten Übereinstimmung, nachdem sie die Leerzeichen vereinheitlicht hat. Vor dem Abgleich entfernt die Erweiterung bei sichtbarem Text und bei Attributwerten wie `aria-label`, `placeholder`, `value` von Schaltflächen, `data-disable-with` und `data-confirm` Leerraum am Anfang und Ende. Aufeinanderfolgende Leerzeichen und Zeilenumbrüche fasst sie zu einem Leerzeichen zusammen. Die Wörterbuchschlüssel selbst dürfen keine führenden oder nachgestellten Leerzeichen enthalten.
+- Gibt es keinen exakten Treffer, vergleicht die Erweiterung den gesamten Originaltext mit Schlüsseln, die Variablen enthalten. Ein Leerzeichen im festen Text steht auch für Zeilenumbrüche und mehrere Leerzeichen. Mehrfache und ideografische Leerzeichen im Kategorienamen `{category}` bleiben erhalten.
 - Lade die Erweiterung nach der Bearbeitung neu (`chrome://extensions` in Chrome, `edge://extensions` in Edge oder `about:debugging` in Firefox).
 
 ### Neue Sprache hinzufügen
 
 1. Lege `dictionaries/<code>.json` (z. B. `dictionaries/en.json`) im gleichen Format an.
 2. Ergänze `{ "code": "<code>", "name": "<display name>" }` in `languages.json`. Das Pop-up und die Optionsseite laden beide diese gemeinsame Liste.
-3. Führe `node scripts/validate.mjs` aus, um Wörterbuchformat, doppelte Schlüssel, Metadaten, die Schlüsselgleichheit aller enthaltenen Wörterbücher, Selbstzuordnungen, Übersetzungsketten und nicht konvergierende Zyklen zu prüfen.
+3. Führe `node scripts/validate.mjs` aus, um Wörterbuchformat, doppelte Schlüssel, Variablen und Inline-Tags, Metadaten, die Schlüsselgleichheit aller enthaltenen Wörterbücher, Selbstzuordnungen, Übersetzungsketten und nicht konvergierende Zyklen zu prüfen.
 
 Pop-up, Optionsseite und Erweiterungsmetadaten verwenden unabhängig von den GitHub-Übersetzungswörterbüchern den `_locales`-Mechanismus für Browsererweiterungen. Um auch die Oberfläche der Erweiterung in einer neuen Sprache anzubieten, lege zusätzlich `_locales/<code>/messages.json` mit denselben Nachrichtenschlüsseln wie `_locales/en/messages.json` an.
 
@@ -141,12 +146,12 @@ Pop-up, Optionsseite und Erweiterungsmetadaten verwenden unabhängig von den Git
 ```text
 github-ui-translator/
 ├─ manifest.json
-├─ shared.js        # Gemeinsame Sprachliste und Hilfsfunktionen zur Lokalisierung der Erweiterungsoberfläche
+├─ shared.js        # Wörterbuchsuche, Sprachliste und Lokalisierung der Erweiterung
 ├─ languages.json   # Enthaltene Sprachen für die GitHub-Übersetzung
 ├─ background.js    # Enterprise-Berechtigungen, Registrierung von Inhaltsskripten und Laden der Wörterbücher
 ├─ content.js       # Übersetzungsmodul, das das DOM anhand einer Positivliste durchsucht
 ├─ popup.html/js    # Symbolleisten-Pop-up mit Übersetzungsschalter
-├─ options.html/js  # Wörterbuchinformationen und Versionsanzeige
+├─ options.html/js  # Benutzerwörterbuch, Ausschlüsse und Enterprise-Einstellungen
 ├─ _locales/        # Lokalisierte Meldungen für Pop-up, Optionen und Erweiterungsmetadaten
 ├─ dictionaries/
 │  ├─ ja.json       # Japanisches Wörterbuch
@@ -163,7 +168,12 @@ github-ui-translator/
 │  ├─ translation-scope.md     # Englische Version
 │  └─ translation-scope.ja.md  # Japanische Version
 ├─ scripts/
-│  └─ validate.mjs  # Prüfung von Wörterbüchern und Lokalisierung
+│  ├─ contributors.mjs   # Prüfung der Angaben zu Mitwirkenden
+│  ├─ inline-text.mjs    # Textpositionen an Inline-Tags
+│  ├─ manifest-for.mjs   # Erstellung browserspezifischer Manifeste
+│  ├─ validate.mjs       # Prüfung von Wörterbüchern und Lokalisierung
+│  └─ variables.mjs      # Prüfung der Wörterbuchvariablen
+├─ test/            # Automatisierte Tests
 └─ icons/
 ```
 

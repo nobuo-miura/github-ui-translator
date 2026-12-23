@@ -105,6 +105,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Alt+click (Option+click on Mac) translated text on GitHub to open an editor. You can change the translation, choose "Show in English (do not translate)", or reset it to the bundled translation. Saving reloads the current tab; other open GitHub tabs show the change after you reload them. This can be turned off in the popup.
 - The options page (also opened from "Manage your translations" in the popup) lists every bundled string for the selected language. You can search, edit, show only edited strings, and reset them.
 - Your translations override only existing bundled strings; they cannot add new strings. They are saved only on this device (`storage.local`). Use Export / Import on the options page to back them up or move them to another browser.
+- When you edit the translation of `3 comments`, the editor shows `{count} comments` as the source. Keep `{count}` in the translation. Your edit applies to every count that matches this key. Leave links containing just a name, such as `<a>{user}</a>`, unchanged.
 - "Suggest on GitHub" opens this repository's translation request form with your suggestion filled in, one string at a time or up to 20 selected strings at once. Your suggestion is included in the page's URL, so it is sent to GitHub when the form opens. No issue is created or made public until you review the form and submit it yourself. No token is needed, and the URL of the page you were viewing is not included.
 
 ## Customizing the Dictionary
@@ -119,20 +120,24 @@ Entries are grouped into sections by GitHub screen (repository navigation, repos
   "translations": {
     // ==== Repository navigation ====
     "Code": "コード",
-    "Issues": "イシュー"
+    "Issues": "イシュー",
+    // ==== Discussion details ====
+    "1 comment": "1 件のコメント",
+    "{count} comments": "{count} 件のコメント"
   }
 }
 ```
 
 - The file is JSON with `//` line comments (JSONC-style). Only whole-line comments are supported — trailing comments after a value on the same line are not. The extension strips comment lines before parsing, since standard `JSON.parse`/`fetch().json()` do not support comments.
-- Dictionary keys must match the original English text exactly. For both visible text and attribute values such as `aria-label`, `placeholder`, button `value`, and `data-disable-with`, the extension trims leading and trailing whitespace and collapses runs of whitespace, including line breaks, to a single space before matching. Dictionary keys themselves must not contain leading or trailing whitespace.
+- The extension first looks for an exact match after normalizing whitespace. For both visible text and attribute values such as `aria-label`, `placeholder`, button `value`, `data-disable-with`, and `data-confirm`, the extension trims leading and trailing whitespace and collapses runs of whitespace, including line breaks, to a single space before matching. Dictionary keys themselves must not contain leading or trailing whitespace.
+- If there is no exact match, the extension matches the entire original text against keys with variables. A space in the fixed text also matches line breaks and runs of whitespace. Repeated spaces and ideographic spaces in a `{category}` name are preserved.
 - After editing the dictionary, reload the extension (`chrome://extensions` on Chrome, `edge://extensions` on Edge, or `about:debugging` on Firefox).
 
 ### Adding a new language
 
 1. Add `dictionaries/<code>.json` (e.g. `dictionaries/en.json`) in the same format.
 2. Add `{ "code": "<code>", "name": "<display name>" }` to `languages.json`. The popup and options page both load this shared list.
-3. Run `node scripts/validate.mjs` to check the dictionary format, duplicate keys, metadata, key parity with the other bundled dictionaries, self-mappings, translation chains, and non-converging cycles.
+3. Run `node scripts/validate.mjs` to check the dictionary format, duplicate keys, variables and inline tags, metadata, key parity with the other bundled dictionaries, self-mappings, translation chains, and non-converging cycles.
 
 The popup, options page, and extension metadata use the browser extension `_locales` mechanism independently of the GitHub translation dictionaries. To add a new language for the extension's own UI, also add `_locales/<code>/messages.json` with the same message keys as `_locales/en/messages.json`.
 
@@ -141,12 +146,12 @@ The popup, options page, and extension metadata use the browser extension `_loca
 ```text
 github-ui-translator/
 ├─ manifest.json
-├─ shared.js        # Shared language list and extension UI localization helpers
+├─ shared.js        # Dictionary lookup, language list, and extension UI localization
 ├─ languages.json   # Bundled GitHub translation languages
 ├─ background.js    # Enterprise permissions, content script registration, and dictionary loading
 ├─ content.js       # Translation engine that scans the DOM using an allowlist
 ├─ popup.html/js    # Toolbar popup with the translation toggle
-├─ options.html/js  # Dictionary information and version display
+├─ options.html/js  # User dictionary, exclusions, and Enterprise settings
 ├─ _locales/        # Localized popup, options, and extension metadata messages
 ├─ dictionaries/
 │  ├─ ja.json       # Japanese dictionary
@@ -163,7 +168,12 @@ github-ui-translator/
 │  ├─ translation-scope.md     # English version
 │  └─ translation-scope.ja.md  # Japanese version
 ├─ scripts/
-│  └─ validate.mjs  # Dictionary and localization validation
+│  ├─ contributors.mjs   # Translator credit checks
+│  ├─ inline-text.mjs    # Text placement around inline tags
+│  ├─ manifest-for.mjs   # Browser-specific manifest generation
+│  ├─ validate.mjs       # Dictionary and localization validation
+│  └─ variables.mjs      # Dictionary variable checks
+├─ test/            # Automated tests
 └─ icons/
 ```
 

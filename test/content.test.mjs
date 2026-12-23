@@ -1694,6 +1694,34 @@ describe('リポジトリ設定のインタラクション制限・コードレ�
     assert.equal(text('#delete'), '削除');
   });
 
+  it('個人設定のインタラクション制限・コードレビューの制限も訳す', async () => {
+    const translations = dict();
+    const find = (start) => Object.keys(translations).find((key) => key.startsWith(start));
+    const recent = find('Users that have recently created their account will be unable to interact with your');
+    page = await loadPage({
+      url: 'https://github.com/settings/interaction_limits', dict: translations,
+      body: `<li class="Box-row"><div class="pr-2"><p id="recent" class="note"> ${recent} </p>
+        <div class="d-flex"><span id="new"><svg></svg> New users </span></div></div>
+        <summary id="enable" class="btn" aria-label="Enable interaction limit to existing users">Enable</summary>
+        <summary id="prior" aria-label="Enable interaction limit to prior contributors">Enable</summary>
+        <summary id="collab" aria-label="Enable interaction limit to repository collaborators">Enable</summary></li>`
+    });
+    assert.equal(text('#recent'), translations[recent]);
+    assert.equal(text('#new'), '新規ユーザー');
+    assert.equal(page.document.querySelector('#enable').getAttribute('aria-label'), 'インタラクションを既存ユーザーに限定');
+    assert.equal(page.document.querySelector('#prior').getAttribute('aria-label'), 'インタラクションを過去のコントリビューターに限定');
+    assert.equal(page.document.querySelector('#collab').getAttribute('aria-label'), 'インタラクションをリポジトリのコラボレーターに限定');
+    page.close();
+
+    const managed = find('Code review limits are currently managed');
+    page = await loadPage({
+      url: 'https://github.com/settings/code_review_limits', dict: translations,
+      body: `<p id="managed"> ${managed} </p><p><button id="limit"> Limit reviews on all repositories </button></p>`
+    });
+    assert.equal(text('#managed'), translations[managed]);
+    assert.equal(text('#limit'), 'すべてのリポジトリでレビューを制限');
+  });
+
   it('文言の途中にチェックボックスがある要素は、文全体としては訳さない', async () => {
     page = await loadPage({
       url: 'https://github.com/octo/repo/settings/code_review_limits',

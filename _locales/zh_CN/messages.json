@@ -148,6 +148,12 @@
   "userDictErrorCodeText": {
     "message": "请保持 <code>…</code> 中的文字与原文一致。页面不会翻译代码。"
   },
+  "userDictErrorNameLink": {
+    "message": "请保留名称链接（如 <a>{user}</a>）中的原文。"
+  },
+  "userDictErrorVariables": {
+    "message": "请在译文中使用与原文相同的变量，例如 {user}。页面会将其替换为用户名等名称。"
+  },
   "userDictErrorCycle": {
     "message": "此译文会与你的另一条译文形成循环（A → B → A），两者都不会生效。请改用其他译文。"
   },

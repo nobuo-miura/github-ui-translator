@@ -105,6 +105,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - 在 GitHub 上按住 Alt（Mac 上为 Option）并单击已翻译的文字，即可打开编辑器。可以修改译文、选择“以英文显示（不翻译）”或恢复为内置译文。保存后，当前标签页会重新加载；其他已打开的 GitHub 标签页在重新加载后应用更改。可以在弹出窗口中关闭此功能。
 - 选项页面（也可通过弹出窗口中的“管理我的译文”打开）会列出所选语言的全部内置条目，可以搜索、编辑、仅显示已编辑条目以及重置。
 - 我的译文只能覆盖内置词典中已有的条目，不能添加新条目。译文仅保存在此设备上（`storage.local`）。如需备份或迁移到其他浏览器，请使用选项页面的导出/导入功能。
+- 编辑“3 comments”的译文时，编辑器会将原文显示为 `{count} comments`。请在译文中保留 `{count}`。只要匹配这个键，不同的评论数都会使用修改后的译文。请原样保留 `<a>{user}</a>` 这类只包含名称的链接。
 - 选择“在 GitHub 上提出建议”会打开本仓库的翻译请求表单，并预先填好你的建议（可逐条提交，或一次提交最多 20 条所选条目）。建议内容包含在页面 URL 中，因此打开表单时会发送到 GitHub。只有在你检查并亲自提交表单后，才会创建并公开 Issue。无需令牌，也不会包含你正在浏览的页面 URL。
 
 ## 自定义词典
@@ -119,20 +120,24 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
   "translations": {
     // ==== 仓库导航 ====
     "Code": "コード",
-    "Issues": "イシュー"
+    "Issues": "イシュー",
+    // ==== 讨论详情 ====
+    "1 comment": "1 件のコメント",
+    "{count} comments": "{count} 件のコメント"
   }
 }
 ```
 
 - 词典文件采用带有 `//` 行注释的 JSON（类似 JSONC）。仅支持整行注释，不支持在值后添加行尾注释。标准的 `JSON.parse` 和 `fetch().json()` 无法解析注释，因此扩展会先移除注释行再解析文件。
-- 词典键必须与原始英文文本**完全一致**。匹配前，扩展会去除首尾空白，并将包括换行符在内的连续空白合并为一个空格。此规则适用于可见文本和 `aria-label`、`placeholder`、按钮的 `value`、`data-disable-with` 等属性值。词典键本身不得包含首尾空白。
+- 扩展会先整理空白，再查找与原文完全匹配的键。匹配前，扩展会去除首尾空白，并将包括换行符在内的连续空白合并为一个空格。此规则适用于可见文本和 `aria-label`、`placeholder`、按钮的 `value`、`data-disable-with`、`data-confirm` 等属性值。词典键本身不得包含首尾空白。
+- 如果没有完全匹配的键，扩展会用整理空白前的整段原文匹配含变量的键。固定部分的一个空格也能匹配换行符和连续空白。类别名称（`{category}`）中的连续空格和全角空格会原样保留。
 - 编辑词典后，请重新加载扩展：Chrome 使用 `chrome://extensions`，Edge 使用 `edge://extensions`，Firefox 使用 `about:debugging`。
 
 ### 添加新语言
 
 1. 按照相同格式添加 `dictionaries/<code>.json`（例如 `dictionaries/en.json`）。
 2. 将 `{ "code": "<code>", "name": "<display name>" }` 添加到 `languages.json`。弹出窗口和选项页面都会读取此共享列表。
-3. 运行 `node scripts/validate.mjs`，检查词典格式、重复键、元数据、内置词典之间的键一致性、自映射、翻译链以及不收敛的循环。
+3. 运行 `node scripts/validate.mjs`，检查词典格式、重复键、变量和内联标签、元数据、内置词典之间的键一致性、自映射、翻译链以及不收敛的循环。
 
 弹出窗口、选项页面以及扩展元数据使用浏览器扩展的 `_locales` 机制，与 GitHub 翻译词典相互独立。如果还要为扩展自身的界面添加新语言，请创建 `_locales/<code>/messages.json`，并确保其消息键与 `_locales/en/messages.json` 一致。
 
@@ -141,12 +146,12 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ```text
 github-ui-translator/
 ├─ manifest.json
-├─ shared.js        # 共享语言列表和扩展界面本地化辅助函数
+├─ shared.js        # 词典查询、语言列表和扩展界面本地化
 ├─ languages.json   # 内置的 GitHub 翻译语言
 ├─ background.js    # 管理 Enterprise 权限、注册内容脚本和加载词典
 ├─ content.js       # 使用允许列表扫描 DOM 的翻译引擎
 ├─ popup.html/js    # 带有翻译开关的工具栏弹出窗口
-├─ options.html/js  # 词典信息和版本显示
+├─ options.html/js  # 用户词典、排除项和 Enterprise 设置
 ├─ _locales/        # 本地化的弹出窗口、选项页面和扩展元数据消息
 ├─ dictionaries/
 │  ├─ ja.json       # 日语词典
@@ -163,7 +168,12 @@ github-ui-translator/
 │  ├─ translation-scope.md     # 英文版
 │  └─ translation-scope.ja.md  # 日文版
 ├─ scripts/
-│  └─ validate.mjs  # 词典和本地化验证
+│  ├─ contributors.mjs   # 检查翻译贡献者信息
+│  ├─ inline-text.mjs    # 检查内联标签前后的文本位置
+│  ├─ manifest-for.mjs   # 按浏览器生成清单文件
+│  ├─ validate.mjs       # 词典和本地化验证
+│  └─ variables.mjs      # 检查词典变量
+├─ test/            # 自动化测试
 └─ icons/
 ```
 

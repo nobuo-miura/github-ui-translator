@@ -890,6 +890,53 @@ describe('画面固有の除外', () => {
   });
 });
 
+describe('右上のメニュー', () => {
+  // 辞書のキーと同じ名前のアカウント（Code・Star・General）で確かめる
+  const MENU_DICT = {
+    ...DICT,
+    'Account switcher': 'アカウント切り替え',
+    'Switch account': 'アカウントを切り替え',
+    'Add account': 'アカウントを追加',
+    'Sign out...': 'サインアウト...'
+  };
+
+  it('ユーザーメニューの見出しは、ツールチップを訳し、アカウント名と表示名は訳さない', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo',
+      dict: MENU_DICT,
+      body: `<div role="dialog" aria-labelledby="global-nav-user-menu-header">
+        <div id="heading" role="heading" aria-level="1" aria-label="Code"><div>
+          <div class="text-bold"><div id="login" title="Code">Code</div></div>
+          <div class="fgColor-muted"><div id="name" title="Star">Star</div></div></div>
+          <button aria-labelledby="tip"></button><span id="tip">Account switcher</span></div>
+        <ul><li><a href="/settings/profile"><span id="item">Code</span></a></li></ul></div>`
+    });
+    assert.equal(page.text('#login'), 'Code');
+    assert.equal(page.text('#name'), 'Star');
+    assert.equal(page.document.querySelector('#heading').getAttribute('aria-label'), 'Code');
+    assert.equal(page.text('#tip'), 'アカウント切り替え');
+    assert.equal(page.text('#item'), 'コード');
+  });
+
+  it('アカウント切り替えメニューは、固定の文言を訳し、候補のアカウント名と表示名は訳さない', async () => {
+    page = await loadPage({ url: 'https://github.com/octo/repo', dict: MENU_DICT, body: '<div id="portal"></div>' });
+    // メニューは、ボタンを押したあとに追加される
+    page.document.getElementById('portal').innerHTML = `<ul role="menu"><li role="none">
+      <div role="presentation"><span id="group">Switch account</span></div>
+      <ul role="group" aria-label="Switch account">
+        <li role="menuitem" data-telemetry-action="global.user_menu.switch_account">
+          <span id="login">Code</span><div id="name" title="Star">Star</div></li></ul></li>
+      <li role="menuitem"><span id="add">Add account</span></li>
+      <li role="menuitem"><span id="out">Sign out...</span></li></ul>`;
+    await page.settle();
+    assert.equal(page.text('#login'), 'Code');
+    assert.equal(page.text('#name'), 'Star');
+    assert.equal(page.text('#group'), 'アカウントを切り替え');
+    assert.equal(page.text('#add'), 'アカウントを追加');
+    assert.equal(page.text('#out'), 'サインアウト...');
+  });
+});
+
 describe('Organization Settings > ディスカッション', () => {
   it('説明文と注意事項は翻訳し、ソースリポジトリの候補行と選択後の表示欄は翻訳しない', async () => {
     page = await loadPage({

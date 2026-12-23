@@ -148,6 +148,12 @@
   "userDictErrorCodeText": {
     "message": "Keep the text inside <code>…</code> the same as the original. The page does not translate code."
   },
+  "userDictErrorNameLink": {
+    "message": "Keep linked names such as <a>{user}</a> unchanged."
+  },
+  "userDictErrorVariables": {
+    "message": "Use the same variables, such as {user}, as the original. The page replaces them with names."
+  },
   "userDictErrorCycle": {
     "message": "This translation would loop with another of your translations (A → B → A), so neither would be used. Choose a different translation."
   },

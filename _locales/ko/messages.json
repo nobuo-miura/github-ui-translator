@@ -148,6 +148,12 @@
   "userDictErrorCodeText": {
     "message": "<code>…</code> 안의 글자는 원문 그대로 두세요. 페이지에서는 코드를 번역하지 않습니다."
   },
+  "userDictErrorNameLink": {
+    "message": "<a>{user}</a>처럼 이름에 링크가 걸려 있으면 링크 안의 텍스트를 원문 그대로 유지하세요."
+  },
+  "userDictErrorVariables": {
+    "message": "{user} 같은 변수는 원문과 똑같이 번역에도 넣으세요. 페이지에서는 사용자 이름 등으로 바뀝니다."
+  },
   "userDictErrorCycle": {
     "message": "이 번역은 내 다른 번역과 순환되어(A → B → A) 둘 다 적용되지 않습니다. 다른 번역을 입력하세요."
   },

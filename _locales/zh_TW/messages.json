@@ -148,6 +148,12 @@
   "userDictErrorCodeText": {
     "message": "請讓 <code>…</code> 中的文字與原文相同。頁面不會翻譯程式碼。"
   },
+  "userDictErrorNameLink": {
+    "message": "請保留名稱連結（例如 <a>{user}</a>）中的原文。"
+  },
+  "userDictErrorVariables": {
+    "message": "請在譯文中使用與原文相同的變數，例如 {user}。頁面會將其替換為使用者名稱等名稱。"
+  },
   "userDictErrorCycle": {
     "message": "此譯文會與你的另一筆譯文形成循環（A → B → A），兩者都不會生效。請改用其他譯文。"
   },

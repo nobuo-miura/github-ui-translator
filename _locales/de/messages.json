@@ -148,6 +148,12 @@
   "userDictErrorCodeText": {
     "message": "Lass den Text in <code>…</code> wie im Original. Code wird auf der Seite nicht übersetzt."
   },
+  "userDictErrorNameLink": {
+    "message": "Lass den Text in verlinkten Namen wie <a>{user}</a> unverändert."
+  },
+  "userDictErrorVariables": {
+    "message": "Verwende dieselben Variablen wie im Original, zum Beispiel {user}. Auf der Seite werden sie durch Namen ersetzt."
+  },
   "userDictErrorCycle": {
     "message": "Diese Übersetzung würde mit einer anderen deiner Übersetzungen eine Schleife bilden (A → B → A), sodass keine von beiden verwendet wird. Wähle eine andere Übersetzung."
   },

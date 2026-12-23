@@ -148,6 +148,12 @@
   "userDictErrorCodeText": {
     "message": "Laissez le texte entre <code>…</code> identique à l’original. La page ne traduit pas le code."
   },
+  "userDictErrorNameLink": {
+    "message": "Conservez le texte d’origine des noms qui servent de liens, comme <a>{user}</a>."
+  },
+  "userDictErrorVariables": {
+    "message": "Utilisez les mêmes variables que l’original, par exemple {user}. La page les remplace par des noms."
+  },
   "userDictErrorCycle": {
     "message": "Cette traduction formerait une boucle avec une autre de vos traductions (A → B → A) et aucune des deux ne serait utilisée. Choisissez une autre traduction."
   },
