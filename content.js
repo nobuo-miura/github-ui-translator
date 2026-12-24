@@ -925,7 +925,9 @@
     // アーティファクト欄が空のときの説明も許可する
     {
       pattern: PULL_REQUEST_PATH,
-      selectors: [PULL_STATUS_SELECTOR, PULL_HEADER_SELECTOR, PULL_DESCRIPTION_AUTHOR_SELECTOR, 'p[class*="emptyDescription__"]', '[class*="body__"] > div > .fgColor-muted.text-italic', 'a[class*="skipLink__"]']
+      selectors: [PULL_STATUS_SELECTOR, PULL_HEADER_SELECTOR, PULL_DESCRIPTION_AUTHOR_SELECTOR, 'p[class*="emptyDescription__"]', '[class*="body__"] > div > .fgColor-muted.text-italic', 'a[class*="skipLink__"]',
+        // 上部のマージの状態、説明の編集、コメントの並べ替えのツールチップ。ブランチ名が入るツールチップもあるので、場所を絞る
+        ...['actions__', 'editMetadata__', 'sortNoticeAnchor__'].map((name) => `[class*="${name}"] > [class*="TooltipV2-Tooltip"]`)]
     },
     // Copilotのレビューコメント下部の注意書き（「Copilot uses AI. Check for mistakes.」）。本文と並ぶ
     // 素の<div>のため個別に許可する。レビューコメントは概要タブとFiles changedタブの両方に出る

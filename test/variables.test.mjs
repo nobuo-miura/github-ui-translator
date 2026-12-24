@@ -2533,6 +2533,16 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
       aria: [['#await', 'Awaiting requested review from {user}', { user: 'octocat' }]]
     },
     {
+      name: 'PRの右の欄の操作と、上部のツールチップ', url: `${REPO}/pull/1`,
+      body: `<ul><li><button id="archive"><span class="prc-ActionList-ItemLabel-x">Archive <!-- -->pull request</span></button></li><li><button id="unarchive"><span class="prc-ActionList-ItemLabel-x">Unarchive <!-- -->pull request</span></button></li></ul>
+        <div class="actions__x"><span class="prc-TooltipV2-Tooltip-x" id="wait">Waiting for checks to finish. Click to view details in the merge panel.</span><span class="prc-TooltipV2-Tooltip-x" id="ready">Ready to merge when you are. Click to view details in the merge panel.</span></div>
+        <div class="editMetadata__x"><span class="prc-TooltipV2-Tooltip-x" id="edit">Edit description</span></div><span class="sortNoticeAnchor__x"><span class="prc-TooltipV2-Tooltip-x" id="sort">Sort comments: Newest</span></span>
+        <div class="branch__x"><span class="prc-TooltipV2-Tooltip-x" id="branch">Release</span></div>`,
+      checks: [['#archive', 'Archive pull request'], ['#unarchive', 'Unarchive pull request'], ['#wait', 'Waiting for checks to finish. Click to view details in the merge panel.'],
+        ['#ready', 'Ready to merge when you are. Click to view details in the merge panel.'], ['#edit', 'Edit description'], ['#sort', 'Sort comments: Newest']],
+      keeps: [['#branch', 'Release']]
+    },
+    {
       name: 'PRの作成画面', url: `${REPO}/compare/main...topic?expand=1`,
       body: `<div class="text-small color-fg-muted mt-3"><svg></svg><span id="rules"> Remember, contributions to this repository should follow its <a class="Link--inTextBlock" href="/octo-org/demo/blob/main/CONTRIBUTING.md">contributing guidelines</a>. </span></div>
         <markdown-toolbar><tool-tip class="sr-only" id="bold">Bold</tool-tip></markdown-toolbar>
