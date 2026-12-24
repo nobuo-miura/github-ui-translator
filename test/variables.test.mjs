@@ -2448,6 +2448,117 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
       checks: [], keeps: [['#w0', 'identity'], ['#w1', 'Select'], ['#w2', 'Amount'], ['#w3', 'Start'], ['#w4', 'One time'], ['#w5', 'one-time'], ['#w6', '(custom)'], ['#w7', 'Recognition'], ['#w8', 'Project work'], ['#w9', 'All-time']]
     },
     {
+      name: 'PRの状態のカード（CIの実行中・失敗）', url: `${REPO}/pull/1`,
+      body: `<div class="CondensedForYouContainer__x"><ul><li><div id="counts" data-testid="for-you-item-subtext">3 in progress, 1 queued, 1 successful checks.</div><div id="counts2" data-testid="for-you-item-subtext">1,234 skipped, 1 frobnicated checks.</div><span role="tooltip" id="blocked">Merging is blocked due to pending merge requirements</span></li></ul><span id="outside">3 in progress, 1 queued, 1 successful checks.</span><div class="MiniStatusGrid___x"><section aria-label="Merge status" class="MiniStatusWrapper__x"><section class="MiniStatus__x" data-testid="mini-status">
+          <button><span id="toggle">Collapse comments</span></button><button aria-label="1 failing. Expand checks" id="failing">1 failing</button>
+          <div data-testid="multicolor-progress"><span class="sr-only" id="total" aria-label="15 of 16 checks successful or skipped. 8 successful checks, 7 skipped checks, 1 optional failing check"></span><span aria-label="x"><span id="bar">8 successful checks</span></span></div>
+          <button id="pending">2 workflow approvals pending, 3 required pending</button><p class="sr-only" id="blocking">1 unresolved comment</p><span id="unknown">3 pending, 2 frobnicated</span></section></section>
+        <section class="StatusDrawer__x"><div class="checksContainer__x"><button aria-label="Collapse 1 in progress check group" id="group"><span id="head">1 in progress check</span></button><h3 class="sr-only" id="list">in progress checks</h3>
+          <ul aria-label="in progress checks"><li aria-label="Test in progress"><div><h4><a id="linked" href="/octo-org/demo/actions/runs/1/job/2"><span>Test</span></a></h4><span class="titleDescription__x"><span id="started">Started </span><relative-time>now</relative-time> <span id="about">— This check has started...</span></span></div></li>
+          <li aria-label="Queued queued"><div><h4><span id="plain">Queued</span></h4><span class="titleDescription__x"><span id="queued">Queued</span><span id="waiting">— Waiting for status to be reported</span><span id="waiting2">— Waiting to run this check...</span></span></div></li>
+          <li aria-label="x"><h4><span id="named">Release</span></h4><span class="titleDescription__x"><span id="success">Successful in 45s</span><span id="success2">Failing after 12m</span><span id="app">— Release</span><span id="combined">3 pending, Release</span></span></li></ul></div>
+          <div class="ScrollRegion__x"><h3><button>1<span id="other">other unresolved</span></button></h3><ul><li><a href="/octo-org/demo/pull/1#discussion_r1"><span>Copilot</span><span id="excerpt">Approved</span></a></li></ul></div>
+          <ul><li class="reviewerRow__x"><a href="/Release"><span id="reviewer">Release</span></a><span id="review">approved</span><span class="indicators__x"><span id="note">octocat approved these changes</span><span id="bot">github-actions[bot] left review comments</span><span id="notbot">github-actions[app] left review comments</span><span id="owner">octocat is a code owner</span></span></li></ul></section>
+        <div class="BlockedSectionMessage__x"><div id="push">You're not authorized to push to this branch. Visit <a href="https://docs.github.com/x">https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches</a> for more information.</div></div></div></div>`,
+      checks: [['#toggle', 'Collapse comments'], ['#failing', '{count} failing', { count: 1 }], ['#bar', '{count} successful checks', { count: 8 }], ['#blocking', '1 unresolved comment'], ['#head', '1 in progress check'], ['#list', 'in progress checks'],
+        ['#started', 'Started'], ['#about', '— This check has started...'], ['#queued', 'Queued'], ['#waiting', '— Waiting for status to be reported'], ['#waiting2', '— Waiting to run this check...'], ['#blocked', 'Merging is blocked due to pending merge requirements'], ['#success', 'Successful in {count}s', { count: 45 }], ['#success2', 'Failing after {count}m', { count: 12 }],
+        ['#other', 'other unresolved'], ['#review', 'approved'], ['#note', '{user} approved these changes', { user: 'octocat' }], ['#bot', '{user} left review comments', { user: 'github-actions[bot]' }], ['#owner', '{user} is a code owner', { user: 'octocat' }],
+        ['#push', "You're not authorized to push to this branch. Visit <a>https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches</a> for more information."]],
+      aria: [['#group', 'Collapse 1 in progress check group']],
+      keeps: [['#counts2', '1,234 skipped, 1 frobnicated checks.'], ['#outside', '3 in progress, 1 queued, 1 successful checks.'], ['#notbot', 'github-actions[app] left review comments'], ['#linked', 'Test'], ['#plain', 'Queued'], ['#named', 'Release'], ['#app', '— Release'], ['#excerpt', 'Approved'], ['#reviewer', 'Release'], ['#unknown', '3 pending, 2 frobnicated'], ['#combined', '3 pending, Release']],
+      extra: (dict, code) => {
+        const [comma, period] = { ja: ['、', '。'], 'zh-CN': ['，', '。'], 'zh-TW': ['，', '。'] }[code] || [', ', '. '];
+        const t = (key, count, count2) => dict[key].replaceAll('{count}', count).replaceAll('{count2}', count2);
+        const aria = (id) => page.document.querySelector(id).getAttribute('aria-label');
+        assert.equal(page.text('#counts'), [t('{count} in progress checks', 3), dict['1 queued check'], dict['1 successful check']].join(comma) + period.trim());
+        assert.equal(aria('#failing'), t('{count} failing', 1) + period + dict['Expand checks']);
+        assert.equal(page.text('#pending'), t('{count} workflow approvals pending', 2) + comma + t('{count} required pending', 3));
+        assert.equal(aria('#total'), t('{count} of {count2} checks successful or skipped', 15, 16) + period +
+          [t('{count} successful checks', 8), t('{count} skipped checks', 7), dict['1 optional failing check']].join(comma));
+      }
+    },
+    {
+      name: 'PRの状態のカードにある、辞書の語と同じチェック名・説明・ユーザー名', url: `${REPO}/pull/1`,
+      body: `<div class="CondensedForYouContainer__x"><section class="StatusDrawer__x"><div class="checksContainer__x"><ul>
+          <li id="row1" aria-label="1 pending"><h4><span>1</span></h4><span class="titleDescription__x"><span id="d1">— optional</span><span id="d2">— <!-- -->optional</span><span id="d3">— Waiting to run this check...</span></span></li>
+          <li><h4><span>Test</span></h4><span class="titleDescription__x"><span id="d5">Queued</span> <span id="d6">— <span>Release</span></span></span></li>
+          <li><h4><span>Test</span></h4><span class="titleDescription__x"><span id="d7"><span>Skipped</span></span> — <b id="d8"><span>Skipped</span></b></span><span id="d9">Required</span></li>
+          <li><h4><span>Test</span></h4><span class="titleDescription__x"><span id="d10">Failing after 1m — <span>Release</span></span></span></li>
+          <li><h4><span>Test</span></h4><span class="titleDescription__x" id="d11">Failing after 1m — <!-- -->Release</span></li>
+          <li id="row2" aria-label="Test requested changes"><h4><span>Test</span></h4><span class="titleDescription__x"><span id="d4">Failing after 2m</span></span></li></ul></div>
+          <ul><li class="reviewerRow__x"><span class="reviewerName__x" id="team">Release</span><span class="indicators__x"><span id="digits">123 requested changes</span></span></li>
+          <li class="reviewerRow__x"><span class="indicators__x"><span id="digit">1 requested changes</span></span></li></ul></section>
+        <div id="split" data-testid="for-you-item-subtext">3 in progress, <!-- -->1 successful checks.</div>
+        <section data-testid="mini-status"><span id="split2">2 failing, <!-- -->1 pending</span><span id="many">123 requested changes</span><span id="one">1 requested changes</span><span id="pending">1 pending</span><span id="open">1 unresolved</span><span id="still">1 still required</span><span id="required">1 required pending</span></section></div>
+        <div class="identity__x"><span class="attribution__y" id="created"><span>Created</span> by <span class="actorLogin__x" id="login">Release</span></span></div>`,
+      checks: [['#d3', '— Waiting to run this check...'], ['#d4', 'Failing after {count}m', { count: 2 }], ['#d5', 'Queued'], ['#d7', 'Skipped'], ['#d9', 'Required'], ['#digits', '{user} requested changes', { user: '123' }], ['#digit', '{user} requested changes', { user: '1' }],
+        ['#many', '{count} requested changes', { count: 123 }], ['#one', '1 requested changes'], ['#pending', '1 pending'], ['#open', '1 unresolved'], ['#still', '1 still required'], ['#required', '1 required pending']],
+      keeps: [['#d1', '— optional'], ['#d2', '— optional'], ['#d6', '— Release'], ['#d8', 'Skipped'], ['#d10', 'Failing after 1m — Release'], ['#d11', 'Failing after 1m — Release'], ['#team', 'Release'], ['#login', 'Release']],
+      extra: (dict, code) => {
+        const [comma, period] = { ja: ['、', '。'], 'zh-CN': ['，', '。'], 'zh-TW': ['，', '。'] }[code] || [', ', '.'];
+        const count = (key, value) => dict[key].replace('{count}', value);
+        assert.equal(page.text('#split'), `${count('{count} in progress checks', 3)}${comma}${dict['1 successful check']}${period}`);
+        assert.equal(page.text('#split2'), `${count('{count} failing', 2)}${comma}${dict['1 pending']}`);
+        assert.equal(page.document.querySelector('#row1').getAttribute('aria-label'), '1 pending');
+        assert.equal(page.document.querySelector('#row2').getAttribute('aria-label'), 'Test requested changes');
+        assert.equal(flat(page.text('#created')), flat(`${dict['Created by']}Release`));
+      }
+    },
+    {
+      name: 'PRの見出しと説明欄', url: `${REPO}/pull/1`,
+      body: `<div class="actorGroup__x"><span class="attribution__x"><a class="text-bold" href="/Release" id="author">Release</a><span id="opened"> opened <relative-time>now</relative-time></span><span><span id="merged"> and merged </span><relative-time>now</relative-time></span></span></div>
+        <div class="identity__x"><span class="attribution__y" id="created"><span>Created</span> by <span class="actorLogin__x">octocat</span> <relative-time>now</relative-time></span></div>
+        <div class="identity__x"><span class="attribution__y" id="edited"><span>Last edited</span> by <span class="actorLogin__x">octocat</span> <relative-time>now</relative-time></span></div>
+        <div class="body__x"><div><div class="fgColor-muted text-italic" id="nodesc">No description provided.</div></div></div>
+        <p class="emptyDescription__x" id="empty">Artifacts shared with this pull request will be available in this section. <a href="https://docs.github.com/x">Learn how to create your first artifact</a>.</p><span class="skipLinkContainer__x"><a class="skipLink__x" id="skip" href="#x">Skip comments</a></span>`,
+      checks: [['#nodesc', 'No description provided.'], ['#merged', 'and merged'], ['#skip', 'Skip comments']], keeps: [['#author', 'Release']],
+      extra: (dict) => {
+        const text = (id) => flat(page.text(id));
+        assert.equal(text('#opened'), flat(`${dict.opened}now`));
+        assert.equal(text('#created'), flat(`${dict['Created by']}octocatnow`));
+        assert.equal(text('#edited'), flat(`${dict['Last edited by']}octocatnow`));
+        assert.ok(text('#empty').startsWith(flat(dict['Artifacts shared with this pull request will be available in this section.'])));
+      }
+    },
+    {
+      name: 'PRのレビュー・コメントの送信ボタン', url: `${REPO}/pull/1`,
+      body: `<button><span><span class="submitTextFull__x" id="full">Submit <!-- -->comments</span><span class="submitTextShort__x" id="short">Comments</span></span></button><button><span id="review">Submit <!-- -->review</span></button><span id="await" aria-label="Awaiting requested review from octocat"></span>
+        <div role="dialog"><h1 id="title">Finish your comments</h1><label><span id="approve">Only users with explicit access to this repository may approve pull requests</span></label><button><span><div class="d-flex" id="send">Submit comments</div></span></button></div>`,
+      prepare: (document) => {
+        // ログイン直後の画面では、間にコメントのない別々のテキストノードになる
+        document.querySelector('#send').replaceChildren('Submit ', 'comments');
+      },
+      checks: [['#full', 'Submit comments'], ['#short', 'Comments'], ['#review', 'Submit review'], ['#title', 'Finish your comments'], ['#send', 'Submit comments'],
+        ['#approve', 'Only users with explicit access to this repository may approve pull requests']],
+      aria: [['#await', 'Awaiting requested review from {user}', { user: 'octocat' }]]
+    },
+    {
+      name: 'PRの作成画面', url: `${REPO}/compare/main...topic?expand=1`,
+      body: `<div class="text-small color-fg-muted mt-3"><svg></svg><span id="rules"> Remember, contributions to this repository should follow its <a class="Link--inTextBlock" href="/octo-org/demo/blob/main/CONTRIBUTING.md">contributing guidelines</a>. </span></div>
+        <markdown-toolbar><tool-tip class="sr-only" id="bold">Bold</tool-tip></markdown-toolbar>
+        <div class="discussion-sidebar-item"><div class="js-issue-sidebar-form"><details><summary>x</summary><details-menu><span class="select-menu-title" id="request">Request up to 15 reviewers</span><div class="warning" id="limit"> You can only select 15 reviewers. </div></details-menu></details><span class="css-truncate" id="none"> No reviews—at least 0 approving reviews are required. </span></div></div>
+        <div class="discussion-sidebar-item js-discussion-sidebar-item"><div class="js-issue-sidebar-form"><div class="js-issue-labels" id="labels"> None yet </div></div></div>
+        <div class="discussion-sidebar-item js-discussion-sidebar-item"><div class="js-issue-sidebar-form"><div class="js-issue-labels"><a class="IssueLabel" id="label" href="/octo-org/demo/labels/Release"><span>Release</span></a></div><a class="assignee" id="assignee" href="/Release"><span>Release</span></a></div></div>
+        <div class="discussion-sidebar-item"><div class="js-issue-sidebar-form"> No milestone </div><p id="closing"> Use <a class="Link--inTextBlock" href="https://docs.github.com/x">Closing keywords</a> in the description to automatically close issues </p></div>
+        <div class="discussion-sidebar-item"><div class="text-bold mb-2" id="help">Helpful resources</div><ul class="list-style-none"><li><a id="conduct" href="/octo-org/demo/blob/main/CODE_OF_CONDUCT.md">Code of conduct</a></li></ul></div>
+        <ul class="d-block list-style-none"><li class="flex-1 text-left"><span class="text-emphasized"> 1 </span><span class="color-fg-muted" id="commit">commit</span></li><li class="flex-1"><span class="color-fg-muted" id="files">files changed</span></li></ul>
+        <div class="TimelineItem-body"><h3 id="date">Commits on Dec 24, 2026</h3><p class="mb-1"><a class="Link--primary" id="title" href="/octo-org/demo/commit/abc123">commit</a></p><div class="f6 color-fg-muted" id="by"><a class="commit-author user-mention" href="/octo-org/demo/commits?author=x">Release</a> committed <relative-time>now</relative-time></div></div>
+        <div class="toc-diff-stats" id="stats"> Showing <button class="btn-link"> 1 changed file </button> with <strong>3 additions</strong> and <strong>1 deletion</strong>. </div>`,
+      checks: [['#rules', 'Remember, contributions to this repository should follow its <a>contributing guidelines</a>.'], ['#bold', 'Bold'], ['#request', 'Request up to {count} reviewers', { count: 15 }], ['#limit', 'You can only select {count} reviewers.', { count: 15 }],
+        ['#none', 'No reviews—at least {count} approving reviews are required.', { count: 0 }], ['#labels', 'None yet'], ['#closing', 'Use <a>Closing keywords</a> in the description to automatically close issues'], ['#help', 'Helpful resources'], ['#conduct', 'Code of conduct'],
+        ['#commit', 'commit'], ['#files', 'files changed'], ['#date', 'Commits on {date}', { date: 'Dec 24, 2026' }], ['#stats', 'Showing <button>1 changed file</button> with <strong>{count} additions</strong> and <strong>1 deletion</strong>.', { count: 3 }]],
+      keeps: [['#label', 'Release'], ['#assignee', 'Release'], ['#title', 'commit']],
+      extra: (dict) => {
+        assert.equal(page.document.querySelector('#by').childNodes[1].nodeValue.trim(), dict.committed);
+        assert.equal(page.document.querySelector('#by a').textContent, 'Release');
+      }
+    },
+    {
+      name: 'PRの画面以外にある、状態の語と同じ文字の名前', url: `${REPO}`,
+      body: `<div role="menu"><a role="menuitemradio" id="p0">approved</a><a role="menuitemradio" id="p1">requested changes</a><a role="menuitemradio" id="p2">merge conflicts</a><a role="menuitemradio" id="p3">Started</a><a role="menuitemradio" id="p4">Queued</a><a role="menuitemradio" id="p5">Expected</a><a role="menuitemradio" id="p6">commit</a><a role="menuitemradio" id="p7">commits</a><a role="menuitemradio" id="p8">contributors</a><a role="menuitemradio" id="p9">committed</a><a role="menuitemradio" id="p10">opened</a></div>`,
+      checks: [], keeps: [['#p0', 'approved'], ['#p1', 'requested changes'], ['#p2', 'merge conflicts'], ['#p3', 'Started'], ['#p4', 'Queued'], ['#p5', 'Expected'], ['#p6', 'commit'], ['#p7', 'commits'], ['#p8', 'contributors'], ['#p9', 'committed'], ['#p10', 'opened']]
+    },
+    {
       name: '個人のスポンサーシップログ', url: `${GH}/settings/sponsors-log`,
       body: `<div class="Subhead"><h2>Sponsorship log</h2><div class="Subhead-description" id="lead">New sponsorships, changes, and cancellations</div></div>
         <details><summary class="btn-sm btn" role="button"><i>Period:</i> <span id="period">All-time</span></summary><div class="SelectMenu-modal"><header class="SelectMenu-header"><h3 class="SelectMenu-title" id="filter"> Filter activity </h3></header>
@@ -2555,7 +2666,7 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
         assert.equal(flat(page.document.querySelector(selector).getAttribute('aria-label')), expected(key, values), `${name} ${selector}`);
       }
       for (const [selector, text] of keeps) assert.equal(page.text(selector).trim(), text, `${name} ${selector}`);
-      extra?.(dict);
+      extra?.(dict, code);
       page.close();
     }
   }
@@ -2866,6 +2977,47 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
       for (const [id, text] of [['title', 'Releases'], ['body', 'Settings'], ['preview', 'Nothing to preview']]) assert.equal(page.text(`#${id}`), text, id);
     });
   }
+
+  it('PRのチェックの説明は、「—」が後から追加されたり消えたりしても、アプリが書いた文言だけを原文のまま残す', async () => {
+    const dict = { Release: 'リリース', 'Merge branch': 'ブランチをマージ', Queued: '待機中', 'Failing after {count}m': '{count}分後に失敗' };
+    const row = (id, html) => `<li><h4>Test</h4><span class="titleDescription__x" id="${id}">${html}</span></li>`;
+    page = await loadPage({
+      url: `${REPO}/pull/1`, dict,
+      body: `<div class="CondensedForYouContainer__x"><div class="checksContainer__x"><ul>
+        ${row('a', '<span>Queued</span><span class="name">Release</span>')}
+        ${row('b', '<span class="state">Queued</span> <span class="name">Merge <!-- -->branch</span>')}
+        ${row('c', '<span>Queued</span><span class="dash"> — </span><span class="name">Release</span>')}
+        </ul></div></div>`
+    });
+    const text = (selector) => page.document.querySelector(selector).textContent;
+    assert.equal(text('#a'), '待機中リリース');
+    assert.equal(text('#b'), '待機中 ブランチをマージ');
+    assert.equal(text('#c'), '待機中 — Release');
+    // 要素の追加、文字だけの書き換え、要素の削除
+    page.document.querySelector('#a .name').before(' — ');
+    page.document.querySelector('#b .state').firstChild.nodeValue = 'Failing after 1m — ';
+    page.document.querySelector('#c .dash').remove();
+    await page.settle();
+    assert.equal(text('#a'), '待機中 — Release');
+    assert.equal(text('#b'), 'Failing after 1m —  Merge branch');
+    assert.equal(text('#c'), '待機中リリース');
+    page.document.querySelector('#b .state').firstChild.nodeValue = 'Failing after 1m';
+    await page.settle();
+    assert.equal(text('#b'), '1分後に失敗 ブランチをマージ');
+  });
+
+  it('PRのチェックの状態は、説明が同じ文字や、状態の一部と同じ文字でも訳す', async () => {
+    const box = (id, html) => `<li><h4>Test</h4><span class="titleDescription__x" id="${id}">${html}</span></li>`;
+    page = await loadPage({
+      url: `${REPO}/pull/1`, dict: { Skipped: 'スキップ', Skip: 'スキップする', Release: 'リリース' },
+      body: `<div class="CondensedForYouContainer__x"><div class="checksContainer__x"><ul>
+        ${box('a', 'Skipped<span> — <span>Release</span></span>')}${box('b', 'Skipped<span> — <span>Skipped</span></span>')}
+        ${box('c', 'Skipped<span> — <span>Skip</span></span>')}${box('d', 'Skipped<!-- --> — <!-- -->Skipped')}
+        ${box('e', '<span>Skipped</span> — <span>Skipped</span>')}</ul></div></div>`
+    });
+    const texts = ['a', 'b', 'c', 'd', 'e'].map((id) => page.document.querySelector(`#${id}`).textContent);
+    assert.deepEqual(texts, ['スキップ — Release', 'スキップ — Skipped', 'スキップ — Skip', 'スキップ — Skipped', 'スキップ — Skipped']);
+  });
 
   it('PRの確認済みのファイル数は、件数だけが書き換わっても訳した表示を保つ', async () => {
     const dict = bundled('ja');
