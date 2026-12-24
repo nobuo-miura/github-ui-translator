@@ -184,6 +184,30 @@
   // 同じ要素の別々のテキストノードにあるので、「•」で始まる固定の文言（「• Updated」）だけを訳す（lookupEntry）
   const PULL_INBOX_ROW_META_SELECTOR = '[class*="description__"] > [class*="default__"]';
 
+  // 新しいPR画面の上部にある、チェック・コメント・承認の状態のカードと、開いたときの一覧
+  const PULL_REQUEST_PATH = /^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/;
+  const PULL_STATUS_SELECTOR = '[class*="CondensedForYouContainer"], [class*="MiniStatusGrid"]';
+  // その中だけで訳す短い語。ほかの画面では、ブランチ等の名前や、訳していない文の一部と区別できない
+  const PULL_STATUS_WORDS = new Set([
+    'approved', 'requested changes', 'left a comment', 'other unresolved', 'merge conflicts', 'Resolve the', 'Started', 'Queued', 'Expected'
+  ]);
+  // チェックの一覧の1行。aria-labelはチェック名で始まる（「<チェック名> failing after 1m」）ので訳さない
+  const PULL_CHECK_ROW_SELECTOR = '[class*="checksContainer"] li';
+  // チェックの説明の「— …」のうち、GitHubが出す固定の文。ほかはアプリが自由に書くので、辞書の語と同じでも訳さない
+  const PULL_CHECK_DESCRIPTIONS = new Set([
+    '— This check has started...', '— Waiting for status to be reported', '— Waiting to run this check...',
+    '— No new alerts in code changed by this pull request'
+  ]);
+  const PULL_CHECK_DESCRIPTION_SELECTOR = `${PULL_CHECK_ROW_SELECTOR} [class*="titleDescription__"]`;
+  // PRのタイトルの下の「<ユーザー名> opened … and merged …」と、説明欄の「Created by <ユーザー名>」
+  const PULL_HEADER_SELECTOR = '[class*="actorGroup__"] [class*="attribution__"]';
+  const PULL_DESCRIPTION_AUTHOR_SELECTOR = '[class*="identity__"] > [class*="attribution__"]';
+  // ブランチの比較・PR作成画面の、件数の後ろに付く語（「1 commit」）と、コミットの行の「<ユーザー名> committed …」
+  const COMPARE_PATH = /^\/[^/]+\/[^/]+\/compare(\/|$)/;
+  const COMPARE_COUNT_SELECTOR = 'ul.list-style-none > li.flex-1 > .color-fg-muted';
+  const COMPARE_COUNT_WORDS = new Set(['commit', 'commits', 'file changed', 'files changed', 'contributor', 'contributors']);
+  const COMPARE_COMMIT_SELECTOR = '.TimelineItem-body .f6.color-fg-muted';
+
   // コードスキャンのアラートの一覧と詳細
   const CODE_SCANNING_PATH = /^\/[^/]+\/[^/]+\/security\/code-scanning(\/\d+)?$/;
   // 一覧の各行の「#1 closed as fixed last week • Detected by CodeQL in src/index.js :10」。短い単語で、ほかの画面では
@@ -306,6 +330,9 @@
     // 自由に設定できるため、PrimerのIssueLabelトークン全体を翻訳対象から除外する。
     // 末尾はビルドごとに変わるハッシュなので、公開コンポーネント名の接頭辞だけを使う
     '[class*="prc-Token-IssueLabel-"]',
+    // コミットの行の作成者名。リンク先がプロフィールではなくコミットの一覧（/commits?author=…）のことがあり、
+    // リンク先では名前と判定できない
+    '.commit-author',
     // Issue/PR右サイドバーの編集ポップアップに表示される候補名。ラベル名・
     // マイルストーン名・プロジェクト名・担当者名はいずれもユーザーが設定する内容。
     // dialog全体を除外すると見出しや検索欄などの固定UIまで翻訳できなくなるため、
@@ -893,6 +920,15 @@
         '[class*="effortMenu__"] > .sr-only'
       ]
     },
+    // 新しいPR画面の状態のカード（CIのチェック・コメント・承認）と、開いたときの一覧。チェック名は除外リスト側で、
+    // コメントの本文とユーザー名はリンク先で保護される。タイトルの下と説明欄の「opened」「Created by」、
+    // アーティファクト欄が空のときの説明も許可する
+    {
+      pattern: PULL_REQUEST_PATH,
+      selectors: [PULL_STATUS_SELECTOR, PULL_HEADER_SELECTOR, PULL_DESCRIPTION_AUTHOR_SELECTOR, 'p[class*="emptyDescription__"]', '[class*="body__"] > div > .fgColor-muted.text-italic', 'a[class*="skipLink__"]',
+        // 上部のマージの状態、説明の編集、コメントの並べ替えのツールチップ。ブランチ名が入るツールチップもあるので、場所を絞る
+        ...['actions__', 'editMetadata__', 'sortNoticeAnchor__'].map((name) => `[class*="${name}"] > [class*="TooltipV2-Tooltip"]`)]
+    },
     // Copilotのレビューコメント下部の注意書き（「Copilot uses AI. Check for mistakes.」）。本文と並ぶ
     // 素の<div>のため個別に許可する。レビューコメントは概要タブとFiles changedタブの両方に出る
     {
@@ -1322,7 +1358,11 @@
       pattern: /^\/[^/]+\/[^/]+\/compare(\/|$)/,
       selectors: [
         '.compare-show-header > .Subhead-description', '.compare-pr-header > .Subhead-description', '.pre-mergability',
-        '.range-editor summary.branch .Button-label > .fgColor-muted'
+        '.range-editor summary.branch .Button-label > .fgColor-muted',
+        // PR作成画面の右の欄（レビュアー・担当者・ラベル等）、下の案内、変更の集計。選んだラベルとユーザーの
+        // 名前は、除外リスト側とリンク先で保護される
+        '.js-issue-sidebar-form', '.discussion-sidebar-item > :is(p, .text-bold)', '.text-small.color-fg-muted.mt-3 > span',
+        COMPARE_COUNT_SELECTOR, COMPARE_COMMIT_SELECTOR, '.toc-diff-stats', 'markdown-toolbar tool-tip'
       ]
     },
     // リポジトリSettings > Agent suggestions for issues（/settings/suggestions）。
@@ -1679,6 +1719,10 @@
       pattern: /^\/[^/]+\/[^/]+\/issues\/new\/choose$/,
       selectors: [`a:is([href*="/issues/new?template="], [href*="/issues/new/?template="]):not(${BLANK_ISSUE_LINK_SELECTOR})`]
     },
+    // PRの状態のカードを開いたときの、チェック名（リンクのない「Expected」のチェックを含む）
+    { pattern: PULL_REQUEST_PATH, selectors: [`${PULL_CHECK_ROW_SELECTOR} h4`, '[class*="ScrollRegion"] li a', '[class*="actorLogin__"]', '[class*="reviewerName__"]'] },
+    // PR作成画面で選んだラベル・レビュアー・担当者
+    { pattern: COMPARE_PATH, selectors: ['.js-issue-labels .IssueLabel', '.js-issue-sidebar-form .assignee'] },
     // ラベル管理一覧。各行のラベル名と説明はどちらもユーザーが編集できるため、
     // React ListViewが付与する明示的なlistitemロールを行単位で除外する。
     {
@@ -1896,6 +1940,10 @@
     // 表示中のディスカッションへのリンクとして除外されてしまう。スクロール時の追従ヘッダーに出る
     // タイトル（.js-issue-title）も同じ #top へのリンクなので、そちらは保護したままにする
     if (link.matches('.color-fg-muted[href="#top"]:not(.js-issue-title)')) return false;
+    // 新しいPR画面のコメント欄の「Skip comments」。表示中のPR自身のページ内リンクだが、表示は固定文言
+    if (link.matches('[class*="skipLink__"]')) return false;
+    // PR作成画面の右の欄の「Helpful resources」。行動規範などのファイルへのリンクだが、表示は固定文言
+    if (COMPARE_PATH.test(currentPath()) && link.matches('.discussion-sidebar-item > ul.list-style-none > li > a')) return false;
     // マイルストーンの一覧の「0 open」「2 closed」。リンク先がマイルストーンのため除外されてしまうが、表示は
     // 件数と固定の語だけ。マイルストーンの名前のリンクは別の場所にあり、保護したままにする
     if (/^\/[^/]+\/[^/]+\/milestones$/.test(currentPath()) && link.matches(MILESTONE_PROGRESS_SELECTOR)) return false;
@@ -2328,7 +2376,7 @@
       if (!slots) continue;
       const keys = [];
       for (const [slot, { dictKey, isCurrent }] of slots) {
-        if (isCurrent()) keys.push(dictKey);
+        if (isCurrent()) keys.push(...[dictKey].flat());
         else slots.delete(slot);
       }
       if (keys.length > 0) return [...new Set(keys)];
@@ -2965,8 +3013,8 @@
     // 大半の要素は辞書に載らないため、重い除外判定より先に辞書を引く
     // 変数入りのキーで一致したときは、dictKeyは "{user}" を含むキー、translatedは名前を入れた訳文になる
     const source = normalizeText(key);
-    const found = findEntry(source, nameKey, el, dict);
-    if (!found || isExcludedElement(el)) return;
+    const found = findEntry(source, nameKey, el, dict) ?? (inlines.length === 0 ? lookupPullCounts(source, el, dict) : null);
+    if (!found || isExcludedElement(el) || isCheckDescription([...mixedTextNodes(el)], source)) return;
     if (inlines.length === 0 && isUserNameText(source, el)) return;
     // 「オーナー名」「/」「リポジトリ名」に分かれた名前が、「Import/Export」のような固定の文言と偶然一致した場合。
     // 固定の文言なら、1つのテキストノードになる
@@ -3137,18 +3185,52 @@
     return true;
   }
 
+  // 訳そうとしているテキストノードが、チェックの一覧の「Failing after 1m — <説明>」の「—」から後ろにあるか。
+  // 状態と説明が同じ文字のこと（「Skipped — Skipped」）もあるので、文字ではなく、説明の欄の中での位置で判定する
+  function isCheckDescription(nodes, key) {
+    if (!PULL_REQUEST_PATH.test(currentPath()) || PULL_CHECK_DESCRIPTIONS.has(key)) return false;
+    const box = nodes[0]?.parentElement?.closest(PULL_CHECK_DESCRIPTION_SELECTOR);
+    if (!box) return false;
+    let isDescription = false;
+    for (const node of mixedTextNodes(box)) {
+      // 先に訳した部分があっても、ダッシュの位置は原文で判定する
+      const text = normalizeText(originalText(node));
+      if (text && nodes.includes(node) && (isDescription || text.startsWith('—'))) return true;
+      // 「Failing after 1m — 」のように、ダッシュは文言の途中や末尾にあることもある
+      if (text.includes('—')) isDescription = true;
+    }
+    return false;
+  }
+
   // 場所による制限と訳し分けを含めて辞書を引き、キーと訳文を返す。なければnull。1つのテキストノードにも、
   // 隣り合うテキストノードやインライン要素に分かれた文（translateMixedContent）にも使う。Reactは同じ文言を
   // 分けて描画することがあり、片方だけに制限をかけると、画面によって訳が変わってしまうため
   function findEntry(key, raw, el, dict) {
     const isCodeScanning = CODE_SCANNING_PATH.test(currentPath());
     const isDiscussionRow = DISCUSSION_LIST_PATH.test(currentPath()) && Boolean(el.closest(DISCUSSION_ROW_SELECTOR));
+    const isPullRequest = PULL_REQUEST_PATH.test(currentPath());
+    if (isPullRequest && el.closest(PULL_DESCRIPTION_AUTHOR_SELECTOR)) {
+      // 「Created」「by」が別々の要素になっている。「作成日時」「作成者:」と訳すと「Last edited by」と合わないので、
+      // 前の語を「Created by」全体の訳にして、「by」は空白にする
+      const label = { Created: 'Created by', 'Last edited': 'Last edited by' }[key];
+      if (label && dict[label]) return { dictKey: label, translation: dict[label], exact: true };
+      if (key === 'by' && dict['Created by'] && dict['Last edited by']) return { dictKey: 'Created by', translation: ' ', exact: true };
+    }
+    // 承認の一覧の「<ユーザー名> requested changes」。数字だけの名前は、カードの件数（「2 requested changes」）のキーにも
+    // 一致するので、名前のキーだけで引く
+    const changesByUser = '{user} requested changes';
+    if (isPullRequest && dict[changesByUser] && key.endsWith(' requested changes') && el.closest('[class*="reviewerRow__"]')) {
+      return globalThis.GitHubUITranslator.findTranslation({ [changesByUser]: dict[changesByUser] }, key, raw);
+    }
+    if (PULL_STATUS_WORDS.has(key) && !(isPullRequest && el.closest(PULL_STATUS_SELECTOR))) return null;
+    if (COMPARE_COUNT_WORDS.has(key) && !(COMPARE_PATH.test(currentPath()) && el.closest(COMPARE_COUNT_SELECTOR))) return null;
+    if (key === 'committed' && !(COMPARE_PATH.test(currentPath()) && el.closest(COMPARE_COMMIT_SELECTOR))) return null;
     if (LIST_ROW_WORDS.has(key) && !el.closest(LIST_ROW_WORD_SELECTOR)) return null;
     if (DISCUSSION_ROW_WORDS.has(key) && !isDiscussionRow) return null;
     if (NOTIFICATION_REASONS.has(key) && !el.closest(NOTIFICATION_REASON_SELECTOR)) return null;
     if (key === 'or' && !el.closest(OR_SEPARATOR_SELECTOR)) return null;
     if (PULSE_WORDS.has(key) && !(BRANCH_SUMMARY_PATH.test(currentPath()) && el.closest(PULSE_WORD_SELECTOR)) &&
-      !(key === 'opened' && (el.closest(LIST_ROW_TIMESTAMP_SELECTOR) || el.closest(LIST_ROW_WORD_SELECTOR) || (isCodeScanning && el.closest(CODE_SCANNING_ROW_SELECTOR))))) return null;
+      !(key === 'opened' && ((isPullRequest && el.closest(PULL_HEADER_SELECTOR)) || el.closest(LIST_ROW_TIMESTAMP_SELECTOR) || el.closest(LIST_ROW_WORD_SELECTOR) || (isCodeScanning && el.closest(CODE_SCANNING_ROW_SELECTOR))))) return null;
     if (CODE_SCANNING_ROW_WORDS.has(key) && !(isCodeScanning && el.closest(CODE_SCANNING_ROW_SELECTOR)) &&
       !(key === 'in' && isDiscussionRow)) return null;
     if (CODE_SCANNING_LABEL_WORDS.has(key) && !(isCodeScanning && el.closest(CODE_SCANNING_LABEL_SELECTOR))) return null;
@@ -3173,11 +3255,45 @@
     return globalThis.GitHubUITranslator.findTranslation(dict, key, raw, canUseVariableKey);
   }
 
+  // PRの状態のカードの「2 failing, 1 pending」「15 of 16 checks successful. 1 failing check」「1 failing. Expand checks」。
+  // 状態の数だけ組み合わせがあるので、区切りごとに引いてつなぐ。1つでも訳がなければ、全体を原文のまま残す。
+  // 開いたときの一覧には、アプリが自由に書くチェックの説明が入るので、カードの中だけで使う
+  function lookupPullStatus(key, el, dict) {
+    const parts = key.split(/(, |\. )/);
+    const found = parts.map((part, i) => (i % 2 ? null : findEntry(part, part, el, dict)));
+    if (found.some((entry, i) => i % 2 === 0 && !entry?.translation)) return null;
+    const separators = { ja: ['、', '。'], 'zh-CN': ['，', '。'], 'zh-TW': ['，', '。'] }[activeSettings?.language] || [', ', '. '];
+    const translation = parts.map((part, i) => (i % 2 ? separators[part === ', ' ? 0 : 1] : found[i].translation)).join('');
+    return { dictKey: found.filter(Boolean).map((entry) => entry.dictKey), translation, exact: true };
+  }
+
+  // マージ欄の "3 in progress, 1 queued, 1 successful checks." の訳を引く。「checks」は最後だけに付くので、
+  // 種類ごとに「{count} … checks」（1件なら「1 … check」）で引いてつなぐ
+  function lookupCheckCounts(key, el, dict) {
+    const match = key.match(/^([0-9][0-9,]* [a-z ]+(?:, [0-9][0-9,]* [a-z ]+)*) checks?(\.?)$/);
+    if (!match) return null;
+    const parts = match[1].split(', ').map((part) => `${part} ${part.startsWith('1 ') ? 'check' : 'checks'}`);
+    const found = parts.map((part) => findEntry(part, part, el, dict));
+    if (found.some((entry) => !entry?.translation)) return null;
+    const [comma, period] = { ja: ['、', '。'], 'zh-CN': ['，', '。'], 'zh-TW': ['，', '。'] }[activeSettings?.language] || [', ', '.'];
+    return { dictKey: found.map((entry) => entry.dictKey), translation: found.map((entry) => entry.translation).join(comma) + (match[2] && period), exact: true };
+  }
+
+  // PRの画面の、複数の状態や件数をつないだ文の訳を引く。1つのテキストノードにも、分かれたテキストノードにも使う
+  function lookupPullCounts(key, el, dict) {
+    if (!PULL_REQUEST_PATH.test(currentPath())) return null;
+    if (/ checks?\.?$/.test(key) && el.closest('[data-testid="for-you-item-subtext"]')) return lookupCheckCounts(key, el, dict);
+    if (/, |\. /.test(key) && el.closest('[data-testid="mini-status"]')) return lookupPullStatus(key, el, dict);
+    return null;
+  }
+
   // 1つのテキストノードや属性値の訳を引く
   function lookupEntry(text, el, dict) {
     const key = normalizeText(text);
     const found = findEntry(key, text, el, dict);
     if (found) return found;
+    const counts = lookupPullCounts(key, el, dict);
+    if (counts) return counts;
     // リリース作成画面のTargetボタンは固定ラベルとユーザーが選択したブランチ名を
     // 1つの文字列（例: "Target: main"）に結合する。完全一致の原則を保ちつつ、
     // 用途を限定して固定の接頭辞だけを訳し、選択値は原文のまま保持する
@@ -3189,7 +3305,8 @@
   }
 
   // Alt+クリックで編集する項目は、画面上の文字全体ではなく辞書のキーにする
-  // （"Target: main" は "Target:"、名前を含む文は "{user}" などの変数入りのキーの項目で訳すため）
+  // （"Target: main" は "Target:"、名前を含む文は "{user}" などの変数入りのキーの項目で訳すため）。
+  // 複数の項目をつないだ文（"2 failing, 1 pending"）では、キーの配列を返す
   function lookupKey(text, el, dict) {
     return lookupEntry(text, el, dict)?.dictKey ?? null;
   }
@@ -3307,7 +3424,7 @@
 
   function translateElement(el, dict) {
     // 見出しごと除外すると中のツールチップも訳されなくなるため、aria-labelだけを対象から外す
-    if (!el.matches(`${USER_MENU_HEADING_SELECTOR}, ${LIST_VIEW_ITEM_SELECTOR}`)) translateAttribute(el, 'aria-label', dict);
+    if (!el.matches(`${USER_MENU_HEADING_SELECTOR}, ${LIST_VIEW_ITEM_SELECTOR}, ${PULL_CHECK_ROW_SELECTOR}`)) translateAttribute(el, 'aria-label', dict);
     // placeholder属性もテキストノードではないため個別に処理する
     translateAttribute(el, 'placeholder', dict);
     // クリックしたときにGitHubがconfirm()で表示する確認文。表示にしか使われず、送信もされないので、
@@ -3411,7 +3528,8 @@
       if (isOwnText(textNode)) continue;
       const replacement = translateValue(textNode.nodeValue, textNode.parentElement, dict);
       // 大半のテキストノードは辞書に載らないため、重い除外判定は辞書ヒット時だけ行う
-      if (replacement === null || isSlashSeparatedName(textNode) || isUserNameText(textNode.nodeValue, textNode.parentElement) || isExcludedElement(textNode.parentElement)) continue;
+      if (replacement === null || isSlashSeparatedName(textNode) || isUserNameText(textNode.nodeValue, textNode.parentElement) ||
+        isCheckDescription([textNode], normalizeText(textNode.nodeValue)) || isExcludedElement(textNode.parentElement)) continue;
       // 書き込むと原文が失われるため、辞書キーは先に引く
       const dictKey = lookupKey(textNode.nodeValue, textNode.parentElement, dict);
       // 自己マッピング（"Wiki": "Wiki"）など表示が変わらないものは書き込まないが、
@@ -3836,6 +3954,13 @@
           }
         }
         if (mutation.type === 'attributes') continue;
+        // チェックの説明は「—」より後ろかどうかで訳すかどうかが決まる。「—」が後から追加されたり消えたりすると、
+        // 変わっていない隣の文言も変わるので、説明の欄を原文に戻して引き直す
+        const description = PULL_REQUEST_PATH.test(currentPath()) && element?.closest(PULL_CHECK_DESCRIPTION_SELECTOR);
+        if (description) {
+          queueRestore(description);
+          addPendingRoot(description);
+        }
         // プロフィールへのリンクは、全体の文字がユーザー名と一致するかで訳すかどうかが決まる。追加された要素自身が
         // 走査の起点になる場合（<strong>など）も、リンク全体を引き直す
         const link = element?.closest('a[href]');

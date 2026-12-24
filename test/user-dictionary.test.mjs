@@ -204,6 +204,29 @@ describe('Alt+クリックでの訳の編集', () => {
     return event;
   }
 
+  it('複数の項目をつないだPRの状態は、どの項目も選んで編集できる', async () => {
+    const dict = {
+      '{count} failing': '失敗 {count}件', '1 pending': '保留中 1件',
+      '{count} in progress checks': '実行中のチェック {count}件', '1 successful check': '成功したチェック 1件'
+    };
+    const cases = [
+      ['#card', '失敗 2件、保留中 1件', ['{count} failing', '1 pending']],
+      ['#sub', '実行中のチェック 3件、成功したチェック 1件。', ['{count} in progress checks', '1 successful check']],
+      ['#split', '失敗 2件、保留中 1件', ['{count} failing', '1 pending']]
+    ];
+    for (const [selector, text, keys] of cases) {
+      await openOn(selector, {
+        url: `${REPO_URL}/pull/1`, dict,
+        body: `<div class="CondensedForYouContainer__x"><span data-testid="mini-status"><span id="card">2 failing, 1 pending</span><span id="split">2 failing, <!-- -->1 pending</span></span>
+          <div id="sub" data-testid="for-you-item-subtext">3 in progress, 1 successful checks.</div></div>`
+      });
+      assert.equal(page.text(selector), text);
+      const options = [...editor().querySelectorAll('select option')].map((option) => option.textContent);
+      assert.deepEqual(options, keys);
+      page.close();
+    }
+  });
+
   it('翻訳した文字をAlt+クリックすると、リンクの遷移を止めて編集ダイアログを開く', async () => {
     const event = await openOn('#code');
     assert.equal(event.defaultPrevented, true);

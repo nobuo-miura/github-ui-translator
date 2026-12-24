@@ -142,7 +142,8 @@
   // 自由に付けられる名前。空白や記号、絵文字も入る。前後の空白は文の区切りなので含めない
   const FREE_NAME = `[^<>{}${SPACE}](?:[^<>{}]{0,58}[^<>{}${SPACE}])?`;
   const VARIABLE_VALUES = {
-    user: ACCOUNT_NAME,
+    // GitHub Appが操作したときの名前には「[bot]」が付く（"github-actions[bot]"）
+    user: `${ACCOUNT_NAME}(?:\\[bot\\])?`,
     owner: ACCOUNT_NAME,
     repo: '[A-Za-z0-9._-]{1,100}',
     // 「@」を必ず含む文字列だけに一致させる。文の区切りになる記号と、訳文のタグや変数と紛れる記号は除く
