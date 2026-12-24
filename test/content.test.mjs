@@ -1299,6 +1299,20 @@ describe('ページごとの翻訳スコープ', () => {
     assert.equal(page.text('#nested'), 'Name');
   });
 
+  it('個人設定のトップ（/settings）は、Public profileと同じ範囲を翻訳する', async () => {
+    for (const path of ['/settings/profile', '/settings', '/settings/']) {
+      page = await loadPage({
+        url: `https://github.com${path}`,
+        dict: DICT,
+        body: '<p id="p">Name</p><div class="form-group-body"><div id="n" class="note">Name</div><div><div id="nested" class="note">Name</div></div></div>' +
+          '<select id="user_profile_email"><option id="o" value="">Name</option><option id="own" value="x">Name</option></select><textarea id="bio">Name</textarea>'
+      });
+      const texts = ['p', 'n', 'nested', 'o', 'own', 'bio'].map((id) => page.document.querySelector(`#${id}`).textContent);
+      assert.deepEqual(texts, ['名前', '名前', 'Name', '名前', 'Name', 'Name'], path);
+      page.close();
+    }
+  });
+
   it('パターン指定のページ（リポジトリSettings > General）でpを翻訳する', async () => {
     page = await loadPage({ url: 'https://github.com/octo/repo/settings', dict: DICT, body: '<p id="p">Name</p>' });
     assert.equal(page.text('#p'), '名前');

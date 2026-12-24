@@ -9,6 +9,8 @@ body:
       value: |
         Thank you for helping improve the translations. Please do not submit text from READMEs, issues, comments, code, or other user-created content.
 
+        We do not aim to translate every piece of text on GitHub. Please check [what we translate and how we prioritize requests](https://github.com/nobuo-miura/github-ui-translator/blob/main/docs/translation-scope.md#priorities) first. One-time onboarding messages and limited-time announcements are not translated.
+
         This template is for languages that the extension already supports. To request support for a language that is not listed below, please open a Feature request instead.
 
         Suggestions can be written in English or your own language.

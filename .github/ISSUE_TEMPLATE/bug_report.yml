@@ -9,6 +9,8 @@ body:
       value: |
         Thank you for taking the time to report a problem. Please provide enough detail for us to reproduce it.
 
+        If some text is still in English or a translation could be better, please use the [Translation request](https://github.com/nobuo-miura/github-ui-translator/issues/new?template=translation_request.yml) template instead. See also [what we translate and how we prioritize requests](https://github.com/nobuo-miura/github-ui-translator/blob/main/docs/translation-scope.md#priorities).
+
   - type: input
     id: extension-version
     attributes:
