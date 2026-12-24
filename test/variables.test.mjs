@@ -2228,7 +2228,7 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
       name: 'PRの変更ファイル', url: `${REPO}/pull/1/files`,
       body: `<div class="file-controls__x"><span id="viewed" class="ml-1 ProgressContainer__x"><span class="FilesCountText__x">0</span> / <span class="FilesCountText__x">53</span> <span class="ViewedText__x">viewed</span></span>
         <span id="files" class="sr-only">0 of 53 files viewed</span></div><div class="diff-file-header__x"><h3><a id="file" href="#diff-1">Releases</a></h3><div class="hide-on-mobile__x"><div>
-        ${['9 additions & 3 deletions', '9 additions & 1 deletion', '1 addition & 3 deletions', '1 addition & 1 deletion'].map((text, i) => `<span id="lines${i}" class="sr-only">Lines changed: ${text.replace('&', '&amp;')}</span>`).join('')}</div></div></div>
+        ${['9 additions &amp; 3 deletions', '9 additions &amp; 1 deletion', '1 addition &amp; 3 deletions', '1 addition &amp; 1 deletion'].map((text, i) => `<span id="lines${i}" class="sr-only">Lines changed: ${text}</span>`).join('')}</div></div></div>
         <button id="up" aria-label="Expand file up from line 54"></button><button id="down" aria-label="Expand file down from line 78"></button><button id="range" aria-label="Expand file from line 64 to line 68"></button>`,
       checks: [['#viewed', '<span>{count}</span> / <span>{count2}</span> <span>viewed</span>', { count: 0, count2: 53 }], ['#files', '{count} of {count2} files viewed', { count: 0, count2: 53 }],
         ['#lines0', 'Lines changed: {count} additions & {count2} deletions', { count: 9, count2: 3 }], ['#lines1', 'Lines changed: {count} additions & 1 deletion', { count: 9 }],
