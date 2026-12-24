@@ -2449,7 +2449,7 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     },
     {
       name: 'PRの状態のカード（CIの実行中・失敗）', url: `${REPO}/pull/1`,
-      body: `<div class="CondensedForYouContainer__x"><ul><li><div id="counts" data-testid="for-you-item-subtext">3 in progress, 1 queued, 1 successful checks.</div><div id="counts2" data-testid="for-you-item-subtext">1,234 skipped, 1 frobnicated checks.</div><span role="tooltip" id="blocked">Merging is blocked due to pending merge requirements</span></li></ul><span id="outside">3 in progress, 1 queued, 1 successful checks.</span><div class="MiniStatusGrid___x"><section aria-label="Merge status" class="MiniStatusWrapper__x"><section class="MiniStatus__x" data-testid="mini-status">
+      body: `<div class="CondensedForYouContainer__x"><ul><li><div id="counts" data-testid="for-you-item-subtext">3 in progress, 1 queued, 1 successful checks.</div><div id="expected" data-testid="for-you-item-subtext">1 expected check.</div><div id="expected2" data-testid="for-you-item-subtext">1 queued, 2 expected checks.</div><div id="counts2" data-testid="for-you-item-subtext">1,234 skipped, 1 frobnicated checks.</div><span role="tooltip" id="blocked">Merging is blocked due to pending merge requirements</span></li></ul><span id="outside">3 in progress, 1 queued, 1 successful checks.</span><div class="MiniStatusGrid___x"><section aria-label="Merge status" class="MiniStatusWrapper__x"><section class="MiniStatus__x" data-testid="mini-status">
           <button><span id="toggle">Collapse comments</span></button><button aria-label="1 failing. Expand checks" id="failing">1 failing</button>
           <div data-testid="multicolor-progress"><span class="sr-only" id="total" aria-label="15 of 16 checks successful or skipped. 8 successful checks, 7 skipped checks, 1 optional failing check"></span><span aria-label="x"><span id="bar">8 successful checks</span></span></div>
           <button id="pending">2 workflow approvals pending, 3 required pending</button><p class="sr-only" id="blocking">1 unresolved comment</p><span id="unknown">3 pending, 2 frobnicated</span></section></section>
@@ -2470,6 +2470,8 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
         const [comma, period] = { ja: ['、', '。'], 'zh-CN': ['，', '。'], 'zh-TW': ['，', '。'] }[code] || [', ', '. '];
         const t = (key, count, count2) => dict[key].replaceAll('{count}', count).replaceAll('{count2}', count2);
         const aria = (id) => page.document.querySelector(id).getAttribute('aria-label');
+        assert.equal(page.text('#expected'), dict['1 expected check'] + period.trim());
+        assert.equal(page.text('#expected2'), [dict['1 queued check'], t('{count} expected checks', 2)].join(comma) + period.trim());
         assert.equal(page.text('#counts'), [t('{count} in progress checks', 3), dict['1 queued check'], dict['1 successful check']].join(comma) + period.trim());
         assert.equal(aria('#failing'), t('{count} failing', 1) + period + dict['Expand checks']);
         assert.equal(page.text('#pending'), t('{count} workflow approvals pending', 2) + comma + t('{count} required pending', 3));
@@ -2535,11 +2537,11 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     {
       name: 'PRの右の欄の操作と、上部のツールチップ', url: `${REPO}/pull/1`,
       body: `<ul><li><button id="archive"><span class="prc-ActionList-ItemLabel-x">Archive <!-- -->pull request</span></button></li><li><button id="unarchive"><span class="prc-ActionList-ItemLabel-x">Unarchive <!-- -->pull request</span></button></li></ul>
-        <div class="actions__x"><span class="prc-TooltipV2-Tooltip-x" id="wait">Waiting for checks to finish. Click to view details in the merge panel.</span><span class="prc-TooltipV2-Tooltip-x" id="ready">Ready to merge when you are. Click to view details in the merge panel.</span></div>
+        <div class="actions__x"><span class="prc-TooltipV2-Tooltip-x" id="wait">Waiting for checks to finish. Click to view details in the merge panel.</span><span class="prc-TooltipV2-Tooltip-x" id="run">Waiting for required checks to run. Click to view details in the merge panel.</span><span class="prc-TooltipV2-Tooltip-x" id="ready">Ready to merge when you are. Click to view details in the merge panel.</span></div>
         <div class="editMetadata__x"><span class="prc-TooltipV2-Tooltip-x" id="edit">Edit description</span></div><span class="sortNoticeAnchor__x"><span class="prc-TooltipV2-Tooltip-x" id="sort">Sort comments: Newest</span></span>
         <div class="branch__x"><span class="prc-TooltipV2-Tooltip-x" id="branch">Release</span></div>`,
       checks: [['#archive', 'Archive pull request'], ['#unarchive', 'Unarchive pull request'], ['#wait', 'Waiting for checks to finish. Click to view details in the merge panel.'],
-        ['#ready', 'Ready to merge when you are. Click to view details in the merge panel.'], ['#edit', 'Edit description'], ['#sort', 'Sort comments: Newest']],
+        ['#run', 'Waiting for required checks to run. Click to view details in the merge panel.'], ['#ready', 'Ready to merge when you are. Click to view details in the merge panel.'], ['#edit', 'Edit description'], ['#sort', 'Sort comments: Newest']],
       keeps: [['#branch', 'Release']]
     },
     {
