@@ -2537,12 +2537,15 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     {
       name: 'PRの右の欄の操作と、上部のツールチップ', url: `${REPO}/pull/1`,
       body: `<ul><li><button id="archive"><span class="prc-ActionList-ItemLabel-x">Archive <!-- -->pull request</span></button></li><li><button id="unarchive"><span class="prc-ActionList-ItemLabel-x">Unarchive <!-- -->pull request</span></button></li></ul>
-        <div class="actions__x"><span class="prc-TooltipV2-Tooltip-x" id="wait">Waiting for checks to finish. Click to view details in the merge panel.</span><span class="prc-TooltipV2-Tooltip-x" id="run">Waiting for required checks to run. Click to view details in the merge panel.</span><span class="prc-TooltipV2-Tooltip-x" id="ready">Ready to merge when you are. Click to view details in the merge panel.</span></div>
+        <div class="actions__x"><span class="prc-TooltipV2-Tooltip-x" id="wait">Waiting for checks to finish. Click to view details in the merge panel.</span><span class="prc-TooltipV2-Tooltip-x" id="loading">Loading merge status</span><span class="prc-TooltipV2-Tooltip-x" id="run">Waiting for required checks to run. Click to view details in the merge panel.</span><span class="prc-TooltipV2-Tooltip-x" id="ready">Ready to merge when you are. Click to view details in the merge panel.</span></div>
         <div class="editMetadata__x"><span class="prc-TooltipV2-Tooltip-x" id="edit">Edit description</span></div><span class="sortNoticeAnchor__x"><span class="prc-TooltipV2-Tooltip-x" id="sort">Sort comments: Newest</span></span>
-        <div class="branch__x"><span class="prc-TooltipV2-Tooltip-x" id="branch">Release</span></div>`,
+        <div class="branch__x"><span class="prc-TooltipV2-Tooltip-x" id="branch">Release</span></div>
+        <span class="branchWithButton__x"><a href="/octo-org/demo/tree/Release" id="head">Release</a><span class="prc-TooltipV2-Tooltip-x" id="update">Update branch</span><span class="prc-TooltipV2-Tooltip-x" id="head2">Release</span><span class="prc-TooltipV2-Tooltip-x" id="head3"> Update\u3000branch </span>
+          <span class="prc-TooltipV2-Tooltip-x" id="head4">Pull&nbsp;requests</span><span class="prc-TooltipV2-Tooltip-x" id="head5">Update\u3000<!-- -->branch</span></span><button id="rebase"><span class="prc-Button-Label-x">Rebase branch</span></button>`,
       checks: [['#archive', 'Archive pull request'], ['#unarchive', 'Unarchive pull request'], ['#wait', 'Waiting for checks to finish. Click to view details in the merge panel.'],
-        ['#run', 'Waiting for required checks to run. Click to view details in the merge panel.'], ['#ready', 'Ready to merge when you are. Click to view details in the merge panel.'], ['#edit', 'Edit description'], ['#sort', 'Sort comments: Newest']],
-      keeps: [['#branch', 'Release']]
+        ['#run', 'Waiting for required checks to run. Click to view details in the merge panel.'], ['#ready', 'Ready to merge when you are. Click to view details in the merge panel.'], ['#edit', 'Edit description'], ['#sort', 'Sort comments: Newest'],
+        ['#loading', 'Loading merge status'], ['#update', 'Update branch'], ['#rebase', 'Rebase branch']],
+      keeps: [['#branch', 'Release'], ['#head', 'Release'], ['#head2', 'Release'], ['#head3', 'Update\u3000branch'], ['#head4', 'Pull\u00a0requests'], ['#head5', 'Update\u3000branch']]
     },
     {
       name: 'PRの作成画面', url: `${REPO}/compare/main...topic?expand=1`,

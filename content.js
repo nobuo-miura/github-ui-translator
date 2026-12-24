@@ -926,8 +926,8 @@
     {
       pattern: PULL_REQUEST_PATH,
       selectors: [PULL_STATUS_SELECTOR, PULL_HEADER_SELECTOR, PULL_DESCRIPTION_AUTHOR_SELECTOR, 'p[class*="emptyDescription__"]', '[class*="body__"] > div > .fgColor-muted.text-italic', 'a[class*="skipLink__"]',
-        // 上部のマージの状態、説明の編集、コメントの並べ替えのツールチップ。ブランチ名が入るツールチップもあるので、場所を絞る
-        ...['actions__', 'editMetadata__', 'sortNoticeAnchor__'].map((name) => `[class*="${name}"] > [class*="TooltipV2-Tooltip"]`)]
+        // 上部のマージの状態、ブランチの更新、説明の編集、コメントの並べ替えのツールチップ。ブランチ名が入るツールチップもあるので、場所を絞る
+        ...['actions__', 'branchWithButton__', 'editMetadata__', 'sortNoticeAnchor__'].map((name) => `[class*="${name}"] > [class*="TooltipV2-Tooltip"]`)]
     },
     // Copilotのレビューコメント下部の注意書き（「Copilot uses AI. Check for mistakes.」）。本文と並ぶ
     // 素の<div>のため個別に許可する。レビューコメントは概要タブとFiles changedタブの両方に出る
@@ -3216,6 +3216,9 @@
       if (label && dict[label]) return { dictKey: label, translation: dict[label], exact: true };
       if (key === 'by' && dict['Created by'] && dict['Last edited by']) return { dictKey: 'Created by', translation: ' ', exact: true };
     }
+    // ブランチ名の横のツールチップには、ブランチ名も入る。Gitのブランチ名には半角スペースを使えないので、半角スペースを
+    // 含む文言（「Update branch」）だけを訳す。全角スペースなどは使えるので、空白をそろえる前の文字で判定する
+    if (isPullRequest && !raw.trim().includes(' ') && el.closest('[class*="branchWithButton__"]')) return null;
     // 承認の一覧の「<ユーザー名> requested changes」。数字だけの名前は、カードの件数（「2 requested changes」）のキーにも
     // 一致するので、名前のキーだけで引く
     const changesByUser = '{user} requested changes';
