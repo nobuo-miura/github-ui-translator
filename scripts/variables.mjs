@@ -1,6 +1,6 @@
 // 変数入りのキー（"Export … for <strong>@{user}</strong>."）の検査。scripts/validate.mjs から使う。
 // shared.jsのVARIABLE_PATTERNと揃える
-export const VARIABLE_PATTERN = /\{(user|owner|repo|email|phone|key|category|count)([2-9]?)\}/g;
+export const VARIABLE_PATTERN = /\{(user|owner|repo|email|phone|key|category|app|branch|date|count)([2-9]?)\}/g;
 
 // 対応していない変数（"{name}"）も含めて取り出す。訳文だけに書かれていると、そのまま画面に出るため
 function variablesOf(text) {

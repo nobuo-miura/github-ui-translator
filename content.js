@@ -12,6 +12,15 @@
 
 (() => {
   const { DEFAULT_EXCLUSION_HOST, GHE_RECHECK_KEY, isGheHost } = globalThis.GitHubUITranslator;
+
+  // GitHubはURLの末尾に「/」が付いていても同じ画面を表示する。画面ごとの対象・除外の判定が、付いているときだけ
+  // 外れないように、末尾の「/」を除いたパスで判定する。リンク先のパスも同じようにそろえる
+  function trimTrailingSlash(path) {
+    return path.replace(/\/+$/, '') || '/';
+  }
+  function currentPath() {
+    return trimTrailingSlash(location.pathname);
+  }
   const isEnterprise = location.hostname !== DEFAULT_EXCLUSION_HOST;
   // 古い一括登録が残っていても、Enterprise本体以外のページには触れない
   if (isEnterprise && (!isGheHost(location.hostname) || location.protocol !== 'https:' || location.port)) return;
@@ -105,6 +114,8 @@
     'input[placeholder]',
     'textarea[placeholder]'
   ];
+  // イシュー・PRの一覧の行。aria-labelはタイトルで始まるので訳さない（translateElementを参照）
+  const LIST_VIEW_ITEM_SELECTOR = 'li[id*="-list-view-node-"]';
   // 右上のユーザーメニューの見出し。aria-labelはアカウント名なので訳さない（translateElementを参照）
   const USER_MENU_HEADING_SELECTOR = '[aria-labelledby="global-nav-user-menu-header"] [role="heading"]';
   // ディスカッションでコメントした人の立場を示すラベル。title属性に
@@ -130,12 +141,83 @@
   // 新規イシューの選択画面で、GitHubが出す空のイシューへのリンク。外部リンク（contact_links）のURLと
   // テンプレートのファイル名はリポジトリ側で自由に決められるため、部分一致では見分けられない。
   // GitHubのリンクは「/」から始まる相対URLで、外部リンクは必ず絶対URLになる
-  const BLANK_ISSUE_LINK_SELECTOR = 'a[href^="/"]:not([href^="//"])[href$="/issues/new?template=BLANK_ISSUE"]';
+  const BLANK_ISSUE_LINK_SELECTOR =
+    'a[href^="/"]:not([href^="//"]):is([href$="/issues/new?template=BLANK_ISSUE"], [href$="/issues/new/?template=BLANK_ISSUE"])';
   // ユーザーが作成した本文・タイトル・識別子を翻訳しないための安全策。
   // 親要素（navやdialog）を走査するときも、各テキストノードに対してこの判定を行う。
   // "p"は原則除外だが、個別に安全性を確認したページ（EXACT_PATH_EXTRA_SELECTOR）
   // でのみ、そのページ限定で許可リスト側に回す。
+  // CSS Modulesのクラス名に一致するセレクター。GitHubのクラス名は「SidebarSection-module__sectionHeading__<hash>」
+  // 「SidebarSection-module_<hash>_sectionHeading」「sectionHeading__<hash>」と変わってきていて、同じ画面でも
+  // ログイン中かどうかで形式が違うことがあるため、どの形式にも一致させる。最後の形式には部品の名前が
+  // 入らないので、Box・Buttonのような一般的な名前には使わない
+  const moduleClass = (module, name) => `:is([class*="${module}-module"][class*="${name}"], [class*="${name}__"])`;
+
+  // GitHub Appの権限の画面で、件数の後ろに付く語（"4 selected"・"1 mandatory"）
+  const PERMISSION_COUNT_WORDS = new Set(['selected', 'mandatory']);
+  const PERMISSION_COUNT_SELECTOR = '.js-permission-list-selected-label, .js-permission-list-mandatory-label';
+  // 登録済みのGitHub Appの設定画面。アプリ名の変数（{app}）を含むキーは、ここでだけ使う
+  const APP_SETTINGS_PATH = /^(\/organizations\/[^/]+)?\/settings\/apps\/(?!new(\/|$))[^/]+(\/|$)/;
+
+  // ブランチ名の変数（{branch}）を含むキーを使う、インサイトのパルスとコントリビューターの画面
+  const BRANCH_SUMMARY_PATH = /^\/[^/]+\/[^/]+\/(pulse|graphs\/contributors)$/;
+  // パルスの要約の文の一部と、一覧の各行の「#1 merged yesterday」。短い語なので、この場所に限って訳す（lookupEntry）
+  const PULSE_WORDS = new Set(['have pushed', 'has pushed', 'merged', 'opened', 'closed', 'commented on', 'new comments']);
+  const PULSE_WORD_SELECTOR = 'p[class*="text__"] > span, li p.color-fg-muted.text-small';
+
+  // IssueとPRの一覧の各行の「<ユーザー名> opened last week」。「opened」はここでも訳す
+  const LIST_ROW_TIMESTAMP_SELECTOR = '[data-testid="timestamp-container"]';
+  // 同じ一覧の、作成者のリンクやボタンと同じ段にある語。イシューの一覧には上の属性がない。クローズ・マージ済みの行は
+  // 「by <ユーザー名> was closed last week」になる。短い語なので、この場所に限って訳す（findEntry）
+  const ISSUE_LIST_PATH = /^(\/[^/]+\/[^/]+)?\/(issues|pulls)(\/[a-z-]+)?\/?$/;
+  const LIST_ROW_SELECTOR = 'span:has(> [data-testid="author-filter-link"])';
+  const LIST_ROW_WORD_SELECTOR = `${LIST_ROW_SELECTOR} > span`;
+  // イシューの一覧の、同じ段の後ろに付くクローズの理由（「· Duplicate」）
+  const LIST_ROW_REASON_SELECTOR = `${LIST_ROW_SELECTOR} ~ [data-testid="state-reason"]`;
+  const LIST_ROW_WORDS = new Set(['by', 'was merged', 'was closed']);
+
+  // ディスカッションの一覧（リポジトリ・Organization・カテゴリ別）の各行の「<ユーザー名> asked last week in <カテゴリ>」
+  const DISCUSSION_LIST_PATH = /^\/[^/]+\/[^/]+\/discussions(\/categories\/[^/]+)?\/?$/;
+  const DISCUSSION_ROW_SELECTOR = 'div.text-small.color-fg-muted:has(> relative-time)';
+  const DISCUSSION_ROW_WORDS = new Set(['started', 'asked', 'announced']);
+  // プルリクエストの受信トレイの各行の「octocat/hello#1 • octocat • Updated last week」。リポジトリ名とユーザー名が
+  // 同じ要素の別々のテキストノードにあるので、「•」で始まる固定の文言（「• Updated」）だけを訳す（lookupEntry）
+  const PULL_INBOX_ROW_META_SELECTOR = '[class*="description__"] > [class*="default__"]';
+
+  // コードスキャンのアラートの一覧と詳細
+  const CODE_SCANNING_PATH = /^\/[^/]+\/[^/]+\/security\/code-scanning(\/\d+)?$/;
+  // 一覧の各行の「#1 closed as fixed last week • Detected by CodeQL in src/index.js :10」。短い単語で、ほかの画面では
+  // 訳していない文の一部だけに一致しうるため、この場所に限って訳す（lookupEntry）
+  const CODE_SCANNING_ROW_SELECTOR = '.js-alert-list div.text-small.color-fg-muted';
+  const CODE_SCANNING_ROW_WORDS = new Set(['in', 'closed as', 'fixed', 'false positive', 'used in tests', "won't fix", 'mitigated']);
+  // 一覧でアラートを選んだときの「2 selected」
+  const CODE_SCANNING_SELECTED_SELECTOR = '.js-scanning-alert-bulk-actions [role="status"]';
+  // テストのコードで見つかったアラートに付く「Test」と、既定のブランチに付く「default」のラベル。
+  // ほかの画面では、ユーザーが付けた名前と区別できない
+  const CODE_SCANNING_LABEL_WORDS = new Set(['Test', 'default']);
+  // GitHub Sponsorsのダッシュボードだけで訳す短い語。ほかの画面では、ブランチやラベル等の名前と区別できない
+  const SPONSORS_DASHBOARD_PATH = /^\/sponsors\/[^/]+\/dashboard(\/|$)/;
+  const SPONSORS_DASHBOARD_WORDS = new Set([
+    'identity', 'items', 'Confirm your', 'editing the', 'Select', 'Amount', 'Start', 'One time', 'one-time', '(custom)', 'Full year', 'One month',
+    'sponsored you for', 'Recognition', 'Access to code', 'Community and education', 'Facetime and consulting', 'Project work'
+  ]);
+  // スポンサーシップログと、ダッシュボードのアクティビティにある期間のメニュー。「All-time」はユーザー名やブランチ名にも
+  // 使えるため、この場所に限って訳す
+  const SPONSORS_PERIOD_PATH = /^((\/organizations\/[^/]+)?\/settings\/sponsors-log|\/sponsors\/[^/]+\/dashboard\/activity)$/;
+  const SPONSORS_PERIOD_SELECTOR = 'summary, [role="listbox"]';
+  const CODE_SCANNING_LABEL_SELECTOR = '.Label, [class*="MetadataSidebarContent__"] span[class*="prc-Label-Label"]';
+
+  // 空のリポジトリのセットアップの案内で、ボタンの間に入る「or」。短い単語で、ほかの画面では
+  // 訳していない文の一部だけに一致しうるため、この場所に限って訳す（lookupEntry）
+  const OR_SEPARATOR_SELECTOR = moduleClass('QuickSetupBox', 'OrSeparator');
+
   const EXCLUDE_SELECTOR_BASE = [
+    // トークンの作成やアプリのインストールでリポジトリを選ぶ欄の、候補（名前と説明）と、選んだリポジトリの一覧。
+    // 選んだ後はオーナー名とリポジトリ名が別の要素になり、「Star」のような名前だけが辞書のキーと一致する
+    '.integrations-repository-picker-select-panel [role="option"]',
+    '.integrations-repository-picker .mini-repo-list-item',
+    // IssueとPRの一覧の各行の、作成者の名前のボタン（クリックで絞り込む）
+    '[data-testid="timestamp-container"] button[class*="filterLink__"]',
     '.markdown-body',
     'pre',
     'code',
@@ -144,7 +226,11 @@
     // valueのないoptionは表示テキスト自体が選択値・フォーム送信値になる
     'option:not([value])',
     '[data-hovercard-type="repository"]',
-    '[data-hovercard-type="user"]',
+    // イシュー・PRの一覧の担当者のアイコンは、ログイン中だけ同じ属性が付く。ボタンの説明（「Filter by assignee
+    // octocat」）は変数入りのキーで名前を残して訳せるため、ボタン自体は除外せず、中身だけを除外する
+    // イシューの一覧の作成者のボタンも、中の読み上げ用の文（「Filter by author」）を訳し、名前はisUserNameTextで守る
+    '[data-hovercard-type="user"]:not([class*="assigneeFilterButton"], [data-testid="author-filter-link"])',
+    '[class*="assigneeFilterButton"] *',
     // 依存関係グラフ（/network/dependencies）のパッケージ名のリンク。属性値はGitHub側の綴りが
     // 「dependendency_graph_package」と誤っているため、綴りが直っても一致するよう末尾だけを見る
     '[data-hovercard-type$="_graph_package"]',
@@ -154,7 +240,7 @@
     // パッケージを選ぶメニューの候補・選択中の表示（「Package: <名前>」のsummary）。
     // 隣の「Owner」のメニューはselect-menuクラスを持たないため、一致せず翻訳対象に残る
     '[data-test-id="dg-repo-pkg-dependent"] a',
-    '[role="menuitemradio"][href*="/network/dependents?package_id="]',
+    '[role="menuitemradio"]:is([href*="/network/dependents?package_id="], [href*="/network/dependents/?package_id="])',
     '#dependents details.select-menu > summary',
     // 右上のユーザーメニューの見出しに出るアカウント名と表示名。同じ見出しの中にあるボタンの
     // ツールチップ（「Account switcher」等）はtitleを持たないため、一致せず翻訳対象に残る
@@ -183,8 +269,8 @@
     // 誤訳されるため、行内の更新日時や可視性バッジ等の固定UIは残してこの2つを除外する。
     // クラス名は「ReposListItem-module__NwoTitle__<hash>」から
     // 「ReposListItem-module_<hash>_NwoTitle」に変わったため、どちらの形式にも一致させる
-    '[class*="ReposListItem-module"][class*="NwoTitle"]',
-    '[class*="ReposListItem-module"][class*="FormattedDescription"]',
+    moduleClass('ReposListItem', 'NwoTitle'),
+    moduleClass('ReposListItem', 'FormattedDescription'),
     // Organizationのリポジトリ一覧（/orgs/<org>/repositories）も同じReposListを使うが、
     // クラス名が「DefaultItemTitle__<hash>」「FormattedDescription__<hash>」の形式で上の
     // 指定に一致しない。リスト全体（ReposListContainer）の中の名前（h4）と説明文を除外し、
@@ -203,7 +289,7 @@
     // タイトルのクラス名は「IssueTemplateItem-module__actionListTitle__<hash>」、「actionListTitle__<hash>」、
     // 「IssueTemplateItem-module_<hash>_actionListTitle」と変わってきたため、共通部分で一致させる
     ...['[class*="actionListTitle"]', '[class*="prc-ActionList-Description-"]'].map((name) =>
-      ':is([data-testid="template-list"] li, [class*="IssueTemplateItem-module"][class*="templateItemContainer"])' +
+      `:is([data-testid="template-list"] li, ${moduleClass('IssueTemplateItem', 'templateItemContainer')})` +
       `:not(:has(.octicon-shield, [class*="inlineLabel"], ${BLANK_ISSUE_LINK_SELECTOR})) ${name}`),
     // Issue Form本体のラベル・説明・Markdownはリポジトリ内のYAMLで定義される内容。
     // /issues/new ページに加え、一覧などから開くCreateIssueDialog内のフォームでも
@@ -302,7 +388,8 @@
     '#projects-select-menu [role="menuitemcheckbox"]',
     // リポジトリ画面で現在選択されているブランチ。aria-labelは「<ブランチ名> branch」
     // で、内部の表示テキストはユーザーが付けたブランチ名そのものになる
-    'button[aria-label$=" branch"]',
+    // コードスキャンのアラートの「Create a new branch」ボタンは固定文言（ブランチ名に空白は使えない）
+    'button[aria-label$=" branch"]:not([aria-label="Create a new branch"])',
     // Pull requestのベース／ヘッドブランチ名。PR詳細のヘッダーだけでなく、
     // プロフィールのアクティビティ等で開くPRホバーカード（role="region"で
     // 全体が走査対象になる）にも出る。.commit-refはGitHubがブランチ参照の表示に
@@ -405,7 +492,20 @@
     // チェックボックス下の説明（span.note）も固定文言。自己紹介等のユーザー入力は
     // input/textareaの値なので対象にならない
     // 「Your name may appear …」等のフォーム項目の説明文は<div class="note">で表示される
-    '/settings/profile': ['p', '.form-checkbox .note', '.form-group-body > .note'],
+    // 選択肢は固定のものだけを許可する。公開メールアドレスの選択肢に並ぶ自分のアドレスは対象にしない
+    '/settings/profile': [
+      'p', '.form-checkbox .note', '.form-group-body > .note', '#user_profile_email option[value=""]',
+      '#user_profile_pronouns_select option:is([value=""], [value="Custom"])',
+      '#user_profile_spoken_language_preference_code option[value=""]'
+    ],
+    // 冒頭の説明、テンプレートがないときの案内、入力欄の案内と添付・作成のエラー、空のプレビュー。登録済みのテンプレートの
+    // タイトルと本文は、EXACT_PATH_EXTRA_EXCLUDE_SELECTORで除外する
+    '/settings/replies': [
+      '#settings-frame > p', '.js-saved-reply-empty-container', '.CommentBox-placeholder',
+      '.file-attachment-errors p', '.comment-form-error',
+      // 本文が空のときのプレビュー。ユーザーが書いた本文の<p>には必ずdirが付く
+      '.markdown-body.js-preview-body:has(> p:only-child:not([dir]))', '.js-preview-body > p:only-child:not([dir])'
+    ],
     // テーマ・コントラスト・絵文字・タブ幅などの固定の選択肢と説明文だけで、ユーザーが入力した内容は出ない。
     // 説明文がp・span・div・バッジにばらばらに入っているため、設定本体（#settings-frame）全体を許可する
     '/settings/appearance': ['p', '#settings-frame'],
@@ -460,14 +560,29 @@
     // ページの説明文だけがpで表示される（各カードの件数は<span>で、ユーザーが入力した内容は出ない）
     '/settings/credentials': ['p'],
     '/settings/repositories': ['p'],
+    // 認可済みのOAuthアプリの一覧。最後に使われた時期と「Owned by」だけを許可する。オーナー名は同じpの中のリンクで、
+    // EXACT_PATH_EXTRA_EXCLUDE_SELECTORで除外する。取り消しの確認文はアプリ名を含むため対象にしない
+    '/settings/applications': ['.js-revoke-item p.text-small.color-fg-muted'],
+    // Fine-grained tokenの一覧。説明文と、各行の最後に使われた時期・有効期限、削除の確認。
+    // トークン名はEXACT_PATH_EXTRA_EXCLUDE_SELECTORで除外する
+    '/settings/personal-access-tokens': [
+      'p', '.js-revoke-item span.text-small.color-fg-muted', '.js-revoke-item tool-tip', 'details-dialog > .flash'
+    ],
+    // クラシックのトークンの一覧。説明文、トークンの種類を選ぶボタンとメニュー、トークンがないときの案内
+    '/settings/tokens': ['p', 'summary.btn', 'details-menu div', '.container-md > .text-small.Box-body'],
     // Codespacesのシークレット欄の説明はReact製の素の<span>（末尾はハッシュ）
     '/settings/codespaces': ['p', '[class*="descriptionText__"]'],
-    '/settings/packages': ['p'],
+    // 説明文（p）と、復元できるパッケージがないときの案内
+    '/settings/packages': ['p', '#deleted-packages-empty'],
     // .FormControl-captionはdata-component="FormControl.Caption"と同様、
     // 古い世代のPrimer CSSクラスだがハッシュ化されていない安定した公式クラス名。
     // このページの権限選択欄の説明文（例:「Read-only access to public
     // repositories.」）がこの構造で実装されているため、この画面限定で許可する。
-    '/settings/personal-access-tokens/new': ['p', '.FormControl-caption'],
+    // 有効期限とリポジトリの選択のエラー・注意も許可する
+    '/settings/personal-access-tokens/new': [
+      'p', '.FormControl-caption', '.js-custom-expiration-date-error', '#no-expiration-warning',
+      '.js-min-repository-error', '.js-max-repository-warning'
+    ],
     '/settings/tokens/new': ['p'],
     // アカウントのCopilot設定（機能トグル一覧）。機能名・バッジ・説明文が素の
     // <span>/<p>でレンダリングされているため、spanまで許可する。課金の説明と反映時間の案内だけは
@@ -487,6 +602,16 @@
     'Draft issues will be copied if selected'
   ]);
 
+  // マイルストーンの一覧の進み具合（「100% complete」「0 open」「2 closed」）。数字は中のspanに分かれている。
+  // 「100%」は数字と「%」が別のテキストノードなので文全体では照合できず、「complete」だけを訳す
+  const MILESTONE_PROGRESS_SELECTOR = '[class*="listMetadata__"] > :is(span, a):has(> [class*="progressPercentage__"])';
+  // リポジトリトップのサイドバーの各欄、Aboutの下の固定のページ内リンク（Readme等）、最新のリリースの「Latest」
+  const SIDEBAR_SECTION_SELECTOR = moduleClass('SidebarSection', 'sidebarSection');
+  const SIDEBAR_ANCHOR_SELECTOR = `${SIDEBAR_SECTION_SELECTOR} > .mt-2 > a[href^="#"]`;
+  const LATEST_RELEASE_LABEL_SELECTOR = moduleClass('SidebarReleases', 'latestLabel');
+  // プロフィールの「3 followers」「4 following」のリンク。数字は中のspanに分かれている
+  const PROFILE_FOLLOW_SELECTOR = 'a:is([href$="?tab=followers"], [href$="?tab=following"])';
+
   // リポジトリ作成画面。個人（/new）とOrganization（/organizations/<org>/repositories/new）、
   // インポート画面（/new/import）で同じ部品を使うため、いずれにも一致させる
   const NEW_REPOSITORY_PATH = /^\/(new(\/import)?|organizations\/[^/]+\/repositories\/new)$/;
@@ -498,6 +623,32 @@
   const BILLING_NEW_BUDGET_PATH = /^(\/organizations\/[^/]+)?\/settings\/billing\/budgets\/new$/;
 
   const PATTERN_EXTRA_SELECTOR = [
+    // ユーザー設定の各画面に共通の、アカウント名の下の「Your personal account」
+    { pattern: /^\/settings\//, selectors: ['#settings-header ~ div > p'] },
+    // GitHub Appの設定（一般・認証情報・オプション機能・詳細・インストール）。認証情報（/credentials）は、
+    // クライアントシークレット（/client_secrets）とキーペア（/key_pairs）のタブに分かれている。Organizationが所有するアプリも同じ画面。
+    // 説明文、確認ダイアログの警告、ロゴのアップロードの表示、IP許可リストの案内。入力した値はinputのvalueなので対象外
+    {
+      pattern: /^(\/organizations\/[^/]+)?\/settings\/apps\/[^/]+(\/(credentials|client_secrets|key_pairs|beta|advanced|installations))?$/,
+      selectors: [
+        'p', 'summary.btn', '.Subhead-description', '.FormControl-caption', 'details-dialog > .flash',
+        '#upload-app-logo-message > span', '.js-app-bgcolor-save-notice', '.js-error-message', '.Box-body.text-center', '.listgroup-item-title'
+      ]
+    },
+    // 「危険な操作」の各行の説明。IP許可リストの説明が並ぶ一般画面では許可しない
+    { pattern: /^(\/organizations\/[^/]+)?\/settings\/apps\/[^/]+\/advanced$/, selectors: ['.Box-row > div:not([class])'] },
+    // 「権限とイベント」と、新規登録画面にある同じフォーム。権限の説明、件数と状態のラベル、
+    // 必須の権限のツールチップ、単一ファイルのパスの説明とエラー、権限が足りないときの案内
+    {
+      pattern: /^(\/organizations\/[^/]+)?\/settings\/apps\/(new|[^/]+\/permissions)$/,
+      selectors: [
+        'p', '.Subhead-description', '.text-small.mr-2 > span.color-fg-subtle', '.js-permissions-selector tool-tip',
+        '.js-selected-label', '.js-mandatory-label', '.js-disabled-label', '.form-group-body > .f6',
+        '.sub-permissions-error', '.js-integration-hook-event-permission-error'
+      ]
+    },
+    // インストール先のアカウントの状態（「Installed」）。アカウント名は別の要素
+    { pattern: /^(\/organizations\/[^/]+)?\/settings\/apps\/[^/]+\/installations$/, selectors: ['.BtnGroup > .tooltipped'] },
     // Billingの概要。カードと使用量の見出し・説明、表の列見出し、ツールチップを
     // CSS Modulesのクラス名（末尾はハッシュ）の共通部分で許可する。「詳細」で開く
     // 「Included usage and credits」ダイアログの文言はすべて<p>なのでpも許可する。
@@ -588,39 +739,68 @@
     },
     // リポジトリトップの、Marketplaceに公開済みのActionを案内するバナー（「Use this GitHub action with
     // your project」）。見出し・説明・ボタンは固定文言だけなので、バナー全体を許可する。
-    // クラス名は「UseActionBanner-module_<hash>_Box」の形式で、ハッシュの前の共通部分で一致させる
-    { pattern: /^\/[^/]+\/[^/]+(\/tree\/.+)?$/, selectors: ['[class*="UseActionBanner-module"]'] },
+    // クラス名は「UseActionBanner-module_<hash>_Box」の形式で、ハッシュの前の共通部分で一致させる。部品の名前が
+    // 入らない「Box__<hash>」の形式では、Marketplaceへのボタンが入った案内の枠（Flash）で見分ける
+    {
+      pattern: /^\/[^/]+\/[^/]+(\/tree\/.+)?$/,
+      selectors: ['[class*="UseActionBanner-module"]', '[class*="prc-Flash-Flash"]:has(a[href^="/marketplace/actions/"])']
+    },
     // リポジトリトップ（コード画面）。ファイル名・コミットメッセージ・説明文・トピック・リリース名・
     // ユーザー名が並ぶ画面なので、ページ全体やサイドバー全体は許可せず、固定文言の要素だけを許可する。
-    // クラス名は「SidebarAbout-module_<hash>_insightStats」の形式で、ハッシュの前後の両方で一致させる
+    // クラス名の形式がログイン中かどうかで変わるため、moduleClassか、リンク先などの構造で指定する
     {
       pattern: /^\/[^/]+\/[^/]+(\/tree\/.+)?$/,
       selectors: [
         // ブランチ数・タグ数のリンク（数字は<strong>に分かれている）
         '[class*="OverviewContent-module"] > a[href$="/branches"]',
         '[class*="OverviewContent-module"] > a[href$="/tags"]',
+        'a[class*="prc-Button-ButtonBase"]:is([href$="/branches"], [href$="/tags"])',
         // 最近pushしたブランチの案内にある「Compare & pull request」ボタン。同じ枠のブランチ名は対象にしない
         '[class*="RecentlyTouchedBranches-module"] > [data-component="LinkButton"]',
+        '[class*="prc-Flash-Flash"] [data-component="LinkButton"][href*="/compare/"]',
         // スクリーンリーダー用の見出し、ファイル一覧の列見出し、ドラッグ中のアップロード案内
         'h2[class*="ScreenReaderHeading-module"]',
+        'h2.sr-only[class*="userSelectNone__"]',
         'table[aria-labelledby="folders-and-files"] thead',
         '.repo-file-upload-slate h2',
         // サイドバーの見出しと、Aboutの下に並ぶ固定のリンク（Readme・Activity・スター数等）
-        '[class*="SidebarSection-module"][class*="sectionHeading"]',
-        '[class*="SidebarSection-module"][class*="sidebarSection"] > h3',
-        '[class*="SidebarSection-module"][class*="sidebarSection"] > .mt-2 > a[href^="#"]',
-        '[class*="SidebarSection-module"][class*="sidebarSection"] > .mt-2 > a[href^="/organizations/"][href*="/settings/audit-log"]',
-        '[class*="SidebarSection-module"][class*="sidebarSection"] a[href^="/contact/report-content"]',
-        '[class*="SidebarAbout-module"][class*="insightLinks"]',
-        '[class*="SidebarAbout-module"][class*="insightStats"]',
+        moduleClass('SidebarSection', 'sectionHeading'),
+        `${SIDEBAR_SECTION_SELECTOR} > h3`,
+        SIDEBAR_ANCHOR_SELECTOR,
+        `${SIDEBAR_SECTION_SELECTOR} > .mt-2 > a[href^="/organizations/"][href*="/settings/audit-log"]`,
+        `${SIDEBAR_SECTION_SELECTOR} a[href^="/contact/report-content"]`,
+        moduleClass('SidebarAbout', 'insightLinks'),
+        moduleClass('SidebarAbout', 'insightStats'),
+        // コミット一覧へのリンク（「94 Commits」）と、狭い画面で代わりに出るアイコンのツールチップ。
+        // 同じ枠に並ぶ最新のコミットのメッセージ（/commit/…）と作成者は対象にしない
+        'a.d-lg-flex[href*="/commits/"]',
+        '.d-lg-none > a[href*="/commits/"] + [class*="TooltipV2-Tooltip"]',
+        // リリース欄の「+ 29 releases」。リリース名は別のリンク
+        '[class*="moreLink"] > a[href$="/releases"]',
         // リリース・パッケージ欄のバッジ、タグ数、空のときの案内、スポンサー欄の案内
-        '[class*="SidebarReleases-module"][class*="latestLabel"]',
-        '[class*="SidebarReleases-module"][class*="tagLabel"]',
-        '[class*="SidebarReleases-module"][class*="emptyState"]',
-        '[class*="SidebarPackages-module"][class*="emptyState"]',
-        '[class*="SidebarSponsors-module"][class*="learnMore"]',
+        LATEST_RELEASE_LABEL_SELECTOR,
+        moduleClass('SidebarReleases', 'tagLabel'),
+        moduleClass('SidebarReleases', 'emptyState'),
+        moduleClass('SidebarPackages', 'emptyState'),
+        moduleClass('SidebarSponsors', 'learnMore'),
+        // 説明・ウェブサイト・トピックがどれもないときの案内と、右上のボタン（ピン留め・フォーク・スターのリスト）のツールチップ
+        moduleClass('SidebarAbout', 'noDescription'),
+        `${moduleClass('SidebarAbout', 'noDescription')} > span`,
+        'ul.list-style-none.flex-shrink-0 > li [class*="TooltipV2-Tooltip"]',
+        // 空のリポジトリに出るセットアップの案内。コマンド（code）とクローン用のURL（input）は対象にしない
+        '[class*="OnboardingPrompts"] :is(h3, p, a[class*="prc-Button-ButtonBase"])',
+        '[class*="QuickSetupBox"] a[class*="prc-Button-ButtonBase"]',
+        moduleClass('QuickSetupBox', 'Title'),
+        moduleClass('QuickSetupBox', 'Intro'),
+        OR_SEPARATOR_SELECTOR,
+        '[class*="QuickSetupBox"] [class*="TooltipV2-Tooltip"]',
+        moduleClass('GitCommandsBlock', 'CommandRowHeading'),
+        moduleClass('GitCommandsBlock', 'ProTip'),
+        `${moduleClass('GitCommandsBlock', 'ProTip')} > span`,
+        '[class*="CommandRowBodyWrapper"] > [class*="TooltipV2-Tooltip"]',
         // 「Code」ボタンのメニューにあるクローン方法の説明
-        '[class*="CodeDropdownButton"][role="tabpanel"] p'
+        '[class*="CodeDropdownButton"][role="tabpanel"] p',
+        '[class*="prc-Overlay-Overlay"] > [class*="ActionList__"] p'
       ]
     },
     // 自動化関係の画面（/agents/automations、/agents/automation-runs以下）のパターンは、GitHubが
@@ -757,6 +937,35 @@
         '[class*="RulesetLabel__"]'
       ]
     },
+    // リポジトリSettingsの、空のときの案内とページ冒頭の説明。いずれも固定文言で、ユーザーが付けた名前は入らない。
+    // プルリクエスト・Actionsのポリシー（ポリシー名は別の要素のリンク）
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/(pull-requests|actions\/rules)$/, selectors: ['p.color-fg-muted'] },
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/actions\/rules\/insights$/, selectors: ['h1 + span.color-fg-muted'] },
+    // ルールセットをすすめる案内、保護されたタグの案内の見出し
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/branches$/, selectors: ['.BannerDescription'] },
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/tag_protection$/, selectors: ['[class*="titleText__"]'] },
+    // OIDCのページの説明、サブジェクトクレームの見出し・説明・コピーボタンのツールチップ。プレフィックスの値はcode
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/actions\/oidc-configuration$/,
+      selectors: ['[class*="subtitleText__"]', '[class*="snippetLabel__"]', '[class*="snippetCaption__"]', '[class*="snippetRow__"] [class*="TooltipV2-Tooltip"]']
+    },
+    // Webhookの一覧の、対象のイベント（「all events」）。Payload URLは別の要素
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/hooks$/, selectors: ['em.description > span'] },
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/codespaces$/, selectors: ['.Box-body.text-center p'] },
+    // シークレットと変数が1つもないときの案内
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/(secrets|variables)\/[a-z]+$/, selectors: ['p', '[class*="emptyMessage__"]'] },
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/installations$/, selectors: ['.Subhead-description'] },
+    // 依存関係グラフなどを一緒に有効にすることの確認と、ランナーの種類の変更ボタンのツールチップ
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/security_analysis$/,
+      selectors: ['dialog[id^="vulnerability-"] .Overlay-body', 'dependabot-runner-settings tool-tip']
+    },
+    // ルールセットの一覧。1つもないときの説明、各行のルールと対象の件数（「5 branch rules • targeting 1 branch」）、
+    // メニューボタンのツールチップ。ルールセット名は別の要素（リンク）にあり、対象にしない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/rules$/,
+      selectors: ['p.color-fg-muted', 'li.Box-row .text-small.color-fg-muted > span', 'li.Box-row button + [class*="TooltipV2-Tooltip"]']
+    },
     // ルールセット作成画面の見出し（「New branch ruleset」等）。編集画面では同じ位置に
     // ルールセット名が入るため、作成画面だけで許可する
     {
@@ -772,9 +981,37 @@
     // ないため許可する
     // Actions permissions等のラジオボタン・チェックボックスの説明文は<span class="FormControl-caption">
     // 保持期間・容量の入力欄の横の単位（「days」「GB」）は<retention-form>等の中の素の<span>
-    { pattern: /^\/[^/]+\/[^/]+\/settings\/actions$/, selectors: ['p', '.FormControl-caption', '.form-group > .d-flex > span'] },
+    // Organizationでは、Enterpriseが決めた上限の説明がReact製のFormControl.Captionで表示される
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/actions$/,
+      selectors: ['p', '.FormControl-caption', '.form-group > .d-flex > span', '[class*="FormControl-Caption"]']
+    },
     // リポジトリSettings > General。ラベル（「Preview」）と、公開範囲の現在の状態
-    { pattern: /^\/[^/]+\/[^/]+\/settings$/, selectors: ['#options_bucket .Label', '#options_bucket .Box-row > .flex-auto > .mb-0'] },
+    // 公開範囲の変更と削除の確認ダイアログに出る、スターとウォッチしている人の数
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings$/,
+      selectors: [
+        '#options_bucket .Label', '#options_bucket .Box-row > .flex-auto > .mb-0',
+        ':is([id^="visibility-menu-dialog"], #repo-delete-menu-dialog) .text-center > div.mt-2',
+        // アーカイブとブランチ保護の無効化の確認ダイアログの箇条書き、マージ方法の警告、ボタンのツールチップ。
+        // ブランチの選択などに使う一覧（ActionList）は対象にしない
+        'dialog ul[class*="ml-"]:not([role]) > li', 'dialog ul[class*="ml-"]:not([role]) > li > span', '.js-select-one-warning', '.js-no-merge-commit-warning', '#options_bucket tool-tip',
+        // 公開範囲の変更と削除の確認ダイアログで、次の段階に出る影響の一覧と警告
+        ':is(.repository-visibility-change-warning, .repository-delete-warning) > .TimelineItem-body', '#repo-delete-warning-container > .flash',
+        // ソーシャルプレビューの画像をアップロードしているときの表示とエラー
+        '.avatar-upload > .upload-state'
+      ]
+    },
+    // リポジトリの移譲（/transfer）。移譲先のOrganization名はPATTERN_EXTRA_EXCLUDE_SELECTORで除外する
+    {
+      pattern: /^\/[^/]+\/[^/]+\/transfer$/,
+      selectors: [
+        'form h1', 'form > div > .fgColor-muted', 'form > .text-italic', 'section > [class*="Flash"]', '[class*="inlineBlockText__"]',
+        '[class*="GroupLabelChildren"]', '[class*="CheckboxOrRadioGroup"] > [class*="InternalVisuallyHidden"]', 'label > p', 'label [class*="RequiredText"] > span',
+        // 移譲先での名前が使えるかの確認結果（「<名前> is available.」）
+        '[class*="ValidationText"]'
+      ]
+    },
     // リポジトリSettings > Collaborators。公開範囲と直接のアクセス権の説明。名前が並ぶ一覧は別の要素
     {
       pattern: /^\/[^/]+\/[^/]+\/settings\/access$/,
@@ -787,6 +1024,58 @@
     },
     // イシュー・PRの一覧が0件のときの案内と、一覧の下のヒント
     { pattern: /^\/[^/]+\/[^/]+\/(issues|pulls)$/, selectors: ['p.Blankslate-Description', '#issues-index-tip'] },
+    // イシュー一覧の検索欄の横のボタンのツールチップ（「View options」）
+    { pattern: /^\/[^/]+\/[^/]+\/issues$/, selectors: [`${moduleClass('IssuesIndexSearch', 'FilterRow')} > [class*="TooltipV2-Tooltip"]`] },
+    // イシュー・PRの一覧（リポジトリ・グローバル）の、選択中の件数を読み上げる文（「0 issues of 25 selected」）
+    {
+      pattern: ISSUE_LIST_PATH,
+      selectors: ['[id$="-list-view-select-all-container"] > p.sr-only', LIST_ROW_WORD_SELECTOR, LIST_ROW_REASON_SELECTOR]
+    },
+    // ディスカッションの一覧の各行、検索欄とピン留めの読み上げ用の見出し、カテゴリのボタンのツールチップ、
+    // ラベルの絞り込みの案内、0件のときの案内。タイトルとユーザー名はリンクの判定で保護される
+    {
+      pattern: DISCUSSION_LIST_PATH,
+      selectors: [
+        DISCUSSION_ROW_SELECTOR, 'label.sr-only', 'h2.sr-only', '[class*="PageHeader-LeadingAction"] > [class*="TooltipV2-Tooltip"]',
+        '[class*="Content__"] > [class*="TooltipV2-Tooltip"]', '.SelectPanel-emptyPanel > h2', '.Overlay-footer > p', '.blankslate > :is(h3, p)'
+      ]
+    },
+    // マイルストーンの一覧。進み具合（「100% complete」「0 open」「2 closed」）、クローズ済みのイシューの数、
+    // 期限を過ぎた日数。マイルストーンの名前と説明は別の要素にあり、対象にしない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/milestones$/,
+      selectors: [MILESTONE_PROGRESS_SELECTOR, '[class*="milestoneIssueCount__"] > span', '[class*="overDue__"] > span']
+    },
+    // マイルストーンが1つもないときの説明
+    { pattern: /^\/[^/]+\/[^/]+\/milestones$/, selectors: ['p.Blankslate-Description'] },
+    // リリース・タグの一覧が空のときの説明。検索語が入る文（「There are no releases containing …」）は辞書にない
+    { pattern: /^\/[^/]+\/[^/]+\/(releases|tags)\/?$/, selectors: ['.blankslate > p'] },
+    // PRの変更ファイル。確認済みのファイルの数（画面の表示と読み上げ用の文）と、ファイルごとの変更行数の
+    // 読み上げ用の文。ファイル名とコードは対象にしない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/pull\/\d+\/(files|changes)(\/|$)/,
+      selectors: [
+        '[class*="ProgressContainer__"]', '[class*="file-controls__"] .sr-only',
+        '[class*="diff-file-header__"] [class*="hide-on-mobile__"] .sr-only'
+      ]
+    },
+    // リリースの一覧と詳細の、リアクションした人数（「45 people reacted」）
+    {
+      pattern: /^\/[^/]+\/[^/]+\/releases(\/tag\/.+)?\/?$/,
+      selectors: ['.js-reactions-container > .color-fg-muted']
+    },
+    // Organizationのリポジトリ一覧。フォーク・スター・イシュー・PRの件数のツールチップ
+    {
+      pattern: /^\/orgs\/[^/]+\/repositories$/,
+      selectors: ['[class*="LabelsContainer__"] > [class*="TooltipV2-Tooltip"]']
+    },
+    // Organizationのチーム一覧。子チームの数（リンクではない素のテキスト）。チーム名は別のセルにある
+    {
+      pattern: /^\/orgs\/[^/]+\/teams$/,
+      selectors: ['.js-team-row .team-buttons span.mr-2', '.js-team-row .d-sm-none']
+    },
+    // プロフィールのフォロワー数・フォロー数のリンク。名前・自己紹介・ステータスは対象にしない
+    { pattern: /^\/[^/]+\/?$/, selectors: [PROFILE_FOLLOW_SELECTOR] },
     // ブランチ一覧の表の見出し。ブランチ名は表の本体（td）にある
     { pattern: /^\/[^/]+\/[^/]+\/branches(\/(yours|active|stale|all))?$/, selectors: ['thead th'] },
     // 依存関係グラフ。確認日時・合計・推移的依存のラベルと案内。パッケージ名・パス・ライセンスの行は対象外
@@ -794,13 +1083,76 @@
       pattern: /^\/[^/]+\/[^/]+\/network\/(dependencies|dependents)$/,
       selectors: [
         '#dependencies > .tmp-mb-3', '#dependencies .Box-header > .flex-items-center', '#dependencies .Box-row .Label',
-        '#dependencies .Popover-message p', '#dependencies .ml-2.color-fg-muted', 'p.blankslate-description'
+        '#dependencies .Popover-message p', '#dependencies .ml-2.color-fg-muted', 'p.blankslate-description',
+        // 依存元の一覧の見出し（「Repositories that depend on <パッケージ名>」）。パッケージ名は除外セレクターで保護する
+        '#dependents > p[role="status"]'
       ]
     },
     // Dependabotアラートの一覧。確認日時、0件のときの案内、一覧の下のヒント
     {
       pattern: /^\/[^/]+\/[^/]+\/security\/dependabot$/,
       selectors: ['[class*="prc-PageHeader-Description"] p', 'p.Blankslate-Description', 'p.text-center.color-fg-muted']
+    },
+    // プルリクエストのダッシュボード（/pulls/inboxなど）。サイドバーのビューの欄、各セクションの見出しのツールチップと
+    // 説明のポップオーバー、該当するものがないときの案内。クエリはcode要素にあり、対象にならない
+    {
+      pattern: /^\/pulls(\/|$)/,
+      selectors: [
+        'p[class*="emptyState__"]', '[class*="headerRow__"] > [class*="TooltipV2-Tooltip"]', '[class*="sectionHeader__"] > [class*="TooltipV2-Tooltip"]',
+        '[class*="content__"] > p[class*="description__"]', '[class*="queryLabel__"]', '[class*="queryRow__"] > [class*="TooltipV2-Tooltip"]',
+        '[class*="prc-Blankslate-Blankslate"] > *', '[class*="FormControl-ControlVerticalLayout"] > [class*="TooltipV2-Tooltip"]'
+      ]
+    },
+    // Actionsのメトリクス（使用状況・パフォーマンス）。対象期間と、合計のカードの説明、ボタンのツールチップ
+    {
+      pattern: /^\/[^/]+\/[^/]+\/actions\/metrics\/(usage|performance)$/,
+      selectors: ['[class*="PageHeader-Description"] > span', '[class*="DataCard__"] > p', '[class*="TooltipV2-Tooltip"]', 'thead th']
+    },
+    // コードスキャンの一覧。各行の状態と検出元、選択中の件数、一覧の下のヒント
+    {
+      pattern: /^\/[^/]+\/[^/]+\/security\/code-scanning$/,
+      selectors: [
+        CODE_SCANNING_ROW_SELECTOR, CODE_SCANNING_SELECTED_SELECTOR, '.js-scanning-alert-bulk-actions tool-tip', '.js-alert-list tool-tip', '.js-alert-list .Label', '.protip',
+        // 深刻度の絞り込みは項目が多く、メニュー全体としては走査されない（translateElementの件数上限）ので、見出しを直接指定する
+        '.ActionList-sectionDivider-title'
+      ]
+    },
+    // コードスキャンのアラートの詳細。状態、自動修正の案内、検出・修正の履歴、サイドバー。検出内容とルールの説明は対象外
+    {
+      pattern: /^\/[^/]+\/[^/]+\/security\/code-scanning\/\d+$/,
+      selectors: [
+        '[class*="StateLabel"]', '.fgColor-muted:has(> .branch-name)', '.js-suggested-fix-partial p.m-0', '.lh-default > .Label',
+        '.code-scanning-timeline span.text-bold', '.code-scanning-timeline .TimelineItem-body > div', '[class*="MetadataSidebarContent__"]'
+      ]
+    },
+    // コミュニティのグラフ。各グラフの説明と、読み込み中・データがないとき・エラーの案内
+    { pattern: /^\/[^/]+\/[^/]+\/graphs\/community$/, selectors: ['.Subhead-description', '.graph-canvas p'] },
+    // インサイトのグラフ。グラフの右上のボタンと、サイドバーを開くボタンのツールチップ
+    {
+      pattern: /^\/[^/]+\/[^/]+\/(pulse|network|forks|actions\/metrics\/(usage|performance)|graphs\/(code-frequency|commit-activity|community|contributors|traffic))$/,
+      selectors: [
+        '[class*="ChartCardActionsContainer"] > [class*="TooltipV2-Tooltip"]',
+        '[class*="PageHeader-LeadingAction"] > [class*="TooltipV2-Tooltip"]', '[class*="ContentBody__"] > [class*="TooltipV2-Tooltip"]'
+      ]
+    },
+    // パルス。アクティブなプルリクエスト・イシューの件数、要約の文、一覧の各行の「#1 merged yesterday」。
+    // プルリクエスト・イシュー・リリースのタイトルは段落の外にあり、リンク先で保護する
+    { pattern: /^\/[^/]+\/[^/]+\/pulse$/, selectors: ['li.Box-row > .col-12 > .mt-2', 'p[class*="text__"]', 'li p.color-fg-muted.text-small', 'section > p[class*="description__"]'] },
+    // ネットワーク。グラフの上の説明と、グラフのメニューのツールチップ、スクリーンリーダー用の案内
+    { pattern: /^\/[^/]+\/[^/]+\/network$/, selectors: ['p.info', 'react-partial [class*="TooltipV2-Tooltip"]', 'react-partial [class*="VisuallyHidden"]'] },
+    // フォークの一覧。見出し、絞り込みのメニュー、作成・更新の日時、フォークがないときの案内。
+    // オーナー名とリポジトリ名は見出し（h3）のリンクにあり、対象に含めない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/forks$/,
+      selectors: [
+        '#repos-insights-page-heading', '[class*="PageHeader-Title"]', 'a.Link.color-fg-muted[href$="/network/members"]',
+        '.SelectMenu-footer', '.tmp-mr-4.f6 > span', '.blankslate-heading', 'p.blankslate-description'
+      ]
+    },
+    // コード頻度・コミット・コントリビューター。グラフの上の説明と、見出しの下の文（リポジトリ名・ブランチ名を含む）
+    {
+      pattern: /^\/[^/]+\/[^/]+\/graphs\/(code-frequency|commit-activity|contributors)$/,
+      selectors: ['[class*="ChartCardDescriptionText"]', '[class*="PageHeader-Description"]']
     },
     // トラフィック。グラフの上の合計と表の見出し。中央の列の「Views」は、辞書の「Views」が
     // Projectsのビューの訳なので（表示回数とは別の語になる言語がある）、両端の列だけを対象にする
@@ -861,7 +1213,16 @@
     // リポジトリのSecurity概要（/<owner>/<repo>/security）。各機能の名前・状態・説明が
     // ul.Box--responsive直下のli.Box-row内の素の<span>で表示される。同じページのアドバイザリー一覧も
     // .Box-rowだが、重大度のラベルなどが一部だけ訳されないよう機能一覧の行に限る
-    { pattern: /^\/[^/]+\/[^/]+\/security$/, selectors: ['ul.Box--responsive > li.Box-row'] },
+    // 一覧の下の、GitHub Advisory Databaseへの案内も許可する
+    {
+      pattern: /^\/[^/]+\/[^/]+\/security$/,
+      selectors: ['ul.Box--responsive > li.Box-row', '#repo-content-pjax-container .text-small.color-fg-muted:has(> strong + a)']
+    },
+    // スポンサーシップログ（個人とOrganization）の、見出しの下の説明、記録がないときの案内、ダッシュボードへの案内
+    {
+      pattern: /^(\/organizations\/[^/]+)?\/settings\/sponsors-log$/,
+      selectors: ['.Subhead-description', 'p.blankslate-description', 'p.border-top']
+    },
     // Organization Settings > Billing > Payment information。説明文・空のときの表示が安定したクラスのない<p>で
     // 表示されるためpを許可する。請求先の氏名・住所の一覧は除外リスト側で保護する
     {
@@ -945,7 +1306,7 @@
     // ファイルの表示・編集画面の左に出るファイルツリーの見出し（「Files」）
     {
       pattern: /^\/[^/]+\/[^/]+\/(blob|tree|edit|new)\/.+/,
-      selectors: ['h2[class*="CodeViewFileTreeLayout-module"][class*="heading"]']
+      selectors: [`h2${moduleClass('CodeViewFileTreeLayout', 'heading')}`]
     },
     // イシュー詳細の右上にあるアクティビティのボタン（時計のアイコン）のツールチップ。ラベルの説明も
     // 同じ部品のツールチップに入るため、ボタンのアイコンで見分ける
@@ -1020,7 +1381,8 @@
     // 利用規約の種類の名前（.listgroup-item-title）と、名前の変更ダイアログの警告（.flash）も含める
     {
       pattern: /^\/organizations\/[^/]+\/settings\/profile$/,
-      selectors: ['.Overlay-body li', '.listgroup-item-body', '.listgroup-item-title', '.flash']
+      // 企業への譲渡に同意するチェックボックスの下の説明（span.note）も含める
+      selectors: ['.Overlay-body li', '.listgroup-item-body', '.listgroup-item-title', '.flash', '.form-checkbox-details > .note']
     },
     // Member privileges。基本の権限を変更する確認ダイアログ（roleのない<dialog>）の本文と、
     // アプリのアクセスリクエストの選択肢の説明（Primer CSSの.FormControl-caption）
@@ -1095,7 +1457,23 @@
     // GitHub Sponsorsダッシュボード。見出し・説明文・フォームのキャプションを許可。
     // リポジトリ説明・自己紹介プレビュー・スポンサー名などのユーザーコンテンツは
     // 下のPATTERN_EXTRA_EXCLUDE_SELECTORで個別に除外する
-    { pattern: /^\/sponsors\/[^/]+\/dashboard(\/[a-z_]+)?$/, selectors: ['p', '[data-component="FormControl.Caption"]'] }
+    {
+      pattern: /^\/sponsors\/[^/]+\/dashboard(\/[a-z_]+)?$/,
+      selectors: [
+        'p', '[data-component="FormControl.Caption"]', '.FormControl-caption', '.Label', 'summary', 'tool-tip',
+        // 概要。上部のカードの見出しと、「次のステップ」の各項目
+        'div.text-uppercase', '.sponsors-foldable-details div:is(.flex-auto, .text-bold)', '.text-mono.color-fg-muted',
+        // プロフィールの詳細。エラーと、注目の作品・スポンサーを選ぶダイアログの件数
+        '.comment-form-error', '.Overlay-body > .flash', '.Overlay-footer > span', '.auto-search-group .sr-only',
+        // 目標とティア。説明、件数、アイデアの例の見出しと金額（例の文は.markdown-bodyで、対象にしない）
+        '.container-md > .color-fg-muted', '.container-md ul > li', '.tmp-mb-3 > span.color-fg-muted', 'details .tmp-my-3',
+        '.h4 > strong', '.markdown-body + .no-wrap',
+        // スポンサー一覧の表の見出しと種類、アクティビティの期間と各行
+        '.sponsor-header-cell', 'td.sponsor-cell > span', '.tmp-mx-4 > .d-flex > span.color-fg-muted', '.TimelineItem-body',
+        // 設定の項目名
+        'span.text-bold.d-block'
+      ]
+    }
   ];
 
   // 許可リストを広げたページのうち、その画面固有のユーザー作成コンテンツ
@@ -1105,14 +1483,21 @@
   // Organization名やユーザー名としても有効なため、この保護がないと
   // 誤訳されるおそれがある。
   const EXACT_PATH_EXTRA_EXCLUDE_SELECTOR = {
+    // 登録済みの返信テンプレートのタイトルと本文。各行の操作ボタンは翻訳する
+    '/settings/replies': ['.js-saved-reply-list :is(strong, p, a:not(.btn, .Button), span:not(:is(button, .btn, .Button) span))'],
     // 「リソースの所有者」選択ボタンのラベルは選択中のユーザー/Organization名
     // そのものであり、select-panel（GitHub共通の選択パネル用カスタム要素）の
-    // ボタンラベルとして表示される
-    '/settings/personal-access-tokens/new': ['select-panel .Button-label'],
+    // ボタンラベルとして表示される。リポジトリの選択も同じ要素だが、ボタンのラベルは固定文言
+    '/settings/personal-access-tokens/new': ['#resource-owner-select-panel .Button-label'],
+    // トークンの一覧で、ユーザーが付けたトークン名
+    '/settings/personal-access-tokens': ['.js-revoke-item h3:not(.Box-title)'],
+    '/settings/tokens': ['a[href^="/settings/tokens/"]:not([href^="/settings/tokens/new"])'],
     // 登録済みのセキュリティキーの一覧と、パスキーの名前。どちらもユーザーが付けたニックネーム
     '/settings/security': ['.js-u2f-registrations', '.js-passkey-nickname'],
     // 所属するOrganizationの一覧の名前。「Projects」のような名前が辞書キーと一致しうる
     '/settings/organizations': ['.Box-row .py-1 > strong'],
+    // 認可済みのOAuthアプリのオーナー名
+    '/settings/applications': ['.js-revoke-item p.text-small > a'],
     // 「Get Copilot from an organization」の一覧に出るOrganizationの名前
     '/settings/copilot/features': ['span.f5.text-bold'],
     // シークレットを使えるアカウント・Organizationの名前
@@ -1138,6 +1523,19 @@
       pattern: /^\/[^/]+\/[^/]+\/agents\/automations\/(?!new\/?$)[^/]+(\/|$)/,
       selectors: ['header[class*="TitleRow__"] > h2']
     },
+    // GitHub Appの一覧に並ぶアプリ名
+    { pattern: /^(\/organizations\/[^/]+)?\/settings\/apps$/, selectors: ['.Box-row a.text-bold'] },
+    // GitHub Appの設定画面のパンくずの最後に出るアプリ名
+    { pattern: APP_SETTINGS_PATH, selectors: ['.breadcrumb-item-selected'] },
+    // リポジトリの移譲先。未選択のボタン（「Choose an owner」）は訳し、選んだ後の名前とメニューの候補は訳さない。
+    // 選んだ後だけ、ボタンの先頭にアイコンが付く
+    {
+      pattern: /^\/[^/]+\/[^/]+\/transfer$/,
+      selectors: [
+        '#owner-dropdown-header-button:has([data-component="leadingVisual"]) [data-component="text"]',
+        '[role="menu"][aria-labelledby="owner-dropdown-header-button"]'
+      ]
+    },
     // リポジトリ作成画面のオーナー選択。ボタンの表示とメニューの候補はユーザー名・Organization名
     {
       pattern: NEW_REPOSITORY_PATH,
@@ -1146,6 +1544,11 @@
         '[role="menu"][aria-labelledby="owner-dropdown-header-button"]'
       ]
     },
+    // コード頻度のグラフの凡例（「Additions」「Deletions」）。グラフの部品が英語の長さで配置を決めるため、
+    // 「Eliminaciones」のような長い訳はグラフの右端で切れる
+    { pattern: /^\/[^/]+\/[^/]+\/graphs\/code-frequency$/, selectors: ['.highcharts-legend-item'] },
+    // 依存元の一覧の見出しに出る、選択中のパッケージ名
+    { pattern: /^\/[^/]+\/[^/]+\/network\/dependents$/, selectors: ['#dependents > p[role="status"] > strong'] },
     // リポジトリの保存済みIssueビューの一覧。各ビューの説明はユーザーが付けた文言
     { pattern: /^\/[^/]+\/[^/]+\/issues\/views$/, selectors: ['[class*="viewDescription__"]'] },
     // 予算一覧の各行の範囲名（アカウント名・Organization名・リポジトリ名）。製品名はspanのNamePartで対象のまま
@@ -1274,7 +1677,7 @@
     // リポジトリ内の設定ファイルで自由に指定できる。Blank issueは固定UIなので残す
     {
       pattern: /^\/[^/]+\/[^/]+\/issues\/new\/choose$/,
-      selectors: [`a[href*="/issues/new?template="]:not(${BLANK_ISSUE_LINK_SELECTOR})`]
+      selectors: [`a:is([href*="/issues/new?template="], [href*="/issues/new/?template="]):not(${BLANK_ISSUE_LINK_SELECTOR})`]
     },
     // ラベル管理一覧。各行のラベル名と説明はどちらもユーザーが編集できるため、
     // React ListViewが付与する明示的なlistitemロールを行単位で除外する。
@@ -1332,9 +1735,10 @@
         // 「Featured work」編集ダイアログのリポジトリ選択候補（名前）。
         // ダイアログの見出し・キャプション等の固定UIは翻訳対象に残す
         '#edit-sponsors-featured-work [class*="pinned-item-name"]',
-        // 「Featured sponsors」編集ダイアログ。中身はほぼ候補行（スポンサー名）で
-        // 固定UIはSave/Cancel程度のため、ダイアログごと除外する
-        '#edit-featured-sponsorships-dialog'
+        // 「Featured sponsors」編集ダイアログの候補（スポンサー名）
+        '#edit-featured-sponsorships-dialog [class*="ActionListItem"]',
+        // アカウント名（パンくずリストとサイドバー）と、スポンサー一覧・アクティビティのスポンサー名
+        '.breadcrumb-item-selected', 'h2.Truncate-text', '.sponsor-cell a', '.TimelineItem-body a:not(.Link--inTextBlock)'
       ]
     },
     // ルールセット作成・編集画面のテキスト入力欄。ルールセット名やrefパターンなど
@@ -1354,6 +1758,31 @@
       pattern: /^\/[^/]+\/[^/]+\/settings\/hooks\/\d+$/,
       selectors: ['tab-container [role="tabpanel"] > label']
     },
+    // リポジトリSettings > General。公開範囲の変更と削除の確認ダイアログの、対象のリポジトリ名
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings$/,
+      selectors: [':is([id^="visibility-menu-dialog"], #repo-delete-menu-dialog) .text-center > p']
+    },
+    // Actionsのメトリクスの表の本体。ワークフロー・ジョブ・ランナーの名前が入る
+    {
+      pattern: /^\/[^/]+\/[^/]+\/actions\/metrics\/(usage|performance)$/,
+      selectors: ['td [class*="Truncate-Truncate"]']
+    },
+    // コードスキャンの一覧の各行の、ルール名・ツール名・ファイルのパスと、ルールの絞り込みの候補
+    {
+      pattern: /^\/[^/]+\/[^/]+\/security\/code-scanning$/,
+      selectors: ['.js-alert-list a.Link--primary', `${CODE_SCANNING_ROW_SELECTOR} :is(b, span > a)`, '[role="dialog"] [role="option"]']
+    },
+    // コードスキャンのアラートの詳細の、ルール名・ファイル名・ブランチ名・ワークフロー名と、サイドバーの担当者・
+    // ブランチ・プルリクエスト・タグ、その選択候補
+    {
+      pattern: /^\/[^/]+\/[^/]+\/security\/code-scanning\/\d+$/,
+      selectors: [
+        'h1.text-wrap-balance', '.lh-default > a.Link--primary', '.branch-name', '.code-scanning-timeline a:not(.Link--inTextBlock)',
+        '[class*="MetadataSidebarContent__"] li a', '[class*="MetadataSidebarContent__"] a:is([data-hovercard-type], [data-hovercard-url])',
+        '[role="dialog"] [role="option"]'
+      ]
+    },
     // インタラクション制限の除外リストに追加したユーザーの行。この画面で許可したpやspanに名前が
     // 入っても書き換えないよう除外する（空のときの案内は.text-centerの行）
     {
@@ -1369,17 +1798,17 @@
   ];
 
   function getPathExtraSelector() {
-    const exact = EXACT_PATH_EXTRA_SELECTOR[location.pathname] || [];
+    const exact = EXACT_PATH_EXTRA_SELECTOR[currentPath()] || [];
     const pattern = PATTERN_EXTRA_SELECTOR
-      .filter((rule) => rule.pattern.test(location.pathname))
+      .filter((rule) => rule.pattern.test(currentPath()))
       .flatMap((rule) => rule.selectors);
     return [...new Set([...exact, ...pattern])];
   }
 
   function getPathExtraExcludeSelector() {
-    const exact = EXACT_PATH_EXTRA_EXCLUDE_SELECTOR[location.pathname] || [];
+    const exact = EXACT_PATH_EXTRA_EXCLUDE_SELECTOR[currentPath()] || [];
     const pattern = PATTERN_EXTRA_EXCLUDE_SELECTOR
-      .filter((rule) => rule.pattern.test(location.pathname))
+      .filter((rule) => rule.pattern.test(currentPath()))
       .flatMap((rule) => rule.selectors);
     return [...new Set([...exact, ...pattern])];
   }
@@ -1401,28 +1830,28 @@
 
   const getAllowlistSelector = memoizeByPath(() => {
     const isExtendedScopePage =
-      /\/settings(\/|$)/.test(location.pathname) ||
-      /^\/orgs\/[^/]+\/(people|teams|security-managers|packages|sponsoring|repositories|actions|new-team)(\/|$)/.test(location.pathname) ||
+      /\/settings(\/|$)/.test(currentPath()) ||
+      /^\/orgs\/[^/]+\/(people|teams|security-managers|packages|sponsoring|repositories|actions|new-team)(\/|$)/.test(currentPath()) ||
       // GitHub Sponsorsのダッシュボード（/sponsors/<user>/dashboard 配下）。見出し・
       // ラベル・説明文が nav/button/[aria-label] の外に多数出るため拡張スコープが必要
-      /^\/sponsors\/[^/]+\/dashboard(\/|$)/.test(location.pathname) ||
-      /^\/new(\/|$)/.test(location.pathname) ||
-      /^\/organizations\/[^/]+\/repositories\/new$/.test(location.pathname) ||
+      /^\/sponsors\/[^/]+\/dashboard(\/|$)/.test(currentPath()) ||
+      /^\/new(\/|$)/.test(currentPath()) ||
+      /^\/organizations\/[^/]+\/repositories\/new$/.test(currentPath()) ||
       // 個別PRページはURLが/pull/123（単数形）、一覧ページは/pulls（複数形）と
       // GitHub側でURL規則が不統一なため、両方にマッチさせる（pulls?）
       // マイルストーン詳細ページはURLが/milestone/2（単数形）、一覧ページは
       // /milestones（複数形）とGitHub側でURL規則が不統一なため、両方にマッチさせる
-      /^\/[^/]+\/[^/]+\/(issues|pulls?|compare|wiki|security|pulse|graphs|community|network|discussions|actions|models|milestones?|labels|releases?|branches|tags)(\/|$)/.test(location.pathname) ||
+      /^\/[^/]+\/[^/]+\/(issues|pulls?|compare|wiki|security|pulse|graphs|community|network|discussions|actions|models|milestones?|labels|releases?|branches|tags)(\/|$)/.test(currentPath()) ||
       // グローバルなPull requestsダッシュボード（/pulls、/pulls/inbox、
       // /pulls/assigned等）。セクション見出し（h2）やページタイトル（h1）が
       // nav/header/button外の素のテキストとして出るため拡張スコープが必要
-      /^\/pulls(\/|$)/.test(location.pathname) ||
+      /^\/pulls(\/|$)/.test(currentPath()) ||
       // グローバルなIssuesダッシュボード（/issues、/issues/assigned等）。
       // 上と同様にページタイトル（h1）がnav/header/button外に出るため必要
-      /^\/issues(\/|$)/.test(location.pathname) ||
+      /^\/issues(\/|$)/.test(currentPath()) ||
       // グローバルなリポジトリ一覧（/repos）。ページタイトル（h1）や
       // 「New repository」等のPrimer Buttonクラス付き<a>タグが対象になる
-      /^\/repos(\/|$)/.test(location.pathname);
+      /^\/repos(\/|$)/.test(currentPath());
 
     const selector = isExtendedScopePage
       ? BASE_SELECTOR.concat(EXTRA_SELECTOR)
@@ -1456,15 +1885,23 @@
     const link = el.closest('a[href]');
     if (!link) return false;
     // リポジトリトップのサイドバーで、リリース名と同じリンクの中に入る「Latest」のバッジ。固定文言
-    if (el.closest('[class*="SidebarReleases-module"][class*="latestLabel"]')) return false;
+    if (el.closest(LATEST_RELEASE_LABEL_SELECTOR)) return false;
+    // パルスの要約の「1,864 additions and 2,243 deletions」。リンク先は比較画面だが、表示は件数と固定の語だけ
+    if (link.matches('.lines-changed')) return false;
     // リポジトリトップのサイドバーにある固定のページ内リンク（「Contributing」→#contributing-ov-file等）。
     // /tree/<ブランチ>の表示中は、絶対URLに直すと現在のパスが入り、下のファイル・ディレクトリへの
     // リンクの判定に一致してしまう。ファイル一覧のリンクは保護したままにするため、ここだけを許可する
-    if (link.matches('[class*="SidebarSection-module"][class*="sidebarSection"] > .mt-2 > a[href^="#"]')) return false;
+    if (link.matches(SIDEBAR_ANCHOR_SELECTOR)) return false;
     // ディスカッションのコメント欄の上にある「Return to top」。ページ内リンクのため、絶対URLに直すと
     // 表示中のディスカッションへのリンクとして除外されてしまう。スクロール時の追従ヘッダーに出る
     // タイトル（.js-issue-title）も同じ #top へのリンクなので、そちらは保護したままにする
     if (link.matches('.color-fg-muted[href="#top"]:not(.js-issue-title)')) return false;
+    // マイルストーンの一覧の「0 open」「2 closed」。リンク先がマイルストーンのため除外されてしまうが、表示は
+    // 件数と固定の語だけ。マイルストーンの名前のリンクは別の場所にあり、保護したままにする
+    if (/^\/[^/]+\/[^/]+\/milestones$/.test(currentPath()) && link.matches(MILESTONE_PROGRESS_SELECTOR)) return false;
+    // コードスキャンのアラートの詳細の「View source」。リンク先がクエリのファイル（/blob/…）のため除外されてしまう。
+    // 検出したファイル名のリンクは別の場所（.lh-default）にあり、保護したままにする
+    if (CODE_SCANNING_PATH.test(currentPath()) && link.matches('.Box-header a.d-block.f6')) return false;
     // ファイルの編集画面の「Cancel changes」。リンク先が元のファイル（/blob/…）のため除外されてしまう
     if (link.matches('[class*="BlobEditor-module"][class*="_Button"]')) return false;
     // 新しいPR画面のタブ（Overview/Commits/Checks/Files changed）。リンク先が
@@ -1481,7 +1918,7 @@
     } catch {
       return false;
     }
-    const path = url.pathname;
+    const path = trimTrailingSlash(url.pathname);
 
     // マージボックスの「View your comments」。表示中のPR自身へのリンクにコメントの
     // 絞り込み条件（?comments=mode:mine）を付けたボタンで、表示テキストは固定文言。
@@ -1489,14 +1926,14 @@
     // 翻訳されるため、表示中のPRと同じパスでcommentsパラメーターを持つものに限る
     if (link.matches('[data-component="LinkButton"]') &&
       /^\/[^/]+\/[^/]+\/pull\/\d+$/.test(path) &&
-      path === location.pathname &&
+      path === currentPath() &&
       url.searchParams.has('comments')) {
       return false;
     }
 
     // ディスカッション詳細で、表示中のディスカッション自身へのリンク。コメントの並び順（?sort=）と、
     // 回答へのリンク（「Answered」「View full answer」）の表示は固定文言
-    if (path === location.pathname && /^\/[^/]+\/[^/]+\/discussions\/\d+$/.test(path) &&
+    if (path === currentPath() && /^\/[^/]+\/[^/]+\/discussions\/\d+$/.test(path) &&
       (link.matches('.js-discussions-goto-answer-button') ||
         (link.closest('#discussion-comment-header') && url.searchParams.has('sort')))) {
       return false;
@@ -1507,7 +1944,7 @@
     if (link.closest('[data-testid="sticky-sidebar"] li[class*="labelRow__"]') &&
       url.origin === location.origin &&
       /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/.test(path) &&
-      path.replace(/\/$/, '') === location.pathname.replace(/\/$/, '') &&
+      path === currentPath() &&
       /^#(issuecomment|pullrequestreview)-\d+$/.test(url.hash)) {
       return false;
     }
@@ -1516,7 +1953,7 @@
     // PRへのリンクだが、ボタン（btn）の表示は固定文言。同じ枠に並ぶPRのタイトルと本文の
     // リンクはボタンではない（Link--primary）ため、引き続き保護される
     if (link.matches('.btn') &&
-      /^\/[^/]+\/[^/]+\/compare(\/|$)/.test(location.pathname) &&
+      /^\/[^/]+\/[^/]+\/compare(\/|$)/.test(currentPath()) &&
       /^\/[^/]+\/[^/]+\/pull\/\d+$/.test(path)) {
       return false;
     }
@@ -1525,7 +1962,7 @@
     // 表示テキストは固定文言
     if (link.matches('[data-component="LinkButton"]') &&
       /^\/[^/]+\/[^/]+\/pull\/\d+\/conflicts$/.test(path) &&
-      path === `${location.pathname.replace(/\/$/, '')}/conflicts`) {
+      path === `${currentPath()}/conflicts`) {
       return false;
     }
 
@@ -1621,7 +2058,7 @@
   // Viewsのnavはそれ以降に続くため、aside内で2番目以降のnavをユーザー作成
   // コンテンツとして除外する
   function isSavedViewsLink(el) {
-    if (!/^\/(pulls|issues|repos)(\/|$)/.test(location.pathname)) return false;
+    if (!/^\/(pulls|issues|repos)(\/|$)/.test(currentPath())) return false;
 
     const nav = el.closest('nav');
     if (!nav) return false;
@@ -1644,7 +2081,7 @@
   // 固定ラベルのとき以外は保護する。訳したあとの表示も固定ラベルと一致しなくなるが、
   // 訳文は辞書キーと一致しないため、保護しても結果は変わらない
   function isSelectedDiscussionSourceRepository(el) {
-    if (!/^\/organizations\/[^/]+\/settings\/discussions$/.test(location.pathname)) return false;
+    if (!/^\/organizations\/[^/]+\/settings\/discussions$/.test(currentPath())) return false;
     const display = el.closest('#js-selected-repository-name');
     return Boolean(display) && normalizeText(display.textContent) !== 'Choose a repository';
   }
@@ -1663,7 +2100,7 @@
   // メニューと属性が同じで区別できない。メニューのaria-labelledbyが指すボタンが、絞り込みボタンの
   // 並び（filters__）の先頭にあるとき（Automation、Status、Severityの順）だけ候補を保護する
   function isAutomationRunsAutomationFilterOption(el) {
-    if (!/^\/[^/]+\/[^/]+\/agents\/automation-runs\/?$/.test(location.pathname)) return false;
+    if (!/^\/[^/]+\/[^/]+\/agents\/automation-runs\/?$/.test(currentPath())) return false;
     const menu = el.closest('[role="menu"][aria-labelledby]');
     if (!menu) return false;
     const button = document.getElementById(menu.getAttribute('aria-labelledby'));
@@ -1697,14 +2134,14 @@
 
     // カテゴリ別のDiscussion一覧（/discussions/categories/<スラッグ>）の見出し。
     // 見出しはカテゴリ名そのものなので、URLのスラッグで標準カテゴリかを判定する
-    const categoryPage = location.pathname.match(/^\/[^/]+\/[^/]+\/discussions\/categories\/([^/]+)$/);
+    const categoryPage = currentPath().match(/^\/[^/]+\/[^/]+\/discussions\/categories\/([^/]+)$/);
     if (categoryPage && el.closest('h2#discussions-list')) {
       return !STANDARD_DISCUSSION_CATEGORIES.has(decodeURIComponent(categoryPage[1]).toLowerCase());
     }
 
     // セクション作成・編集画面のカテゴリチェック項目。数値IDしか持たないため、
     // labelの先頭テキストノードにあるカテゴリ名で標準カテゴリかを判定する
-    if (/^\/[^/]+\/[^/]+\/discussions\/sections\/(new|\d+\/edit)$/.test(location.pathname)) {
+    if (/^\/[^/]+\/[^/]+\/discussions\/sections\/(new|\d+\/edit)$/.test(currentPath())) {
       const label = el.closest('label');
       const checkbox = label?.querySelector('input[name="section[category_ids][]"]');
       if (checkbox) {
@@ -1718,7 +2155,7 @@
     // カテゴリ管理一覧はリンク先が数値IDのためURLからスラッグを取得できない。
     // 各行のEditリンクに含まれるカテゴリ名で標準カテゴリかを判定し、カスタム行では
     // 名前だけでなく管理者が入力した説明もまとめて保護する
-    if (/^\/[^/]+\/[^/]+\/discussions\/categories$/.test(location.pathname)) {
+    if (/^\/[^/]+\/[^/]+\/discussions\/categories$/.test(currentPath())) {
       const row = el.closest('li.Box-row');
       const editLink = row?.querySelector('a[aria-label^="Edit "][aria-label$=" category"]');
       if (editLink) {
@@ -1731,7 +2168,7 @@
     let protectCard = false;
     if (!link) {
       const card = el.closest('li');
-      link = card?.querySelector('a[href*="/discussions/new?category="]') || null;
+      link = card?.querySelector('a:is([href*="/discussions/new?category="], [href*="/discussions/new/?category="])') || null;
       protectCard = Boolean(link);
     }
     if (!link) return false;
@@ -1743,15 +2180,16 @@
       return false;
     }
 
-    const categoryPath = url.pathname.match(/^\/[^/]+\/[^/]+\/discussions\/categories\/([^/]+)$/);
+    const path = trimTrailingSlash(url.pathname);
+    const categoryPath = path.match(/^\/[^/]+\/[^/]+\/discussions\/categories\/([^/]+)$/);
     if (categoryPath) return !STANDARD_DISCUSSION_CATEGORIES.has(categoryPath[1]);
 
-    if (/^\/[^/]+\/[^/]+\/discussions\/new$/.test(url.pathname)) {
+    if (/^\/[^/]+\/[^/]+\/discussions\/new$/.test(path)) {
       const category = url.searchParams.get('category');
       return protectCard && Boolean(category) && !STANDARD_DISCUSSION_CATEGORIES.has(category);
     }
 
-    if (/^\/[^/]+\/[^/]+\/discussions$/.test(url.pathname)) {
+    if (/^\/[^/]+\/[^/]+\/discussions$/.test(path)) {
       const query = url.searchParams.get('discussions_q') || '';
       const match = query.match(/category:(?:"([^"]+)"|([^\s]+))/);
       const name = (match?.[1] || match?.[2] || '').toLowerCase().replaceAll(' ', '-');
@@ -1763,7 +2201,7 @@
   // 「Make a copy」ダイアログの箇条書きの形をしたliでも、オーナー候補と区別できる固定の説明文だけを許可する。
   // li内の<label>等から判定されることもあるため、li自身ではなく最も近い箇条書きのliで文言を確かめる
   function isUnlistedProjectCopyItem(el) {
-    if (!PROJECT_SETTINGS_PATH.test(location.pathname)) return false;
+    if (!PROJECT_SETTINGS_PATH.test(currentPath())) return false;
     const item = el.closest(PROJECT_COPY_LIST_ITEM);
     return Boolean(item) && !PROJECT_COPY_LIST_TEXT.has(normalizeText(item.textContent));
   }
@@ -1789,7 +2227,9 @@
   // タグを含む文の子テキストノードは、表示が変わらなかった（書き込まなかった）場合も
   // 処理済みとしてここに入れる（理由はtranslateMixedContentを参照）
   const writtenTexts = new WeakMap(); // テキストノード -> 書き込んだ（処理済みの）値
-  const writtenAttributes = new WeakMap(); // 要素 -> Map(属性名・'value' -> 書き込んだ値)
+  const writtenAttributes = new WeakMap(); // 要素 -> Map(属性名・'value' -> { written, original })
+  // 上の記録を持ちうる要素（translateElementが書き換える属性）
+  const WRITTEN_ATTRIBUTE_SELECTOR = '[aria-label], [placeholder], [data-confirm], [title], input';
   // 全文で処理したノードをDOM順に記録する。自己マッピングや訳文と原文が同じ部分も、
   // 全文の一致が外れたときに個別翻訳の対象に戻すため、書き換えの有無にかかわらず保持する。
   const mixedWrites = new WeakMap(); // 要素 -> { entries, children, inlineParents }
@@ -1802,21 +2242,38 @@
   function sourceText(node) {
     return isOwnText(node) ? singleOriginals.get(node) ?? node.nodeValue : node.nodeValue;
   }
+  // 全文で訳した文の一部も含めて、訳す前の文字を返す
+  function originalText(node) {
+    const origin = mixedOrigins.get(node);
+    return origin && origin.written === node.nodeValue ? origin.original : sourceText(node);
+  }
   function isOwnText(node) {
     return writtenTexts.has(node) && writtenTexts.get(node) === node.nodeValue;
   }
 
-  function rememberAttribute(el, name, value) {
+  function rememberAttribute(el, name, written, original) {
     let attributes = writtenAttributes.get(el);
     if (!attributes) {
       attributes = new Map();
       writtenAttributes.set(el, attributes);
     }
-    attributes.set(name, value);
+    attributes.set(name, { written, original });
   }
 
   function isOwnAttribute(el, name, value) {
-    return writtenAttributes.get(el)?.get(name) === value;
+    return writtenAttributes.get(el)?.get(name)?.written === value;
+  }
+
+  // 要素の属性を原文に戻す。ページ側が書き換えた値は残す
+  function restoreAttributes(el) {
+    for (const [name, { written, original }] of writtenAttributes.get(el) ?? []) {
+      if (name === 'value') {
+        if (el.value === written) el.value = original;
+      } else if (el.getAttribute(name) === written) {
+        el.setAttribute(name, original);
+      }
+    }
+    writtenAttributes.delete(el);
   }
 
   // 値が変わるときだけ書き込む。nodeValueへの代入は同じ文字列でも
@@ -2280,9 +2737,16 @@
   // （/settings/admin）で選んだユーザー名に差し替わるもの、パスワードの条件（<password-strength>が
   // 入力に合わせて色のクラスだけを切り替える）、<kbd>の直前にある読み上げ用のキーの名前
   // （"<span class="sr-only">option up</span><kbd>⌥</kbd>"）、ディスカッションの状態の「by」
-  // （"Answered <span class="color-fg-muted">by</span> <a>名前</a>"）だけを文の一部として扱う
+  // （"Answered <span class="color-fg-muted">by</span> <a>名前</a>"）、件数と語が分かれている箇所
+  // （マイルストーンの進み具合、プロフィールのフォロワー数、PRの確認済みのファイル数）、
+  // GitHub Appの削除の確認に出るアプリ名、プロフィール設定の「This will display the <span>Pro</span> badge …」のバッジだけを文の一部として扱う
   const VISIBLE_INLINE_SPAN_SELECTOR = [
     '.State span.color-fg-muted',
+    `${MILESTONE_PROGRESS_SELECTOR} > span`,
+    `${PROFILE_FOLLOW_SELECTOR} > span`,
+    '.form-checkbox > .note > span.Label--purple',
+    '[class*="ProgressContainer__"] > span',
+    'a.lines-changed > span',
     ...['data-more-than-n-chars', 'data-min-chars', 'data-number-requirement', 'data-letter-requirement']
       .map((name) => `password-strength span[${name}]`)
   ].join(', ');
@@ -2290,6 +2754,7 @@
     ...['sm', 'md', 'lg', 'xl'].map((size) => `span.hide-${size}, span.d-none.d-${size}-inline`),
     'span.js-designated-user',
     'span.sr-only:has(+ kbd)',
+    'p > span.branch-name.ws-pre-wrap',
     VISIBLE_INLINE_SPAN_SELECTOR
   ].join(', ');
 
@@ -2307,18 +2772,63 @@
     return null;
   }
 
-  function restoreExcludedSpanText(node) {
-    const parent = node.parentElement;
-    const slots = translatedSources.get(parent);
-    if (!singleOriginals.has(node) && !slots?.has(node)) return false;
-    if (!responsiveSpanOf(parent) || !isExcludedElement(parent)) return false;
-    slots?.delete(node);
-    if (singleOriginals.has(node) && isOwnText(node)) {
-      // 復元後は除外対象なので再翻訳されない。原文表示の更新にも使うため変更を監視側に渡す
-      node.nodeValue = singleOriginals.get(node);
+  // 「オーナー名/リポジトリ名」が、同じ要素の中で「オーナー名」「/」「リポジトリ名」の別々のテキストノードに
+  // なっているときの、名前の部分か。1つずつ辞書を引くと「Star」のような名前だけが訳されるため、個別の翻訳では
+  // 対象にしない（文全体が変数入りのキーに一致したときは、先にtranslateMixedContentが訳す）。
+  // サーバー側で描画したReactの画面では、テキストノードの間にコメントが入る
+  function isSlashSeparatedName(node) {
+    const adjacentText = (direction) => {
+      let sibling = node[direction];
+      while (sibling && (sibling.nodeType === Node.COMMENT_NODE || sibling.nodeValue === '')) sibling = sibling[direction];
+      return sibling?.nodeType === Node.TEXT_NODE ? sibling.nodeValue : null;
+    };
+    return adjacentText('previousSibling') === '/' || adjacentText('nextSibling') === '/';
+  }
+
+  // IssueとPRの一覧の、作成者と担当者のリンクやボタン
+  const USER_FILTER_LINK_SELECTOR = '[data-testid="author-filter-link"], [class*="assigneeFilterButton"]';
+
+  // ユーザー名だけの文字列か。リンクの説明（aria-labelの「Filter by author octocat」）は訳すので、要素ごとの
+  // 除外セレクターではなく、画面に表示される文字ごとに判定する。複数のテキストノードに分かれた文にも使う。
+  // - IssueとPRの一覧の作成者と担当者。ユーザー名に空白は使えないので、空白を含むもの（スクリーンリーダー用の
+  //   「Filter by author」）は名前ではない
+  // - 表示とリンク先が同じ、プロフィールへのリンク（<a href="/octocat">octocat</a>）
+  function isUserNameText(text, parent) {
+    const name = normalizeText(text);
+    if (!name || /\s/.test(name)) return false;
+    if (parent.closest(USER_FILTER_LINK_SELECTOR)) return true;
+    const link = parent.closest('a[href]');
+    const linkedName = link && profileNameOf(link);
+    if (!linkedName) return false;
+    // 名前が複数のテキストノードに分かれているときは、リンク全体の文字と比べる。先に描画された一部だけが
+    // 訳されていることもあるので、訳す前の文字を使う
+    return linkedName === name || linkedName === [...mixedTextNodes(link)].map(originalText).join('').trim();
+  }
+
+  // リンク先が /<名前> のとき、その名前を返す（/marketplaceのような固定のページも含む）。それ以外はnull
+  function profileNameOf(link) {
+    try {
+      const url = new URL(link.getAttribute('href'), location.href);
+      return url.origin === location.origin ? trimTrailingSlash(url.pathname).match(/^\/([^/]+)$/)?.[1] ?? null : null;
+    } catch {
+      return null;
     }
+  }
+
+  // 個別に訳したテキストを原文に戻す。戻したあとは訳さない場所なので再翻訳されない。
+  // 原文表示の更新にも使うため、変更を監視側に渡す
+  function restoreSingleText(node) {
+    translatedSources.get(node.parentElement)?.delete(node);
+    if (singleOriginals.has(node) && isOwnText(node)) node.nodeValue = singleOriginals.get(node);
     singleOriginals.delete(node);
     writtenTexts.delete(node);
+  }
+
+  function restoreExcludedSpanText(node) {
+    const parent = node.parentElement;
+    if (!singleOriginals.has(node) && !translatedSources.get(parent)?.has(node)) return false;
+    if (!responsiveSpanOf(parent) || !isExcludedElement(parent)) return false;
+    restoreSingleText(node);
     return true;
   }
 
@@ -2371,7 +2881,10 @@
       if (!excluded && entries.every(({ node, parent, written }, i) =>
         node === current[i] && node.parentElement === parent && node.nodeValue === written
       ) && children.every((child) => child.tagName !== 'SPAN' || isInlineElement(child)) &&
-        !hasExcludedInlineText(inlineParents)) return true;
+        !hasExcludedInlineText(inlineParents) &&
+        // <a href="/Releases"><span>Release</span></a> の外側に残りの「s」が追加されると、この要素は変わらなくても、
+        // リンク全体がユーザー名になる
+        !isUserNameText(entries.map(({ original }) => original).join(''), el)) return true;
     }
     restoreMixedContent(el, entries, textNodes);
     return false;
@@ -2452,8 +2965,13 @@
     // 大半の要素は辞書に載らないため、重い除外判定より先に辞書を引く
     // 変数入りのキーで一致したときは、dictKeyは "{user}" を含むキー、translatedは名前を入れた訳文になる
     const source = normalizeText(key);
-    const found = globalThis.GitHubUITranslator.findTranslation(dict, source, nameKey);
+    const found = findEntry(source, nameKey, el, dict);
     if (!found || isExcludedElement(el)) return;
+    if (inlines.length === 0 && isUserNameText(source, el)) return;
+    // 「オーナー名」「/」「リポジトリ名」に分かれた名前が、「Import/Export」のような固定の文言と偶然一致した場合。
+    // 固定の文言なら、1つのテキストノードになる
+    if (found.exact && inlines.length === 0 && /^[^\s/]+\/[^\s/]+$/.test(source) &&
+      Array.from(el.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && isSlashSeparatedName(node))) return;
     const { dictKey, translation: translated, exact } = found;
     // 訳文に入る名前は元の空白のままなので、空白をそろえて比べる。「英語のまま表示」なら書き換えない
     const changed = normalizeText(translated) !== (exact ? source : normalizeText(nameKey));
@@ -2603,20 +3121,62 @@
 
   // 通知の受信トレイのサイドバーで、既定のフィルターと同じ条件にユーザーが別の名前を付けたもの
   function isRenamedNotificationFilter(key, el) {
-    if (!/^\/notifications(\/|$)/.test(location.pathname)) return false;
+    if (!/^\/notifications(\/|$)/.test(currentPath())) return false;
     const link = el.closest(NOTIFICATION_FILTER_SELECTOR);
     if (!link) return false;
     const url = new URL(link.href, location.href);
-    if (url.pathname !== '/notifications') return false;
+    if (trimTrailingSlash(url.pathname) !== '/notifications') return false;
     return DEFAULT_NOTIFICATION_FILTERS.get(url.searchParams.get('query') || '') !== key;
   }
 
-  // textの訳を引き、辞書のキーと訳文を返す。なければnull
+  // 変数入りのキーを今の画面で使ってよいか
+  function canUseVariableKey(source) {
+    // 番号付きの変数（{app2}）も同じ制限にする。両方を含むキーは、両方の条件を満たす画面でだけ使う
+    if (/\{app[2-9]?\}/.test(source) && !APP_SETTINGS_PATH.test(currentPath())) return false;
+    if (/\{branch[2-9]?\}/.test(source) && !BRANCH_SUMMARY_PATH.test(currentPath())) return false;
+    return true;
+  }
+
+  // 場所による制限と訳し分けを含めて辞書を引き、キーと訳文を返す。なければnull。1つのテキストノードにも、
+  // 隣り合うテキストノードやインライン要素に分かれた文（translateMixedContent）にも使う。Reactは同じ文言を
+  // 分けて描画することがあり、片方だけに制限をかけると、画面によって訳が変わってしまうため
+  function findEntry(key, raw, el, dict) {
+    const isCodeScanning = CODE_SCANNING_PATH.test(currentPath());
+    const isDiscussionRow = DISCUSSION_LIST_PATH.test(currentPath()) && Boolean(el.closest(DISCUSSION_ROW_SELECTOR));
+    if (LIST_ROW_WORDS.has(key) && !el.closest(LIST_ROW_WORD_SELECTOR)) return null;
+    if (DISCUSSION_ROW_WORDS.has(key) && !isDiscussionRow) return null;
+    if (NOTIFICATION_REASONS.has(key) && !el.closest(NOTIFICATION_REASON_SELECTOR)) return null;
+    if (key === 'or' && !el.closest(OR_SEPARATOR_SELECTOR)) return null;
+    if (PULSE_WORDS.has(key) && !(BRANCH_SUMMARY_PATH.test(currentPath()) && el.closest(PULSE_WORD_SELECTOR)) &&
+      !(key === 'opened' && (el.closest(LIST_ROW_TIMESTAMP_SELECTOR) || el.closest(LIST_ROW_WORD_SELECTOR) || (isCodeScanning && el.closest(CODE_SCANNING_ROW_SELECTOR))))) return null;
+    if (CODE_SCANNING_ROW_WORDS.has(key) && !(isCodeScanning && el.closest(CODE_SCANNING_ROW_SELECTOR)) &&
+      !(key === 'in' && isDiscussionRow)) return null;
+    if (CODE_SCANNING_LABEL_WORDS.has(key) && !(isCodeScanning && el.closest(CODE_SCANNING_LABEL_SELECTOR))) return null;
+    if (key === 'All-time' && !(SPONSORS_PERIOD_PATH.test(currentPath()) && el.closest(SPONSORS_PERIOD_SELECTOR))) return null;
+    if (SPONSORS_DASHBOARD_WORDS.has(key) && !SPONSORS_DASHBOARD_PATH.test(currentPath())) return null;
+    // 「Fixed last week via commit 1a2b3c4」はコミットのIDが入り、文全体を訳せない。一部だけを訳さず、原文のまま残す
+    if (key === 'Fixed' && el.closest('[class*="ActionList-Description"]')) return null;
+    // 「Dismiss alert」は、全画面にあるお知らせのバーを閉じるボタンと、アラートの却下の両方に使われる。却下のダイアログの
+    // 「Dismiss」も、ほかの画面の「閉じる」とは意味が違うので、場所に合う方のキーの訳を使う。ディスカッションの一覧の
+    // 「in」はカテゴリの前に付く。コードスキャンの「in」（ファイルの場所）の訳とは分ける
+    const sameLabel = key === 'Dismiss alert' && el.closest('.flash') ? 'Dismiss' :
+      key === 'Dismiss' && isCodeScanning && el.closest('[class*="Dialog-Footer"]') ? 'Dismiss alert' :
+        key === 'in' && isDiscussionRow ? 'Category:' : null;
+    if (sameLabel) return dict[sameLabel] ? { dictKey: sameLabel, translation: dict[sameLabel], exact: true } : null;
+    if (/^\/pulls(\/|$)/.test(currentPath()) && el.matches(PULL_INBOX_ROW_META_SELECTOR) && !key.startsWith('•')) return null;
+    if (PERMISSION_COUNT_WORDS.has(key) && !el.closest(PERMISSION_COUNT_SELECTOR) &&
+      !(key === 'selected' && isCodeScanning && el.closest(CODE_SCANNING_SELECTED_SELECTOR))) return null;
+    // パルスの「On <ブランチ名>,」。変数で表せない名前（<a>のようなタグと紛れるもの）のときに、「On」だけを
+    // 設定のオン・オフの「オン」と訳さない
+    if (key === 'On' && BRANCH_SUMMARY_PATH.test(currentPath())) return null;
+    if (isRenamedNotificationFilter(key, el)) return null;
+    return globalThis.GitHubUITranslator.findTranslation(dict, key, raw, canUseVariableKey);
+  }
+
+  // 1つのテキストノードや属性値の訳を引く
   function lookupEntry(text, el, dict) {
     const key = normalizeText(text);
-    if (NOTIFICATION_REASONS.has(key) && !el.closest(NOTIFICATION_REASON_SELECTOR)) return null;
-    if (isRenamedNotificationFilter(key, el)) return null;
-    const found = globalThis.GitHubUITranslator.findTranslation(dict, key, text);
+    const found = findEntry(key, text, el, dict);
     if (found) return found;
     // リリース作成画面のTargetボタンは固定ラベルとユーザーが選択したブランチ名を
     // 1つの文字列（例: "Target: main"）に結合する。完全一致の原則を保ちつつ、
@@ -2657,7 +3217,7 @@
       return;
     }
     el.setAttribute(name, replacement);
-    rememberAttribute(el, name, replacement);
+    rememberAttribute(el, name, replacement, value);
     // placeholderは画面に表示されるため、テキストと同じくAlt+クリックで編集できるようにする
     if (name === 'placeholder') {
       trackSource(el, 'placeholder', lookupKey(value, el, dict), () => el.getAttribute('placeholder') === replacement);
@@ -2747,7 +3307,7 @@
 
   function translateElement(el, dict) {
     // 見出しごと除外すると中のツールチップも訳されなくなるため、aria-labelだけを対象から外す
-    if (!el.matches(USER_MENU_HEADING_SELECTOR)) translateAttribute(el, 'aria-label', dict);
+    if (!el.matches(`${USER_MENU_HEADING_SELECTOR}, ${LIST_VIEW_ITEM_SELECTOR}`)) translateAttribute(el, 'aria-label', dict);
     // placeholder属性もテキストノードではないため個別に処理する
     translateAttribute(el, 'placeholder', dict);
     // クリックしたときにGitHubがconfirm()で表示する確認文。表示にしか使われず、送信もされないので、
@@ -2780,7 +3340,7 @@
       const replacement = isOwnAttribute(el, 'value', original) ? null : translateValue(original, el, dict);
       if (replacement !== null && replacement !== original) {
         el.value = replacement;
-        rememberAttribute(el, 'value', replacement);
+        rememberAttribute(el, 'value', replacement, original);
         trackSource(el, 'value', lookupKey(original, el, dict), () => el.value === replacement);
       } else if (replacement === original) {
         // 自己マッピングや「英語のまま表示」の項目も、Alt+クリックで編集できるようキーを記録する
@@ -2841,11 +3401,17 @@
       // 全文が一致しなくなったあとに個別訳が除外対象へ変わることもある。
       // ページ側で更新された値は残し、自己マッピングも含めて編集キーを破棄する
       if (restoreExcludedSpanText(textNode)) continue;
+      // 「オーナー名」やユーザー名の前半だけが先に描画されて訳されたあとに、残りが追加されることがある
+      if (singleOriginals.has(textNode) &&
+        (isSlashSeparatedName(textNode) || isUserNameText(sourceText(textNode), textNode.parentElement))) {
+        restoreSingleText(textNode);
+        continue;
+      }
       // 書き込んだ訳文のままなら引き直さない（理由はwrittenTextsを参照）
       if (isOwnText(textNode)) continue;
       const replacement = translateValue(textNode.nodeValue, textNode.parentElement, dict);
       // 大半のテキストノードは辞書に載らないため、重い除外判定は辞書ヒット時だけ行う
-      if (replacement === null || isExcludedElement(textNode.parentElement)) continue;
+      if (replacement === null || isSlashSeparatedName(textNode) || isUserNameText(textNode.nodeValue, textNode.parentElement) || isExcludedElement(textNode.parentElement)) continue;
       // 書き込むと原文が失われるため、辞書キーは先に引く
       const dictKey = lookupKey(textNode.nodeValue, textNode.parentElement, dict);
       // 自己マッピング（"Wiki": "Wiki"）など表示が変わらないものは書き込まないが、
@@ -3137,6 +3703,11 @@
     let scheduled = false;
     const pendingRoots = new Set();
     const pendingMoves = new Set();
+    // 要素ごと移動した、全文で訳した文の要素と、個別に訳したテキストノード
+    const pendingMovedSentences = new Set();
+    const pendingMovedTexts = new Set();
+    // 移動した、属性を訳した要素
+    const pendingMovedAttributes = new Set();
     // 走査起点を親にまとめても、roleを失ったspanの復元は省略しない
     const pendingSpans = new Set();
 
@@ -3189,6 +3760,42 @@
       node.querySelectorAll(selector).forEach(watchPartialHydration);
     }
 
+    // 訳せる場所か、どの訳を使うかが変わった部分木を、原文に戻して引き直せるように記録する
+    function queueRestore(node) {
+      for (const text of mixedTextNodes(node)) {
+        const origin = mixedOrigins.get(text);
+        if (origin && node.contains(origin.owner)) pendingMovedSentences.add(origin.owner);
+        else if (!origin && (singleOriginals.has(text) || translatedSources.get(text.parentElement)?.has(text))) pendingMovedTexts.add(text);
+      }
+      if (!(node instanceof Element)) return;
+      for (const el of [node, ...node.querySelectorAll(WRITTEN_ATTRIBUTE_SELECTOR)]) {
+        if (writtenAttributes.has(el)) pendingMovedAttributes.add(el);
+      }
+    }
+
+    // 一覧の行の語は、作成者のリンクや日付が同じ段にあるときだけ訳す（LIST_ROW_WORD_SELECTOR・DISCUSSION_ROW_SELECTOR）。
+    // それらが後から追加されたり消えたりすると、変わっていない隣の要素も訳せるかどうかが変わる
+    function queueListRow({ target, addedNodes, removedNodes }) {
+      if (!target.isConnected || !target.parentElement) return;
+      const changed = [...addedNodes, ...removedNodes].filter((node) => node instanceof Element);
+      if (changed.length === 0) return;
+      const affected = new Set();
+      if (DISCUSSION_LIST_PATH.test(currentPath()) && changed.some((node) => node.localName === 'relative-time')) affected.add(target);
+      if (ISSUE_LIST_PATH.test(currentPath())) {
+        const isAuthorChanged = changed.some((node) => node.matches('[data-testid="author-filter-link"]'));
+        if (isAuthorChanged) affected.add(target);
+        // クローズの理由は作成者の段の外にあるので、段ごと変わったときも引き直す。消えた段は、処理する時点で作成者を
+        // 失っていることもあるため、段の中身では判定せず、並びが変わったら残っている理由を引き直す
+        for (const el of (isAuthorChanged ? target.parentElement : target).children) {
+          if (el.matches('[data-testid="state-reason"]')) affected.add(el);
+        }
+      }
+      for (const el of affected) {
+        queueRestore(el);
+        addPendingRoot(el);
+      }
+    }
+
     function handleMutations(mutations) {
       // 一時停止中の変更は捨てる。権限を確かめ終えたら、ページ全体を翻訳し直す
       if (isPaused()) return;
@@ -3229,6 +3836,10 @@
           }
         }
         if (mutation.type === 'attributes') continue;
+        // プロフィールへのリンクは、全体の文字がユーザー名と一致するかで訳すかどうかが決まる。追加された要素自身が
+        // 走査の起点になる場合（<strong>など）も、リンク全体を引き直す
+        const link = element?.closest('a[href]');
+        if (link && profileNameOf(link)) addPendingRoot(link);
         if (mutation.type === 'characterData') {
           // Reactが後半を空文字に変更すると、全文翻訳で空にした値と同じでも原文は変わる。
           // 自分の書き込みはtranslateAndFlushで除外済み。ページが更新したノードは戻さない。
@@ -3243,10 +3854,13 @@
             mutation.target.closest(getAllowlistSelector())) {
           addPendingRoot(mutation.target);
         }
+        queueListRow(mutation);
         mutation.addedNodes.forEach((node) => {
           // 別のフレームで要素に包まれて再挿入されることもある。翻訳対象外に
           // 移った場合も原文を戻すため、追加された部分木から移動したノードを拾う。
           if (node.isConnected) {
+            // 文や要素ごと移動したときも、訳せる場所か、どの訳を使うかは移動先で変わる
+            queueRestore(node);
             for (const text of mixedTextNodes(node)) {
               const origin = mixedOrigins.get(text);
               if (origin) pendingMoves.add(origin);
@@ -3266,7 +3880,8 @@
         });
       }
 
-      if (scheduled || (pendingRoots.size === 0 && pendingMoves.size === 0 && pendingSpans.size === 0)) return;
+      const pendings = [pendingRoots, pendingMoves, pendingMovedSentences, pendingMovedTexts, pendingMovedAttributes, pendingSpans];
+      if (scheduled || pendings.every(({ size }) => size === 0)) return;
       scheduled = true;
       requestAnimationFrame(() => {
         scheduled = false;
@@ -3284,7 +3899,13 @@
     function translateAndFlush(roots) {
       const moves = [...pendingMoves];
       const spans = [...pendingSpans];
+      const movedSentences = [...pendingMovedSentences];
+      const movedTexts = [...pendingMovedTexts];
       pendingMoves.clear();
+      pendingMovedSentences.clear();
+      pendingMovedTexts.clear();
+      const movedAttributes = [...pendingMovedAttributes];
+      pendingMovedAttributes.clear();
       pendingSpans.clear();
       if (isPaused()) return;
       // 除外したページへ移った直後なら、翻訳せずにリロードを待つ
@@ -3301,6 +3922,16 @@
             (node.parentElement !== parent || !owner.contains(node))) {
           restoreMixedNode(entry);
         }
+      }
+      for (const owner of movedSentences) {
+        const mixed = mixedWrites.get(owner);
+        if (mixed && owner.isConnected) restoreMixedContent(owner, mixed.entries, new Set());
+      }
+      for (const text of movedTexts) {
+        if (text.isConnected) restoreSingleText(text);
+      }
+      for (const el of movedAttributes) {
+        if (el.isConnected) restoreAttributes(el);
       }
       for (const span of spans) {
         // roleが消えると、span自身だけでなく内側のリンク等の除外も通常の走査では拾えない

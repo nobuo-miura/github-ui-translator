@@ -122,11 +122,11 @@
   // ==== 変数入りのキー ====
   //
   // "Export … for <strong>@{user}</strong>." のように、人やリポジトリごとに変わる名前、
-  // メールアドレス、電話番号、キーの名前、カテゴリ名、件数を含む文のキーに使う。使える文字だけに一致させ、訳文にはページの値をそのまま入れる。
+  // メールアドレス、電話番号、キーの名前、カテゴリ名、アプリ名、ブランチ名、日付、件数を含む文のキーに使う。使える文字だけに一致させ、訳文にはページの値をそのまま入れる。
   // 何にでも一致する変数は、ユーザーが書いた文章まで訳してしまうので用意しない。
   // 1つの文に同じ種類の別の名前が出るときは {user2} のように番号を付ける（同じ変数は同じ名前にだけ一致する）
   // scripts/variables.mjsと揃える
-  const VARIABLE_PATTERN = /\{(user|owner|repo|email|phone|key|category|count)([2-9]?)\}/g;
+  const VARIABLE_PATTERN = /\{(user|owner|repo|email|phone|key|category|app|branch|date|count)([2-9]?)\}/g;
   // Enterprise Managed Usersのユーザー名は「名前_短縮コード」の形で、アンダースコアを含む
   const ACCOUNT_NAME = '[A-Za-z0-9][A-Za-z0-9_-]{0,38}';
   // キーの名前（"⌘"・"Ctrl"・"k"）。OSによって変わる。長い名前から順に並べ、先頭が大文字の表記も含める
@@ -139,6 +139,8 @@
   // 文の区切りの空白（正規表現の[]の中に書く）。\sから、名前の一部として残す全角スペース（U+3000）だけを除いたもの
   const SPACE = ' \\t\\n\\v\\f\\r\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\ufeff';
   const SPACE_PATTERN = new RegExp(`[${SPACE}]`);
+  // 自由に付けられる名前。空白や記号、絵文字も入る。前後の空白は文の区切りなので含めない
+  const FREE_NAME = `[^<>{}${SPACE}](?:[^<>{}]{0,58}[^<>{}${SPACE}])?`;
   const VARIABLE_VALUES = {
     user: ACCOUNT_NAME,
     owner: ACCOUNT_NAME,
@@ -149,9 +151,21 @@
     phone: '\\+[0-9]{1,4}[\\s-][0-9X][0-9X\\s-]{2,18}[0-9X]',
     // 1つのキーか、その組み合わせ（"command + shift + k"・"command shift and V"）
     key: `${KEY}(?:(?:\\s*\\+\\s*|\\s+and\\s+|\\s+)${KEY}){0,4}`,
-    // ディスカッションのカテゴリ名。管理者が自由に付けられる（空白や記号、絵文字も入る）。
-    // 前後の空白は文の区切りなので含めない
-    category: `[^<>{}${SPACE}](?:[^<>{}]{0,58}[^<>{}${SPACE}])?`,
+    // ディスカッションのカテゴリ名
+    category: FREE_NAME,
+    // GitHub Appの名前。「Install {app}」はほかの文にも一致するので、content.jsがアプリの設定画面だけで使う
+    app: FREE_NAME,
+    // ブランチ名。Gitで使えない空白と記号を除く。「feature/<id>」「feature/{id}」は使えるが、文の中のタグ（<a>など）と
+    // 同じ文字列だけは区別できないので除く。「to {branch} and」はほかの文にも一致するので、
+    // content.jsがパルスとコントリビューターの画面だけで使う
+    branch: '(?:(?!</?(?:a|b|button|code|em|i|kbd|span|strong)>)[^\\s~^:?*\\[\\\\]){1,255}',
+    // 年月日。英語の表記（"Jan 23, 2027"・"Tue, Sep 28 2027"）のほか、GitHubがブラウザーの言語で表示する
+    // もの（"2026年9月19日"・"2026년 9월 19일"・"19 de setembro de 2026"・"19. September 2026"と、数字だけの
+    // "2026/12/1"・"12/1/2026"・"1.12.2026"・"2026. 12. 1."）。訳文にも元の表記のまま入れる
+    date: `(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),[${SPACE}]+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[${SPACE}]+[0-9]{1,2},?[${SPACE}]+[0-9]{4}` +
+      `|[0-9]{4}(?:[/-]|\\.[${SPACE}]*)[0-9]{1,2}(?:[/-]|\\.[${SPACE}]*)[0-9]{1,2}\\.?|[0-9]{1,2}[/.-][0-9]{1,2}[/.-][0-9]{4}` +
+      `|[0-9]{4}[年년][${SPACE}]*[0-9]{1,2}[月월][${SPACE}]*[0-9]{1,2}[日일]` +
+      `|[0-9]{1,2}(?:\\.|er)?[${SPACE}]+(?:de[${SPACE}]+)?\\p{L}{3,12}\\.?[${SPACE}]+(?:de[${SPACE}]+)?[0-9]{4}(?:[${SPACE}]+[гр]\\.)?`,
     // 件数（"2"・"1,234"）。英語の単数形（"1 key"）は別のキーにする
     count: '(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)'
   };
@@ -194,8 +208,8 @@
   // textの訳を辞書から引き、キーと、変数に名前を入れた訳文、完全一致かどうか（exact）を返す。なければnull。
   // 完全一致を優先し、一致しないときだけ変数入りのキーと文全体を照合する。
   // textは連続する空白を1つにした文字列、rawはその元の文字列。名前の中の空白を変えないように、
-  // 変数入りのキーは元の文字列と照合する
-  function findTranslation(dict, text, raw = text) {
+  // 変数入りのキーは元の文字列と照合する。canUseKeyは、一致した変数入りのキーをこの画面で使ってよいかを返す
+  function findTranslation(dict, text, raw = text, canUseKey = () => true) {
     if (!text) return null;
     if (dict[text]) return { dictKey: text, translation: dict[text], exact: true };
     let variableKeys = variableKeyCache.get(dict);
@@ -207,7 +221,7 @@
     const [, original] = splitEdgeSpaces(raw, false);
     for (const { source, regex } of variableKeys) {
       const names = regex.exec(original)?.groups;
-      if (!names) continue;
+      if (!names || !canUseKey(source)) continue;
       const translation = dict[source].replace(VARIABLE_PATTERN, (variable) => names[variable.slice(1, -1)] ?? variable);
       return { dictKey: source, translation, exact: false };
     }

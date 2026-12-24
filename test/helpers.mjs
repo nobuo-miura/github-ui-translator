@@ -12,6 +12,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sharedSource = fs.readFileSync(path.join(root, 'shared.js'), 'utf8');
 const contentSource = fs.readFileSync(path.join(root, 'content.js'), 'utf8');
 
+// 辞書の文から<a>などのタグを取り除き、画面に表示される文字だけにする。比較のためだけに使い、結果をHTMLとして扱わない
+export function stripTags(text) {
+  return text.split(/<\/?[a-z]+>/).join('');
+}
+
 export function readRepoFile(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), 'utf8');
 }
