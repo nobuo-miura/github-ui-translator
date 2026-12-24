@@ -300,49 +300,55 @@ describe('ページごとの翻訳スコープ', () => {
     });
   }
 
-  it('リポジトリトップでは、ツールバーとサイドバーの固定文言だけを翻訳し、ユーザーの内容は翻訳しない', async () => {
-    const section = (inner) => `<div class="SidebarSection-module_TOhNLG_sidebarSection">${inner}</div>`;
-    const heading = (id) => `<h2 class="SidebarSection-module_TOhNLG_sectionHeading"><span id="${id}">Name</span></h2>`;
-    page = await loadPage({
-      url: 'https://github.com/octo/repo',
-      dict: DICT,
-      body: `<header><a class="prc-TopicTag-TopicTag-LS-jX" href="/topics/name" id="topic-narrow">Name</a></header><main>
-        <div class="OverviewContent-module_a1b2c3_Box_4"><a href="/octo/repo/branches" id="branches"><strong>3 </strong>Name</a></div>
-        <h2 class="sr-only ScreenReaderHeading-module_a1b2c3_x" id="sr">Name</h2>
-        <table aria-labelledby="folders-and-files"><thead><tr><th><span id="th">Name</span></th></tr></thead>
-          <tbody><tr><td><a href="/octo/repo/blob/main/Name" id="file">Name</a></td><td><a href="/octo/repo/commit/abc" id="commit">Name</a></td></tr></tbody></table>
-        ${section(`${heading('about')}<p id="desc">Name</p><div><a class="prc-TopicTag-TopicTag-LS-jX" href="/topics/name" id="topic">Name</a></div>
-          <div class="mt-2"><a href="https://example.com" id="homepage">Name</a></div>
-          <div class="mt-2"><a href="#readme-ov-file" id="readme">Name</a></div>
-          <div class="mt-2"><a href="/organizations/octo/settings/audit-log?q=repo" id="audit">Name</a></div>
-          <div class="SidebarAbout-module_a1b2c3_insightStats"><a href="/octo/repo/stargazers"><strong>0</strong><span id="stars">Name</span></a></div>`)}
-        ${section(`${heading('releases')}<a class="SidebarReleases-module_a1b2c3_releaseLink" href="/octo/repo/releases/tag/v1"><span id="release">Name</span>
-          <span class="SidebarReleases-module_a1b2c3_latestLabel" id="latest">Name</span></a>`)}
-        ${section(`${heading('contributors')}<a class="SidebarContributors-module_a1b2c3_nameLink" href="/name"><strong id="user">Name</strong></a>`)}
-      </main><div role="tabpanel" class="CodeDropdownButton-module_a1b2c3_ActionList"><p id="clone">Name</p></div>`
+  // CSS Modulesのクラス名は、ログイン中かどうかなどで形式が変わる
+  for (const [format, cls] of [
+    ['部品の名前が入る形式', (module, name) => `${module}-module_a1b2c3_${name}`],
+    ['新しい形式', (module, name) => `${name}__a1b2c3`]
+  ]) {
+    it(`リポジトリトップでは、ツールバーとサイドバーの固定文言だけを翻訳し、ユーザーの内容は翻訳しない（${format}）`, async () => {
+      const section = (inner) => `<div class="${cls('SidebarSection', 'sidebarSection')}">${inner}</div>`;
+      const heading = (id) => `<h2 class="${cls('SidebarSection', 'sectionHeading')}"><span id="${id}">Name</span></h2>`;
+      page = await loadPage({
+        url: 'https://github.com/octo/repo',
+        dict: DICT,
+        body: `<header><a class="prc-TopicTag-TopicTag-LS-jX" href="/topics/name" id="topic-narrow">Name</a></header><main>
+          <div class="${cls('OverviewContent', 'Box_4')}"><a class="prc-Button-ButtonBase-9n-Xk" href="/octo/repo/branches" id="branches"><strong>3 </strong>Name</a></div>
+          <h2 class="sr-only ${cls('ScreenReaderHeading', 'userSelectNone')}" id="sr">Name</h2>
+          <table aria-labelledby="folders-and-files"><thead><tr><th><span id="th">Name</span></th></tr></thead>
+            <tbody><tr><td><a href="/octo/repo/blob/main/Name" id="file">Name</a></td><td><a href="/octo/repo/commit/abc" id="commit">Name</a></td></tr></tbody></table>
+          ${section(`${heading('about')}<p id="desc">Name</p><div><a class="prc-TopicTag-TopicTag-LS-jX" href="/topics/name" id="topic">Name</a></div>
+            <div class="mt-2"><a href="https://example.com" id="homepage">Name</a></div>
+            <div class="mt-2"><a href="#readme-ov-file" id="readme">Name</a></div>
+            <div class="mt-2"><a href="/organizations/octo/settings/audit-log?q=repo" id="audit">Name</a></div>
+            <div class="${cls('SidebarAbout', 'insightStats')}"><a href="/octo/repo/stargazers"><strong>0</strong><span id="stars">Name</span></a></div>`)}
+          ${section(`${heading('releases')}<a class="${cls('SidebarReleases', 'releaseLink')}" href="/octo/repo/releases/tag/v1"><span id="release">Name</span>
+            <span class="${cls('SidebarReleases', 'latestLabel')}" id="latest">Name</span></a>`)}
+          ${section(`${heading('contributors')}<a class="${cls('SidebarContributors', 'nameLink')}" href="/name"><strong id="user">Name</strong></a>`)}
+        <p id="plain">Name</p></main><div role="none" class="prc-Overlay-Overlay-jfs-T"><div role="${format === '新しい形式' ? '' : 'tabpanel'}" class="${cls('CodeDropdownButton', 'ActionList')}"><p id="clone">Name</p></div></div>`
+      });
+      for (const id of ['sr', 'th', 'about', 'readme', 'audit', 'stars', 'releases', 'contributors', 'latest', 'clone']) {
+        assert.equal(page.text(`#${id}`), '名前', id);
+      }
+      assert.equal(page.text('#branches'), '3 名前');
+      for (const id of ['topic-narrow', 'file', 'commit', 'desc', 'topic', 'homepage', 'release', 'user', 'plain']) {
+        assert.equal(page.text(`#${id}`), 'Name', id);
+      }
     });
-    for (const id of ['sr', 'th', 'about', 'readme', 'audit', 'stars', 'releases', 'contributors', 'latest', 'clone']) {
-      assert.equal(page.text(`#${id}`), '名前', id);
-    }
-    assert.equal(page.text('#branches'), '3 名前');
-    for (const id of ['topic-narrow', 'file', 'commit', 'desc', 'topic', 'homepage', 'release', 'user']) {
-      assert.equal(page.text(`#${id}`), 'Name', id);
-    }
-  });
 
-  it('ブランチ表示中でも、サイドバーの固定のページ内リンクは翻訳し、ファイル・ディレクトリ名は翻訳しない', async () => {
-    page = await loadPage({
-      url: 'https://github.com/octo/repo/tree/main',
-      dict: DICT,
-      body: `<div class="SidebarSection-module_TOhNLG_sidebarSection">
-          <div class="mt-2"><a href="#contributing-ov-file" id="guide"><span>Name</span></a></div>
-          <div class="mt-2"><a href="/octo/repo/blob/main/Name" id="sidebar-file"><span>Name</span></a></div></div>
-        <div aria-label="Files"><a href="/octo/repo/tree/main/Name" id="dir">Name</a>
-          <a href="/octo/repo/blob/main/Name" id="file">Name</a><a href="#name" id="hash">Name</a></div>`
+    it(`ブランチ表示中でも、サイドバーの固定のページ内リンクは翻訳し、ファイル・ディレクトリ名は翻訳しない（${format}）`, async () => {
+      page = await loadPage({
+        url: 'https://github.com/octo/repo/tree/main',
+        dict: DICT,
+        body: `<div class="${cls('SidebarSection', 'sidebarSection')}">
+            <div class="mt-2"><a href="#contributing-ov-file" id="guide"><span>Name</span></a></div>
+            <div class="mt-2"><a href="/octo/repo/blob/main/Name" id="sidebar-file"><span>Name</span></a></div></div>
+          <div aria-label="Files"><a href="/octo/repo/tree/main/Name" id="dir">Name</a>
+            <a href="/octo/repo/blob/main/Name" id="file">Name</a><a href="#name" id="hash">Name</a></div>`
+      });
+      assert.equal(page.text('#guide'), '名前');
+      for (const id of ['sidebar-file', 'dir', 'file', 'hash']) assert.equal(page.text(`#${id}`), 'Name', id);
     });
-    assert.equal(page.text('#guide'), '名前');
-    for (const id of ['sidebar-file', 'dir', 'file', 'hash']) assert.equal(page.text(`#${id}`), 'Name', id);
-  });
+  }
 
   it('リポジトリの自動化画面では、見出しと説明、空のときの案内を翻訳する', async () => {
     page = await loadPage({
@@ -569,11 +575,11 @@ describe('ページごとの翻訳スコープ', () => {
       dict: DICT,
       body: `<main><div class="UseActionBanner-module_f2dgEW_Box"><div><span class="UseActionBanner-module_f2dgEW_Text" id="title">Name</span></div>
           <a data-component="LinkButton" href="/marketplace/actions/name"><span data-component="text" id="button">Name</span></a></div>
-        <span id="outside">Name</span></main>`
+        <div class="prc-Flash-Flash-q6HW0"><div class="Box__L2WTXZ"><span id="title2">Name</span><a data-component="LinkButton" href="/marketplace/actions/name"><span id="button2">Name</span></a></div></div>
+        <div class="prc-Flash-Flash-q6HW0"><span id="other">Name</span></div><span id="outside">Name</span></main>`
     });
-    assert.equal(page.text('#title'), '名前');
-    assert.equal(page.text('#button'), '名前');
-    assert.equal(page.text('#outside'), 'Name');
+    for (const id of ['title', 'button', 'title2', 'button2']) assert.equal(page.text(`#${id}`), '名前', id);
+    for (const id of ['other', 'outside']) assert.equal(page.text(`#${id}`), 'Name', id);
   });
 
   it('リリース編集画面のMarketplaceへの公開欄では、確認結果と項目名を翻訳し、action.ymlの値は翻訳しない', async () => {
@@ -621,10 +627,13 @@ describe('ページごとの翻訳スコープ', () => {
         '<div class="RecentlyTouchedBranches-module_a1b2c3_Box"><a id="branch" class="text-bold" href="/octo/repo/tree/Name">Name</a>' +
         ' had recent pushes 36 seconds ago</div>' +
         '<a data-component="LinkButton" href="/octo/repo/compare/Name?expand=1"><span data-component="buttonContent">' +
-        '<span id="compare" data-component="text">Compare &amp; pull request</span></span></a></div>'
+        '<span id="compare" data-component="text">Compare &amp; pull request</span></span></a></div>' +
+        // 部品の名前がクラス名に入らない形式
+        '<div class="prc-Flash-Flash-q6HW0 Flash__a1b2c3"><div class="Box__a1b2c3"><a id="branch2" href="/octo/repo/tree/Name">Name</a></div>' +
+        '<a data-component="LinkButton" href="/octo/repo/compare/Name?expand=1"><span id="compare2">Compare &amp; pull request</span></a></div>'
     });
-    assert.equal(page.text('#compare'), '比較してプルリクエストを作成');
-    assert.equal(page.text('#branch'), 'Name');
+    for (const id of ['compare', 'compare2']) assert.equal(page.text(`#${id}`), '比較してプルリクエストを作成');
+    for (const id of ['branch', 'branch2']) assert.equal(page.text(`#${id}`), 'Name');
   });
 
   it('セキュリティアドバイザリーの作成フォームでは説明文とCVSSスコアの表示を翻訳し、指標の説明ダイアログの値は翻訳しない', async () => {
@@ -791,11 +800,14 @@ describe('ページごとの翻訳スコープ', () => {
         page = await loadPage({
           url: `https://github.com/octo/repo/${path}`,
           dict,
-          body: '<h2 id="heading" class="CodeViewFileTreeLayout-module_tX_ofa_heading">Files</h2>' +
+          body: '<h2 id="heading" class="CodeViewFileTreeLayout-module_tX_ofa_heading">Files</h2><h2 id="heading2" class="heading__HIQ3k9">Files</h2>' +
+            '<h2 id="name" class="filenameHeading__MTKryR">Files</h2>' +
             '<nav aria-label="File Tree Navigation"><ul role="tree"><li role="treeitem"><span id="file">Files</span></li></ul></nav>' +
             '<div class="markdown-body"><h2 id="md">Files</h2></div>'
         });
         assert.equal(page.text('#heading'), 'ファイル');
+        assert.equal(page.text('#heading2'), 'ファイル');
+        assert.equal(page.text('#name'), 'Files');
         assert.equal(page.text('#file'), 'Files');
         assert.equal(page.text('#md'), 'Files');
       });

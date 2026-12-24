@@ -252,6 +252,8 @@ describe('CSS Modulesのクラス名に依存する除外（新旧どちらの�
   const cases = [
     ['/repos のリポジトリ名', 'https://github.com/repos', 'ReposListItem-module__NwoTitle__a1b2c', 'ReposListItem-module_3U0AWW_NwoTitle'],
     ['/repos の説明文', 'https://github.com/repos', 'ReposListItem-module__FormattedDescription__a1b2c', 'ReposListItem-module_iipd_W_FormattedDescription'],
+    ['/repos のリポジトリ名（部品の名前が入らない形式）', 'https://github.com/repos', 'ReposListItem-module__NwoTitle__a1b2c', 'NwoTitle__a1b2c3'],
+    ['/repos の説明文（部品の名前が入らない形式）', 'https://github.com/repos', 'ReposListItem-module__FormattedDescription__a1b2c', 'FormattedDescription__a1b2c3'],
     ['イシューフォーム', 'https://github.com/octo/repo/issues/new', 'IssueFormElements-module__formElementsContainer__a1b2c', 'formElementsContainer__uAB4Ti']
   ];
 
@@ -306,14 +308,20 @@ describe('CSS Modulesのクラス名に依存する除外（新旧どちらの�
           row('contact-same', 'octicon-link-external', 'https://example.org/octo/repo/issues/new?template=BLANK_ISSUE') +
           row('template-similar', 'octicon-arrow-right', '/octo/repo/issues/new?template=BLANK_ISSUE_extra.yml') +
           row('blank-link', 'octicon-arrow-right', '/octo/repo/issues/new?template=BLANK_ISSUE') +
+          // リンク先の末尾に「/」が付いていても、同じように見分ける
+          row('contact-slash', 'octicon-link-external', 'https://example.org/octo/repo/issues/new/?template=BLANK_ISSUE') +
+          row('template-slash', 'octicon-arrow-right', '/octo/repo/issues/new/?template=BLANK_ISSUE_extra.yml') +
+          row('blank-slash', 'octicon-arrow-right', '/octo/repo/issues/new/?template=BLANK_ISSUE') +
+          row('blank-slash-label', 'octicon-arrow-right', '/octo/repo/issues/new/?template=BLANK_ISSUE',
+            '<span class="IssueTemplateItem-module_ESPJua_inlineLabel">Maintainers only</span>') +
           row('blank', 'octicon-arrow-right', '/octo/repo/issues', '<span class="IssueTemplateItem-module_ESPJua_inlineLabel">Maintainers only</span>') +
           row('security', 'octicon-shield', '/octo/repo/security/advisories/new') + close
       });
-      for (const id of ['template', 'contact', 'contact-similar', 'contact-same', 'template-similar']) {
+      for (const id of ['template', 'contact', 'contact-similar', 'contact-same', 'template-similar', 'contact-slash', 'template-slash']) {
         assert.equal(page.text(`#${id}`), 'Code', id);
         assert.equal(page.text(`#${id}-desc`), 'General');
       }
-      for (const id of ['blank', 'blank-link', 'security']) {
+      for (const id of ['blank', 'blank-link', 'blank-slash', 'blank-slash-label', 'security']) {
         assert.equal(page.text(`#${id}`), 'コード', id);
         assert.equal(page.text(`#${id}-desc`), '一般');
       }
