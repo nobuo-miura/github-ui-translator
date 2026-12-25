@@ -101,6 +101,8 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | Actions一覧（`/actions`、`/actions/workflows/<ファイル>`）の絞り込みパネルの候補行（ワークフロー名・ブランチ名・実行者名） | `[data-testid="filtered-action-list"] [role="option"]` をこのパスに限って除外（Status・Eventの固定値も英語のまま） |
 | Discussionのカスタムカテゴリ名（一覧・カテゴリ別ページの見出し・詳細画面の「カテゴリ」変更メニュー等） | GitHub標準の6カテゴリ（Announcements / General / Ideas / Polls / Q&A / Show and tell）以外を `isCustomDiscussionCategory` で除外。リンクはURLのスラッグ、変更メニューはボタン内のカテゴリ名で判定する |
 | サイドバーのマイルストーン／プロジェクト選択メニューの候補行 | `#milestone-select-menu .select-menu-item:not(.select-menu-new-item-form)`、`#projects-select-menu [role="menuitemcheckbox"]` を除外 |
+| リポジトリの設定のアクセス権の一覧（`/settings/access`）に並ぶユーザー・チームの表示名と、削除の確認文の中の名前 | `#repository-access-table .col-6 a:not([id^="mixed-role"])` を除外。確認文の中の名前（`.remove-button-container details-dialog p > span.text-bold`）は、文全体を訳すときも原文のまま残し、単独では訳さない |
+| アバターの付いた候補の名前（リポジトリの設定の「Add teams」のチーム名、「Add people」のユーザー名など） | `[role="option"]:has(img.avatar) .ActionListItem-label` を除外。アバターが後から付いたときも、原文に戻す |
 | Organizationのチーム作成・編集画面の親チーム選択メニュー（候補のチーム名、選択後のボタン表示） | `#team-search-results [role="menuitemradio"]` と、候補が選択済み（`aria-checked="true"`）のときの `#team-search-button-text` を除外 |
 | Organizationのチーム名（チーム一覧の各行、チーム画面のパンくず等） | `/orgs/<org>/teams/<slug>` へのリンク（クエリなし）をURLパターンで除外。チームのタブ（`/teams/<slug>/members` 等）とロール絞り込み（`?query=role:…`）は翻訳する |
 | 比較画面（`/compare`）の「Example comparisons」等に並ぶ比較範囲（ブランチ名・タグ名） | `/<owner>/<repo>/compare/<範囲>` へのリンクをURLパターンで除外。`?expand=1` 付きのリンク（「Compare & pull request」等）は翻訳する |
@@ -111,8 +113,8 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | Organization Settings > カスタムプロパティの作成・編集フォームの選択肢と既定値 | 作成・編集画面に限り `[data-testid="property-definition-form"] li`（選択肢一覧）、`button[aria-labelledby="property-default-value-label"]`（既定値の選択ボタン）、`[data-testid="filtered-action-list"] [role="option"]`（既定値の候補）を除外。値設定画面（`/settings/custom-properties`）でもPortalに描画される選択肢の候補（`[data-testid="filtered-action-list"] [role="option"]`）を除外 |
 | Organizationのチーム設定（コードレビュー）で割り当てから外すメンバーの候補（ユーザー名） | この画面に限り `[role="menuitemcheckbox"] .select-menu-item-text` を除外 |
 | Issueサイドバーのタイプ・フィールド・フィールド値の選択肢 | `[data-testid="item-picker-root"] [role="option"]` を除外 |
-| Issueサイドバーの「Fields」のフィールド名と設定値 | `[class*="issueFieldLabel__"]`、`[class*="issueFieldValueText__"]` を除外 |
-| Issueに設定したタイプ名（詳細画面のタイトル下・サイドバー、Issue一覧） | `[class*="issueTypeTokenContainer__"]` を除外 |
+| Issueサイドバーの「Fields」のフィールド名と設定値 | フィールド名（`issueFieldLabel`）を除外。設定値（`issueFieldValueText`、プロジェクトのフィールドは `fieldValueText`）は、値がないときの文言（「Choose an option」「Choose a date」「Enter text…」など）だけを訳す（欄の直下にあり、`hasValue` のクラスがないとき）。クラス名は「部品名-module_…_名前」と「名前__…」の両方の形に対応 |
+| Issueに設定したタイプ名（詳細画面のタイトル下・サイドバー、Issue一覧） | `issueTypeTokenContainer`（上と同じく、クラス名の両方の形）を除外 |
 | レビュー送信ポップアップの保留中コメント見出しのファイル名（ツールチップ） | `h3 > a[href*="/changes#r"] + [data-component="Tooltip"]` を除外（リンク自体はPRへのリンクとして除外） |
 | Issue types / Issue fields の設定画面（個人・Organization）のタイプ名・フィールド名・説明・選択肢 | 名前のリンク（`/settings/issue-types/<id>`、`/settings/issue-fields/<id>`）をURLパターンで、一覧の説明文（`li[data-testid] > span`）・選択肢（`[class*="prc-Token-"]`）・固定表示するフィールド名（`[class*="PinnedIssueFieldItemContent"]`）をこの画面に限って除外 |
 | 保存済みIssueビュー一覧（`/issues/views`）のビュー名 | `/issues/views/<id>`（数値・base64いずれも、`new` を除く）へのリンクをURLパターンで除外 |
@@ -123,7 +125,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | ルールセット・Actionsポリシーで対象リポジトリを選ぶダイアログの候補行（リポジトリ名） | `[data-testid="repos-picker-dialog-body"] [role="option"]` を除外 |
 | ルールセット名・Actionsポリシー名（一覧の各行のリンク） | `/settings/rules/<id>` と `/settings/actions/rules/<id>`（リポジトリ・Organization）へのリンクをURLパターンで除外 |
 | Organizationのリポジトリポリシー名・ランナーグループ名（一覧の各行のリンク） | `/organizations/<org>/settings/policies/repositories/<id>` と `/organizations/<org>/settings/actions/runner-groups/<id>` へのリンクをURLパターンで除外 |
-| 保存済みIssueビューの一覧の各ビューの説明 | `/issues/views` で `[class*="viewDescription__"]` を除外 |
+| 保存済みIssueビューの一覧の各ビューの説明 | `/issues/views` で `viewDescription`（クラス名の両方の形）を除外 |
 | 登録済みの返信テンプレートのタイトルと本文 | `/settings/replies` で `.js-saved-reply-list` 内の `strong`・`p`・リンク・`span` を除外（操作ボタンは翻訳する） |
 | ユーザー設定のOrganization一覧の名前 | `/settings/organizations` で `.Box-row .py-1 > strong` を除外 |
 | ユーザー設定のCopilotの画面に出るアカウント・Organizationの名前 | `/settings/copilot/features` で `span.f5.text-bold`、`/settings/copilot/agent-secrets` で `[class*="PersonalMcpCaption"]`・`[class*="PersonalMcpAccount"]` を除外 |
@@ -136,6 +138,8 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | グローバルナビゲーションヘッダー | 既定で翻訳対象だが、`react-partial` のhydration完了後にのみ翻訳する（上記参照）。ポップアップでOFFにすると `header[role="banner"]` を丸ごと除外する |
 | グローバル検索UI | 検索起動ボタン、`qbsearch-input`、`modal-dialog#search-suggestions-dialog` を除外（初期化処理との競合防止、およびユーザー名・Organization名・リポジトリ名の保護） |
 | インラインコード・コードブロック | `pre`、`code` タグを除外 |
+| コミットメッセージ（コミットの詳細） | `/commit/<sha>` で `[class*="commitMessageContainer"]` を除外。全画面で翻訳対象になる `<header>` の中にあるため |
+| タグ・リリースの削除の確認に出るタグ名・リリース名 | `/tags` と `/releases` で `:is([id^="delete_release"], [id^="delete-release"]) .flash strong` を除外 |
 | 編集中の入力欄（bio、コメント本文等） | `[contenteditable="true"]` を除外。`<textarea>` の子テキスト（初期値）は、textarea自身を起点にした場合も親要素から走査した場合も書き換えない |
 | `value` 属性のない `<option>`（表示テキストがそのまま選択値・フォームの送信値になる） | `option:not([value])` を全画面で除外 |
 | セキュリティアドバイザリーのCVSS計算機にある指標の説明ダイアログ（CVSS仕様書の定義文） | `/security/advisories` 配下で `severity-selection-next .Overlay-body li` を除外。定義文中の値の名前（`<strong>Network</strong>` 等）だけが訳されて英語の文と混ざるのを防ぐ |
@@ -272,10 +276,27 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - `#actions-survey .BannerDescription` / `[class*="prc-PageHeader-Description"] > span`（Actionsの実行一覧（`/<owner>/<repo>/actions`）。アンケートの案内と見出しの下の説明。各行の「Commit … pushed by …」は単語ごとに要素が分かれているため訳さない）
 - `p.Blankslate-Description` / `#issues-index-tip`（イシュー・PRの一覧。0件のときの案内と一覧の下のヒント）
 - `IssuesIndexSearch-module` の `FilterRow`（`FilterRow__`）直下の `[class*="TooltipV2-Tooltip"]`（イシューの一覧。検索欄の横のボタンのツールチップ）
+- 自分のプロフィール（`/<ユーザー名>`）の編集フォームのラベルと説明（`.js-profile-editable-form`）、`#sponsorships-profile-button`、「Highlights」の項目、ピン留めの選択ダイアログ（`profile-pins`）の説明。ユーザーのステータス、自己紹介、候補のリポジトリ名は対象外
+- `HeaderParentTitle` の `parentLabel`（イシュー詳細の「Parent:」）、`DevelopmentSection` の `developmentHelpText`、`ProjectItemSectionView` の `statusFieldContainer` のツールチップ（プロジェクトのフィールドの開閉）、`RepositoryViews` の `sectionTitleGroup` のツールチップ（`/issues/views`）
+- `[class*="milestonePageDescription"]`（マイルストーンの作成画面（`/milestones/new`）の説明）。日付を選ぶカレンダーの年月（「December 2026」）と曜日（「Su」）は、カレンダーの中でだけ訳す（年月の見出しと、7つの列がすべて曜日の表が `[role="dialog"]` の直下に並ぶ構造で見分け、ユーザーが列名を付ける表は対象にしない）
 - `p.Blankslate-Description`（マイルストーンの一覧。マイルストーンが1つもないときの説明）
 - `.blankslate > p`（リリースとタグの一覧（`/<owner>/<repo>/releases`・`/tags`）。リリースが1つもないときの説明。検索語が入る「There are no releases containing …」は辞書になく、英語のまま表示する）
 - `[id$="-list-view-select-all-container"] > p.sr-only`（イシュー・PRの一覧（グローバルの `/issues`・`/pulls` を含む）。選択中の件数の読み上げ用の文）
 - `[class*="listMetadata__"] > :is(span, a):has(> [class*="progressPercentage__"])` / `[class*="milestoneIssueCount__"] > span` / `[class*="overDue__"] > span`（マイルストーンの一覧。進み具合、クローズ済みのイシューの数、期限を過ぎた日数。「0 open」「2 closed」はマイルストーンへのリンクなので、`isUserContentLink` でもこの2つだけを許可する。マイルストーンの名前と説明は対象外）
+- `[class*="milestoneData__"] > span`（マイルストーンの一覧と詳細の「Due by …」）
+- `[data-testid="milestone-status"] > [class*="StateLabel"]` / `[class*="milestoneDataContainer__"] > span` / `[class*="progressSection__"] > span` / `[class*="stateFilters__"] [class*="title__"]` / `p.Blankslate-Description`（マイルストーンの詳細（`/milestone/<番号>`）。状態、日時、進み具合、オープン・クローズの切り替え、一覧が空のときの説明。切り替えのリンク先はマイルストーンだが、表示は固定なので翻訳する。マイルストーンの名前と説明は翻訳しない）
+- `[data-testid="sticky-sidebar"]` の中の `[class*="emptyText"]`・`p.f6.fgColor-muted` と、`MilestoneDescription`・`DevelopmentSection` の案内（イシュー詳細の右の欄。「None yet」「No type」などの空のときの表示、マイルストーンの期日と進み具合、リンクしたPRのリリースの「Latest」、通知の案内。マイルストーンとリリースの名前と同じリンクの中にあるが、固定の文言だけを翻訳する）。フィールドの値（`ISSUE_FIELD_VALUE_SELECTOR`）には選んだ値も入るので、値がないときの文言（「Choose an option」「Enter text…」など）だけを翻訳する
+- `ISSUE_BODY_OPENED_SELECTOR`（イシュー詳細の本文の上の「opened」）。本文の操作とコメントの並べ替えのツールチップも翻訳する
+- `ISSUE_TIMELINE_ROW_SELECTOR`（イシューの履歴の各行。コメントの間の行と、右上の時計のボタンで開くアクティビティの一覧）。「added」「to」のような短い語に分かれているので、`ISSUE_TIMELINE_KEYS` のキーはこの行の中でだけ使う。ラベル・マイルストーン・プロジェクト・フィールドの名前と値、変更前後のタイトル、ステータスの名前は翻訳しない
+- `PLACED_WORDS`（「authored」「Scheduled」「Less」「Dec」のように短く、画面によって意味が変わる語の一覧）。画面・場所・使う辞書のキーの組で決め、`PLACED_ONLY_KEYS` の語はこの場所の外では訳さない
+- コミットの一覧と詳細（`/commits/…`、`/commit/<sha>`）の、日付の見出し、作成者の横の「authored」「committed」、変更したファイルの数、「Browse files」、大きなコミットの案内、コメント欄の見出し。コミットメッセージは対象外
+- `[data-testid="blob-size"] > span`（ファイル表示の「122 lines (77 loc) · 6.15 KB」。行数の部分だけを訳し、サイズは残す）
+- タグとリリースの一覧の「Immutable」とその説明、タグの「Notes」「Downloads」、リリースのコントリビューターの要約。タグ名とリリース名は対象外
+- PRの上部の「merged in」、レビューの「approved」など、右の欄のイシューの案内。イシューの一覧の、固定したイシューの「opened」と、初めて貢献する人への案内
+- ディスカッション詳細（Organizationのものを含む）の右の欄の見出し、非表示にしたコメントの理由と切り替え、参加者の「and others」
+- Actionsの実行の一覧のきっかけ（「Scheduled」「synchronize」など）と実行した人の「by」、実行の詳細の「Triggered via …」と左の欄の「Summary」。ワークフロー名・実行名・ジョブ名は対象外
+- セキュリティアドバイザリの一覧と詳細の、公開日の横の語、深刻度、CVSSの項目・値、v3の説明、CVEの欄。アドバイザリのタイトルと、CVSS v4の説明のダイアログ（仕様書の長い定義文）は対象外
+- プロフィールと組織のトップ（`/<user>`、`/<org>`）の、見出し、フォロワー数、草グラフの件数・月・曜日・凡例、活動の履歴の要約、固定したリポジトリとリポジトリの一覧の固定の文言。名前、自己紹介、README、リポジトリの名前と説明、トピックは対象外
 - `[class*="ProgressContainer__"]` / `[class*="file-controls__"] .sr-only` / `[class*="diff-file-header__"] [class*="hide-on-mobile__"] .sr-only`（PRの変更ファイル（`/pull/<番号>/files`・`/changes`）。確認済みのファイルの数と、変更行数の読み上げ用の文）
 - `.js-reactions-container > .color-fg-muted`（リリースの一覧と詳細。リアクションした人数）
 - `[class*="LabelsContainer__"] > [class*="TooltipV2-Tooltip"]`（Organizationのリポジトリ一覧（`/orgs/<org>/repositories`）。フォーク・スター・イシュー・PRの件数のツールチップ）
@@ -306,7 +327,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - `[class*="ChartCardDescriptionText"]` / `thead th:first-child` / `thead th:last-child`（トラフィック（`/<owner>/<repo>/graphs/traffic`）。中央の列の「Views」は、辞書の「Views」がProjectsのビューの訳のため対象外）
 - `#options_bucket .Label` / `#options_bucket .Box-row > .flex-auto > .mb-0`（リポジトリSettings > General。ラベルと現在の公開範囲）
 - `dialog ul[class*="ml-"]:not([role]) > li` / `.js-select-one-warning` / `.js-no-merge-commit-warning` / `#options_bucket tool-tip`（リポジトリSettings > General。アーカイブなどの確認ダイアログの箇条書き、マージ方法の警告、ボタンのツールチップ。ブランチの選択に使う一覧は対象にしない）
-- `.gap-3 span.flex-1.color-fg-muted` / `.border.color-border-muted span.flex-auto.f5` / `.border.color-border-muted p.f6.color-fg-muted`（リポジトリSettings > Collaborators）
+- `.gap-3 span.flex-1.color-fg-muted` / `.border.color-border-muted span.flex-auto.f5` / `.border.color-border-muted p.f6.color-fg-muted` / `.border.color-border-muted > .d-flex > .Label` / `#panel-organization-access-tab > .d-flex > span` / `#repository-access-table` の件数・「No Results」・「Mixed roles」 / `.col-lg-8 > p.color-fg-muted` / 削除の確認・ロールの選択欄・候補の追加の各ダイアログの説明 / `.SelectMenu-title`（リポジトリSettings > Collaborators and teams（`/settings/access`））。メンバーの名前の下の行は「octocat • Collaborator」の形だけを訳し、ユーザー名だけの行は訳さない。ロールの「Write」は、編集欄のタブの「Write」と別の訳を使う
 - `.form-group > .d-flex > span`（リポジトリSettings > Actions。保持期間・容量の単位）
 - `.ControlGroup-item-title` / `.ControlGroup-item-trailingVisual .color-fg-muted` / `div.text-small.color-fg-muted`（リポジトリSettings > 高度なセキュリティ。項目名、有効なルールの数、CodeQLの前回のスキャン）
 - `p`（リポジトリ・OrganizationのSettings > コードレビューの制限（`/settings/code_review_limits`）。説明文）

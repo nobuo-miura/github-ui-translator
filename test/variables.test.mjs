@@ -2097,8 +2097,47 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     },
     {
       name: 'プライベートリポジトリの設定（コラボレーター）', url: `${REPO}/settings/access`,
-      body: `<div class="gap-3 d-flex"><div><strong id="kind">Private repository</strong><span class="flex-1 color-fg-muted" id="only">Only those with access to this repository can view it</span></div></div><span id="name">Releases</span>`,
-      checks: [['#kind', 'Private repository'], ['#only', 'Only those with access to this repository can view it']], keeps: [['#name', 'Releases']]
+      body: `<div class="gap-3 d-flex"><div><strong id="kind">Private repository</strong><span class="flex-1 color-fg-muted" id="only">Only those with access to this repository can view it</span></div></div><span id="name">Releases</span>
+        <dialog open role="dialog" id="add-access-dialog-team-dialog"><ul role="listbox"><li role="none"><button role="option"><span><img class="avatar avatar-small circle" src="data:,"></span>
+          <span class="ActionListItem-descriptionWrap"><span class="ActionListItem-label" id="team">Star</span><span class="ActionListItem-description">octo-org/star</span></span></button></li>
+          <li role="none"><button role="option"><span class="ActionListItem-label" id="fixed">Teams</span></button></li></ul></dialog>`,
+      checks: [['#kind', 'Private repository'], ['#only', 'Only those with access to this repository can view it'], ['#fixed', 'Teams']], keeps: [['#name', 'Releases'], ['#team', 'Star']]
+    },
+    {
+      name: 'Organizationのリポジトリのアクセス権', url: `${REPO}/settings/access`,
+      body: `<div class="border color-border-muted"><div class="d-flex"><span class="flex-auto f5" id="base">Base role</span><span class="Label" id="value">Write</span></div>
+          <p class="f6 color-fg-muted" id="unset"> <strong>No base role set.</strong> Only <a href="/orgs/o/people">Owners</a> and those with direct access can access this repository. <a href="/x">Set base role</a>. </p></div>
+        <div class="border color-border-muted"><p class="f6 color-fg-muted" id="direct"> <strong>2 entities</strong> have access to this repository. <a href="/x">2 members</a>. </p></div>
+        <div class="border color-border-muted"><p class="f6 color-fg-muted" id="through"> <strong> 0 users and </strong> <strong> <a href="/x">0 teams</a> </strong> can access this repository through the organization. <a href="/x">Manage</a>. </p></div>
+        <button id="role-filter-menu-button"><span id="filter">Role</span></button><ul role="menu" id="role-filter-menu-list"><li><a role="menuitemradio" id="write">Write</a></li></ul>
+        <button id="current">Role: write</button><button id="tab">Write</button><button id="role">Role</button>
+        <div id="repository-access-table"><div class="Box"><div class="sr-only" id="loaded"> 2 results loaded </div>
+          <div class="col-6"><a href="/octocat"><strong id="display">Releases</strong></a><span class="f6 color-fg-muted" id="login"> star </span></div>
+          <div class="col-6"><span class="f6 color-fg-muted" id="collaborator"> octocat • Collaborator </span></div><a id="mixed-role-1"><span class="f6" id="mixed">Mixed roles</span></a></div></div>
+        <dialog open role="dialog" id="permission-select-user-1-dialog"><h1 class="h5" id="option">Write</h1><span class="f6 text-normal" id="can">Can read, clone, and push to this repository. Can also manage issues, pull requests, and repository settings, including adding collaborators.</span>
+          <p id="granular">Enterprise accounts offer organizations granular control over permissions, and up to three custom repository roles.</p><div class="h5" id="custom">Add custom roles with <span class="color-text-premium">GitHub Enterprise</span></div></dialog>
+        <dialog open role="dialog" id="add-access-dialog-user-dialog"><h1 id="add">Add teams to Star</h1><ul role="listbox"><li role="none"><button role="option"><img class="avatar" src="data:,"><span class="ActionListItem-label" id="person">Star</span>
+          <span class="ActionListItem-description" id="already">•Already has access to this repository</span></button></li></ul><div class="SelectPanel-emptyPanel"><h2 id="empty">No matching team found</h2></div></dialog>
+        <div class="SelectMenu-title" id="menu">Filter by member type</div><a class="SelectMenu-item" id="outside"> Outside Collaborators </a><input placeholder="Search by name" id="search">
+        <div class="col-lg-8"><p class="color-fg-muted" id="enterprise">Enterprise accounts offer organizations more granular control over permissions by allowing you to configure up to 20 custom repository roles. This enables greater control over who and how your users access code and data in your organization.</p></div>
+        <div class="remove-button-container"><details-dialog role="dialog"><p>Another sentence about <span class="text-bold" id="team">Star</span> here.</p><p id="removed"> Once removed, <span class="text-bold">octocat</span> will no longer have direct access to this repository. However, they may still have access to this repository if they are a member of a team that is granted access. </p>
+          <button id="remove">Remove octocat from this repository</button></details-dialog></div>
+        <div id="panel-organization-access-tab"><div class="d-flex"><span id="actors">0 actors</span></div><div class="d-flex flex-column"><span id="nobody">No people or teams have organization-based access to this repository</span></div>
+          <div><span id="inner">Releases</span></div></div>`,
+      checks: [['#base', 'Base role'], ['#value', 'Write role'], ['#write', 'Write role'], ['#option', 'Write role'], ['#custom', 'Add custom roles with <span>GitHub Enterprise</span>'],
+        ['#can', 'Can read, clone, and push to this repository. Can also manage issues, pull requests, and repository settings, including adding collaborators.'],
+        ['#granular', 'Enterprise accounts offer organizations granular control over permissions, and up to three custom repository roles.'],
+        ['#add', 'Add teams to {repo}', { repo: 'Star' }], ['#already', '•Already has access to this repository'], ['#empty', 'No matching team found'],
+        ['#menu', 'Filter by member type'], ['#outside', 'Outside Collaborators'],
+        ['#enterprise', 'Enterprise accounts offer organizations more granular control over permissions by allowing you to configure up to 20 custom repository roles. This enables greater control over who and how your users access code and data in your organization.'], ['#tab', 'Write'], ['#filter', 'Role'], ['#current', 'Role: write'],
+        ['#unset', '<strong>No base role set.</strong> Only <a>Owners</a> and those with direct access can access this repository. <a>Set base role</a>.'],
+        ['#direct', '<strong>{count} entities</strong> have access to this repository. <a>{count2} members</a>.', { count: 2, count2: 2 }],
+        ['#through', '<strong>{count} users and</strong> <strong>{count2} teams</strong> can access this repository through the organization. <a>Manage</a>.', { count: 0, count2: 0 }],
+        ['#loaded', '{count} results loaded', { count: 2 }], ['#collaborator', '{user} • Collaborator', { user: 'octocat' }], ['#mixed', 'Mixed roles'],
+        ['#removed', 'Once removed, <span>{user}</span> will no longer have direct access to this repository. However, they may still have access to this repository if they are a member of a team that is granted access.', { user: 'octocat' }],
+        ['#remove', 'Remove {user} from this repository', { user: 'octocat' }], ['#actors', '{count} actors', { count: 0 }],
+        ['#nobody', 'No people or teams have organization-based access to this repository']],
+      keeps: [['#role', 'Role'], ['#display', 'Releases'], ['#login', 'star'], ['#inner', 'Releases'], ['#team', 'Star'], ['#person', 'Star']]
     },
     ...['IssuesIndexSearch-module_32Hskq_FilterRow', 'FilterRow__32Hskq'].map((className) => ({
       name: `イシュー一覧の操作（${className}）`, url: `${REPO}/issues`,
@@ -2211,13 +2250,320 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     },
     {
       name: 'マイルストーン一覧', url: `${REPO}/milestones`,
-      body: `<li><h3><a id="name" href="/octo-org/demo/milestone/2">complete</a></h3><div class="overDue__x"><span id="overdue">Overdue by 3 day(s)</span></div><div class="milestoneIssueCount__x"><span>•</span><span id="issues">2/6 issues closed</span></div>
+      body: `<li><h3><a id="name" href="/octo-org/demo/milestone/2">complete</a></h3><div class="overDue__x"><span id="overdue">Overdue by 3 day(s)</span></div><div class="milestoneData__x"><span id="due">Due by<!-- --> <!-- -->December 24, 2026</span></div><div class="milestoneIssueCount__x"><span>•</span><span id="issues">2/6 issues closed</span></div>
         <div class="listMetadata__x"><span id="complete"><span class="progressPercentage__x">33<!-- -->%</span> complete</span><a id="open" class="link__x" href="/octo-org/demo/milestone/2"><span class="progressPercentage__x">4</span> open</a>
         <a id="closed" class="link__x" href="/octo-org/demo/milestone/2?closed=1"><span class="progressPercentage__x">2</span> closed</a></div></li>`,
-      checks: [['#overdue', 'Overdue by {count} day(s)', { count: 3 }], ['#issues', '{count}/{count2} issues closed', { count: 2, count2: 6 }],
+      checks: [['#due', 'Due by {date}', { date: 'December 24, 2026' }], ['#overdue', 'Overdue by {count} day(s)', { count: 3 }], ['#issues', '{count}/{count2} issues closed', { count: 2, count2: 6 }],
         ['#open', '<span>{count}</span> open', { count: 4 }], ['#closed', '<span>{count}</span> closed', { count: 2 }]],
       extra: (dict) => assert.equal(page.text('#complete'), `33% ${dict.complete}`),
       keeps: [['#name', 'complete']]
+    },
+    {
+      name: 'マイルストーンの一覧に、条件に合うものがないとき', url: `${REPO}/milestones`,
+      body: `<h2 class="sr-only" id="list">List view</h2><h2 class="Blankslate-Heading" id="none">We couldn’t find anything!</h2><p class="Blankslate-Description" id="again">There aren't any milestones that match. Give it another shot above.</p>`,
+      checks: [['#list', 'List view'], ['#none', 'We couldn’t find anything!'], ['#again', "There aren't any milestones that match. Give it another shot above."]]
+    },
+    {
+      name: '保存済みのビューの一覧', url: `${REPO}/issues/views`,
+      body: '<main><a href="/x"><span class="RepositoryViews-module_x_viewDescription" id="new">Release</span></a><a href="/x"><span class="viewDescription__x" id="old">Release</span></a><a href="/x" id="link">Release</a><button id="create">New view</button><div class="RepositoryViews-module_x_sectionTitleGroup"><span class="prc-TooltipV2-Tooltip-x" id="expand">Expand Private</span></div></main>',
+      checks: [['#link', 'Release'], ['#create', 'New view'], ['#expand', 'Expand Private']], keeps: [['#new', 'Release'], ['#old', 'Release']]
+    },
+    {
+      name: '自分のプロフィール', url: `${GH}/octocat`,
+      body: `<div class="js-profile-editable-replace"><span class="position-relative"><a href="/x"></a><tool-tip id="avatar">Change your avatar</tool-tip></span><button id="edit" name="button">Edit profile</button><a class="btn" id="sponsorships-profile-button" href="/sponsors/octocat/dashboard">Sponsors dashboard</a>
+          <div><h2 class="h4" id="highlights">Highlights</h2><ul><li class="mt-2"><a class="Link--primary" id="program" href="https://docs.github.com/x">Developer Program Member</a></li></ul></div><div><a class="Link--primary" id="other" href="/orgs/x">Release</a></div></div>
+        <form class="js-profile-editable-form"><label id="bio-label">Bio</label><label id="badge"> Display <span class="Label Label--purple"> Pro </span> badge. </label><p class="note" id="note">You can <strong>@mention</strong> other users and organizations to link to them.</p>
+          <select class="js-profile-editable-pronouns-select"><option value="" id="none">Don't specify</option><option value="they/them" id="they">they/them</option><option value="Custom" id="custom-pronouns">Custom</option></select><textarea placeholder="Add a bio">Release</textarea></form>
+        <button id="customize">Customize your pins</button><dialog open><h1 class="Overlay-title" id="items">Edit pinned items</h1><profile-pins><p class="color-fg-muted" id="select">Select up to six public repositories or gists you'd like to show to anyone.</p><span class="text-bold" id="show">Show:</span>
+          <label class="text-normal" id="gists">Gists</label><div class="flex-self-center text-small" id="remaining">0 remaining</div><form><ul><li><label class="pinned-item-name"><strong id="pin">Release</strong></label></li></ul><div class="color-fg-muted" id="nothing">No repositories or gists found.</div></form></profile-pins></dialog>
+        <button id="settings">Contribution settings</button><ul role="menu"><li><button role="menuitemcheckbox"><span id="private">Private contributions</span><span class="ActionListItem-description" id="off">Turning off private contributions will show only public activity on your profile.</span></button></li></ul>`,
+      checks: [['#avatar', 'Change your avatar'], ['#edit', 'Edit profile'], ['#sponsorships-profile-button', 'Sponsors dashboard'], ['#highlights', 'Highlights'], ['#program', 'Developer Program Member'], ['#bio-label', 'Bio'],
+        ['#badge', 'Display <span>Pro</span> badge.'], ['#note', 'You can <strong>@mention</strong> other users and organizations to link to them.'], ['#none', "Don't specify"], ['#custom-pronouns', 'Custom'], ['#customize', 'Customize your pins'], ['#items', 'Edit pinned items'],
+        ['#select', "Select up to six public repositories or gists you'd like to show to anyone."], ['#show', 'Show:'], ['#gists', 'Gists'], ['#remaining', '{count} remaining', { count: 0 }], ['#nothing', 'No repositories or gists found.'],
+        ['#settings', 'Contribution settings'], ['#private', 'Private contributions'], ['#off', 'Turning off private contributions will show only public activity on your profile.']],
+      keeps: [['#other', 'Release'], ['#they', 'they/them'], ['#pin', 'Release'], ['textarea', 'Release']]
+    },
+    {
+      name: 'マイルストーンの作成', url: `${REPO}/milestones/new`,
+      body: `<p class="milestonePageDescription__x" id="about">Create a new milestone to help organize your issues and pull requests. <!-- --> <!-- -->Learn more about <!-- --> <a href="https://docs.github.com/x">milestones and issues</a>.</p>
+        <div role="dialog"><div><span class="sr-only" id="grid">Select a date from the grid.</span><button aria-label="Go to previous month" id="previous"></button><button aria-label="Go to next month" id="next"></button>
+          <div role="dialog"><span class="title__x" id="month">December 2026</span><div role="grid"><div role="row"><div role="columnheader" aria-label="Sunday" id="sunday">Su</div><div role="columnheader" aria-label="Monday">Mo</div><div role="columnheader" aria-label="Tuesday">Tu</div><div role="columnheader" aria-label="Wednesday">We</div><div role="columnheader" aria-label="Thursday">Th</div><div role="columnheader" aria-label="Friday">Fr</div><div role="columnheader" aria-label="Saturday" id="saturday">Sa</div></div></div></div><button id="clear" aria-label="Clear selected date"></button><button id="today" aria-label="Go to today's date"><span>Today</span></button></div></div>
+        <h2 id="title">December 2026</h2><button id="other">Su</button>
+        <div role="dialog"><h1 class="title__x" id="heading">December 2026</h1><div role="grid"><div role="row">${'<div role="columnheader"><button class="column">Su</button></div>'.repeat(3)}</div></div></div>
+        <div role="dialog"><span class="title__x" id="heading2">December 2026</span></div>
+        <div role="dialog"><span class="title__x" id="heading3">December 2026</span><div role="grid"><div role="row">${['Release', 'Mo', 'Fork', 'Star', 'Su', 'Tu', 'We'].map((name) => `<div role="columnheader" class="field">${name}</div>`).join('')}</div></div></div>
+        <div role="grid"><div role="row">${'<div role="columnheader"><button class="column">Su</button></div>'.repeat(7)}</div></div>`,
+      checks: [['#about', 'Create a new milestone to help organize your issues and pull requests. Learn more about <a>milestones and issues</a>.'], ['#grid', 'Select a date from the grid.'],
+        ['#month', 'December {count}', { count: 2026 }], ['#sunday', 'Su'], ['#saturday', 'Sa'], ['#today', 'Today']],
+      aria: [['#previous', 'Go to previous month'], ['#next', 'Go to next month'], ['#clear', 'Clear selected date'], ['#today', "Go to today's date"]], keeps: [['#title', 'December 2026'], ['#other', 'Su'], ['#heading', 'December 2026'], ['#heading2', 'December 2026'], ['#heading3', 'December 2026']],
+      extra: () => {
+        assert.deepEqual([...page.document.querySelectorAll('.field')].map((el) => el.textContent).filter((name) => /^[A-Z][a-z]$/.test(name)), ['Mo', 'Su', 'Tu', 'We']);
+        assert.deepEqual([...new Set([...page.document.querySelectorAll('.column')].map((el) => el.textContent))], ['Su']);
+      }
+    },
+    {
+      name: 'マイルストーンの詳細', url: `${REPO}/milestone/2`,
+      body: `<h1 id="name">Closed</h1><button id="reopen"><span>Reopen Milestone</span></button>
+        <div class="status__x" data-testid="milestone-status"><span class="prc-StateLabel-StateLabel-x milestoneStatus__x" id="state">Closed </span><div class="milestoneDataContainer__x"><div class="milestoneData__x"><span id="due">Due by<!-- --> <!-- -->December 24, 2026</span></div>
+          <span class="middot__x">•</span><span id="closed">Closed <relative-time>now</relative-time></span><span id="updated">Last updated <relative-time>now</relative-time></span></div></div>
+        <div class="progressSection__x"><span id="progress"><span class="progressPercentage__x">100<!-- -->%</span> complete</span></div><div id="description">Closed</div>
+        <ul class="stateFilters__x"><li><a class="container__x" href="/octo-org/demo/milestone/2"><div class="title__x" id="openTab">Open</div></a></li><li><a class="container__x" href="/octo-org/demo/milestone/2?closed=1"><div class="title__x" id="closedTab">Closed</div></a></li></ul>
+        <a href="/octo-org/demo/milestone/3"><span id="other">Closed</span></a>
+        <p class="Blankslate-Description" id="empty">Try a different search query. <a id="learn" href="https://docs.github.com/x">Learn more about searching and filtering issues and pull requests.</a></p>`,
+      checks: [['#reopen', 'Reopen Milestone'], ['#state', 'Closed'], ['#due', 'Due by {date}', { date: 'December 24, 2026' }], ['#openTab', 'Open'], ['#closedTab', 'Closed'],
+        ['#learn', 'Learn more about searching and filtering issues and pull requests.']],
+      keeps: [['#name', 'Closed'], ['#description', 'Closed'], ['#other', 'Closed']],
+      extra: (dict) => {
+        assert.equal(page.text('#progress'), `100% ${dict.complete}`);
+        assert.equal(flat(page.text('#closed')), flat(`${dict.Closed}now`));
+        assert.equal(flat(page.text('#updated')), flat(`${dict['Last updated']}now`));
+        assert.ok(flat(page.text('#empty')).startsWith(flat(dict['Try a different search query.'])));
+      }
+    },
+    {
+      name: 'イシュー詳細の右の欄', url: `${REPO}/issues/1`,
+      body: `<div class="ActivityHeader-module__x__footer IssueBodyHeader-module_x_footerSection"><span id="opened">opened </span><a href="#x"><relative-time>now</relative-time></a></div>
+        <div class="IssueBodyHeader-module_x_actionsSection"><span class="prc-TooltipV2-Tooltip-x" id="actions">Issue body actions</span></div><h2 id="mentioned">Mentioned in</h2>
+        <div data-testid="issue-comments-header"><div><span class="prc-TooltipV2-Tooltip-x" id="sort">Sort comments: Oldest</span></div></div><span id="outside">None yet</span>
+        <div data-testid="sticky-sidebar"><div class="Section-module_x_headerContentWrapper"><span class="Section-module_x_emptyText" id="type">No type</span></div><span class="Section-module_x_emptyText" id="projects">No projects</span><span class="Section-module_x_emptyText" id="relations">None yet</span>
+          <button><span class="IssueFieldItem-module_x_issueFieldLabel" id="field">Release</span><span class="IssueFieldItem-module_x_issueFieldValueText" id="value">Choose an option</span></button>
+          <button><span class="issueFieldLabel__x" id="field2">Today</span><span class="issueFieldValueText__x" id="value2">Choose an option</span></button><button><span class="issueFieldValueText__x" id="chosen3">Release</span></button>
+          <div class="IssueTypeToken-module_x_issueTypeTokenContainer"><a href="/octo-org/demo/issues?q=x"><span class="IssueTypeToken-module_x_tokenText" id="typename">Release</span></a></div>
+          <button><span class="FieldWrapper-module_x_fieldValueText"><span class="prc-Token-TokenTextContainer-x" id="status">Release</span></span></button>
+          <button><span class="FieldWrapper-module_x_fieldValueText"><span class="prc-Token-TokenTextContainer-x" id="option1">Choose an option</span></span></button>
+          <button><span class="IssueFieldItem-module_x_issueFieldValueText IssueFieldItem-module_x_hasValue" id="option2">Choose an option</span></button><button><span class="FieldWrapper-module_x_fieldValueText" id="value3">Choose an option</span></button>
+          <button><span class="IssueFieldItem-module_x_issueFieldValueText" id="chosen">Open</span><span class="IssueFieldItem-module_x_issueFieldValueText"><span id="chosen2">Release</span></span></button>
+          <a data-testid="issue-milestone-container" href="/octo-org/demo/milestone/2"><span id="milestone">Closed</span><div class="MilestoneDescription-module_x_subtle" id="ms1">Closed<!-- --> <relative-time>now</relative-time>, 100% complete</div></a>
+          <a class="LinkedPullRequests-module_x_ReleaseLink" href="/octo-org/demo/releases/tag/Latest"><span id="release">Latest</span><span class="prc-Label-Label-x" id="latest">Latest</span></a><p class="my-2 f6 fgColor-muted" id="subscribed">You're receiving notifications because you're subscribed to this thread.</p>
+          <button class="ActivityComment-module__x_Toggle"><span class="ActivityComment-module__x_Summary" id="commented"><strong>octocat</strong> commented</span></button>
+          <div class="MilestoneDescription-module_x_danger" id="ms2">Past due by<!-- --> <relative-time>now</relative-time>, 97% complete</div><div class="MilestoneDescription-module_x_subtle" id="ms3">Due by<!-- --> <!-- -->January 4, 2027</div>
+          <div class="MilestoneDescription-module_x_subtle" id="ms4">Due by<!-- --> <!-- -->January 4, 2027<!-- -->, 20% complete</div>
+          <span class="DevelopmentSection-module_x_developmentHelpText"><span id="dev">No branches or pull requests</span></span><span class="DevelopmentSection-module_x_developmentHelpText" id="branch"><button><span><span>Create a branch</span></span></button> <!-- -->for this issue or link a pull request.<span></span></span>
+          <button><span class="IssueFieldItem-module_x_issueFieldValueText" id="ph1">Choose options</span></button><button><span class="IssueFieldItem-module_x_issueFieldValueText" id="ph2">Choose a date</span></button><button><span class="IssueFieldItem-module_x_issueFieldValueText" id="ph3">Choose an iteration</span></button><button><span class="IssueFieldItem-module_x_issueFieldValueText" id="ph4">Enter text…</span></button><button><span class="IssueFieldItem-module_x_issueFieldValueText" id="ph5">Enter number…</span></button><button><span class="IssueFieldItem-module_x_issueFieldValueText IssueFieldItem-module_x_hasValue" id="typed">Enter text…</span></button><button><span class="IssueFieldItem-module_x_issueFieldValueText IssueFieldItem-module_x_hasValue" id="typed2">Choose a date</span></button>
+          <span class="IssueFieldItem-module_x_issueFieldValueText" id="ph6">None yet</span><button><span class="FieldWrapper-module_x_fieldPlaceholderText"><div class="SingleSelectField-module_x_statusPlaceholder" id="ph7">No status<svg></svg></div></span></button><span class="fieldPlaceholderText__x" id="ph8">No status</span>
+          <div class="ProjectItemSectionView-module_x_statusFieldContainer"><button></button><span class="prc-TooltipV2-Tooltip-x" id="morefields">Show more project fields</span><button></button><span class="prc-TooltipV2-Tooltip-x" id="hidefields">Hide project fields</span></div>
+          <div class="HeaderParentTitle-module_x_parentTitleContainer"><span class="HeaderParentTitle-module_x_parentLabel" id="parent">Parent:</span><a class="HeaderParentTitle-module_x_parentTitleLink" href="/octo-org/demo/issues/2"><span class="markdown-title" id="parentname">Release</span></a></div><p class="my-2 f6 fgColor-muted" id="notify">You're not receiving notifications from this thread.</p></div>`,
+      checks: [['#latest', 'Latest'], ['#subscribed', "You're receiving notifications because you're subscribed to this thread."], ['#commented', '<strong>{user}</strong> commented', { user: 'octocat' }], ['#opened', 'opened'], ['#actions', 'Issue body actions'], ['#mentioned', 'Mentioned in'], ['#sort', 'Sort comments: Oldest'], ['#type', 'No type'], ['#projects', 'No projects'], ['#relations', 'None yet'], ['#value', 'Choose an option'],
+        ['#ms3', 'Due by {date}', { date: 'January 4, 2027' }], ['#ms4', 'Due by {date}, {count}% complete', { date: 'January 4, 2027', count: 20 }], ['#dev', 'No branches or pull requests'], ['#branch', '<button>Create a branch</button> for this issue or link a pull request.'], ['#parent', 'Parent:'], ['#ph1', 'Choose options'], ['#ph2', 'Choose a date'], ['#ph3', 'Choose an iteration'], ['#ph4', 'Enter text…'], ['#ph5', 'Enter number…'], ['#ph6', 'None yet'], ['#ph7', 'No status'], ['#ph8', 'No status'], ['#morefields', 'Show more project fields'], ['#hidefields', 'Hide project fields'], ['#value2', 'Choose an option'], ['#value3', 'Choose an option'], ['#notify', "You're not receiving notifications from this thread."]],
+      keeps: [['#outside', 'None yet'], ['#field', 'Release'], ['#field2', 'Today'], ['#chosen3', 'Release'], ['#typename', 'Release'], ['#parentname', 'Release'], ['#option1', 'Choose an option'], ['#option2', 'Choose an option'], ['#typed', 'Enter text…'], ['#typed2', 'Choose a date'], ['#status', 'Release'], ['#chosen', 'Open'], ['#chosen2', 'Release'], ['#milestone', 'Closed'], ['#release', 'Latest']],
+      extra: (dict) => {
+        const percent = (count) => dict[', {count}% complete'].replace('{count}', count);
+        assert.equal(flat(page.text('#ms1')), flat(`${dict.Closed}now${percent(100)}`));
+        assert.equal(flat(page.text('#ms2')), flat(`${dict['Past due by']}now${percent(97)}`));
+      }
+    },
+    {
+      name: 'イシューの履歴', url: `${REPO}/issues/1`,
+      body: [
+        ['label', 'added <div class="labelContainer__x"><a href="#l"><span>added</span></a></div> <!-- -->'],
+        ['both', '<span>added <div class="labelContainer__x"><a href="#l"><span>bug</span></a></div> <span>and </span>removed <div class="labelContainer__x"><a href="#l"><span>to</span></a></div> </span>'],
+        ['more', '<span>added </span><button class="summaryButton__x">and 9 more</button> '],
+        ['more2', '<span>added </span><button class="summaryButton__x">and 12 more (10 added, 2 removed)</button> '],
+        ['title', 'changed the title<!-- --> <span class="defaultColor__x"><del><span>[-]</span>closed this<span>[/-]</span></del></span> <span class="defaultColor__x"><ins>to</ins></span> '],
+        ['mention', 'mentioned this<!-- --> '],
+        ['mentions', '<span>mentioned this in 1 pull request, 2 issues and 3 commits</span> <span class="mentionCount__x"><span>·</span><button><span>4 pull requests and 1 issue</span></button></span>'],
+        ['closed', 'closed this <!-- -->as <a class="stateReasonLink__x" data-testid="state-reason-link" href="/octo-org/demo/issues?q=x">completed</a>in <a class="closerLink__x" href="/octo-org/demo/pull/3">#3</a>'],
+        ['duplicate', 'closed this <!-- -->as  a <a class="stateReasonLink__x" href="/octo-org/demo/issues?q=x">duplicate</a>of <a href="/octo-org/demo/issues/3">#3</a> '],
+        ['self', '<div class="assigneeEventContainer__x"><span>self-assigned this</span></div>'],
+        ['assigned', 'assigned <div class="assigneeEventContainer__x"><a class="assigneeLink__x" href="/to">to</a><div class="O__x">and</div><a class="assigneeLink__x" href="/and">and</a></div>'],
+        ['milestone', 'added this to the<!-- --> <a class="milestoneLink__x" href="/octo-org/demo/milestone/2">milestone</a> <!-- -->milestone '],
+        ['type', 'added the<div class="issueTypeTokenWrapper__x"><a href="#t"><span>Bug</span></a></div>issue type '],
+        ['field', 'set<div class="issueFieldTokenWrapper__x">Priority</div>to<div class="issueFieldTokenWrapper__x"><a href="#f"><span>Medium</span></a></div>'],
+        ['status', 'moved this from Backlog to <!-- -->In progress in <span class="projectWrapper__x"> <a class="projectLink__x" href="/orgs/octo-org/projects/1">Release</a></span>'],
+        ['status2', 'moved this to <!-- -->Backlog in <span class="projectWrapper__x"> <a class="projectLink__x" href="/orgs/octo-org/projects/1">Release</a></span>'],
+        ['status3', 'moved this from In　progress to <!-- -->A  B in <span class="projectWrapper__x"> <a href="/orgs/octo-org/projects/1">Release</a></span>'],
+        ['status4', 'moved this from Backlog to <!-- -->by moving to Done in <span class="projectWrapper__x"> <a href="/orgs/octo-org/projects/1">Release</a></span>'],
+        ['closing', 'closed this <!-- -->as <a class="stateReasonLink__x" href="/octo-org/demo/issues?q=x">completed</a>by moving to Check　 in <!-- -->in <span class="projectWrapper__x"> <a href="/orgs/octo-org/projects/1">Release</a></span>'],
+        ['locked', 'locked <!-- -->as spam <!-- -->and limited conversation to collaborators '],
+        ['marked', 'marked <a href="/octo-org/demo/issues/3">#3</a> <!-- -->as a duplicate of this issue<!-- --> '],
+        ['blocked', '<span>marked this as blocked</span> '],
+        ['blocks', '<span>marked this as blocking 3 issues</span> '],
+        ['commits', 'added 2 commits that reference this issue '],
+        ['ban', '<span>temporarily  blocked </span><a href="/removed">removed</a>']
+      ].map(([id, html]) => `<li><div class="EventRow-module_x_timelineBodyContent" id="${id}"><div class="eventActorContainer__x"><a href="/added"><span>added</span></a></div>${html}<a class="timelineAgoLink__x" href="#e"><relative-time>now</relative-time></a></div></li>`).join('') +
+        '<div><span id="outside">added</span><button id="issues">3 issues</button><button id="to">to</button></div>',
+      checks: [],
+      keeps: [['#outside', 'added'], ['#issues', '3 issues'], ['#to', 'to']],
+      extra: (dict, code) => {
+        const row = (id, ...parts) => assert.equal(flat(page.text(`#${id}`)), flat(`added${parts.join('')}now`), `#${id}`);
+        const [comma, and] = ['ja', 'zh-CN', 'zh-TW'].includes(code) ? ['、', dict.and] : [',', dict.and];
+        const n = (key, ...counts) => counts.reduce((text, count, i) => text.replace(`{count${i ? i + 1 : ''}}`, count), dict[key]);
+        row('label', dict.added, 'added');
+        row('both', dict.added, 'bug', dict.and, dict.removed, 'to');
+        row('more', dict.added, n('and {count} more', 9));
+        row('more2', dict.added, n('and {count} more ({count2} added, {count3} removed)', 12, 10, 2));
+        row('title', dict['changed the title'], '[-]closed this[/-]', 'to');
+        row('mention', dict['mentioned this']);
+        row('mentions', dict['mentioned this in'], dict['1 pull request'], comma, n('{count} issues', 2), and, n('{count} commits', 3), '·', n('{count} pull requests', 4), and, dict['1 issue']);
+        row('closed', dict['closed this'], dict.as, dict.completed, dict['Closed by:'], '#3');
+        row('duplicate', dict['closed this'], dict['as a'], dict.duplicate, dict.of, '#3');
+        row('self', dict['self-assigned this']);
+        row('assigned', dict['Assigned:'], 'to', dict.and, 'and');
+        row('milestone', dict['added this to the'], 'milestone', dict.milestone);
+        row('type', dict['added the'], 'Bug', dict['issue type']);
+        row('field', dict.set, 'Priority', dict.to, 'Medium');
+        row('status', dict['moved this from'], 'Backlog', dict.to, 'In progress', dict['Project:'], 'Release');
+        row('status2', dict['moved this to'], 'Backlog', dict['Project:'], 'Release');
+        row('status3', dict['moved this from'], 'In progress', dict.to, 'A B', dict['Project:'], 'Release');
+        row('status4', dict['moved this from'], 'Backlog', dict.to, 'by moving to Done', dict['Project:'], 'Release');
+        row('closing', dict['closed this'], dict.as, dict.completed, dict['by moving to'], 'Check in', dict['Project:'], 'Release');
+        // 名前の中の空白は、全角・連続する半角のどちらも変えない
+        for (const [id, name] of [['status3', 'In　progress'], ['status3', 'A  B'], ['closing', 'Check　 in']]) assert.ok(page.text(`#${id}`).includes(name), `#${id} ${name}`);
+        row('locked', dict.locked, dict['as spam'], dict['and limited conversation to collaborators']);
+        row('marked', dict.marked, '#3', dict['as a duplicate of this issue']);
+        row('blocked', dict['marked this as blocked']);
+        row('blocks', n('marked this as blocking {count} issues', 3));
+        row('commits', n('added {count} commits that reference this issue', 2));
+        row('ban', dict['temporarily blocked'], 'removed');
+      }
+    },
+    {
+      name: 'コミットの詳細', url: `${REPO}/commit/0123abc`,
+      body: `<h1 class="prc-PageHeader-Title-x" id="title">Commit <span>0123abc</span></h1><div class="commit-header-actions__x"><div><a class="browseFilesButton__x" id="browse" href="/octo-org/demo/tree/0123abc"><span>Browse files</span></a></div></div>
+        <div class="CommitAttributionContainer__x"><a href="/authored">authored</a><span id="authored">authored</span><span id="and">and</span><span id="committed">committed</span></div><header><h2 id="top">Comments</h2><div class="commitMessageContainer__x"><span><div id="message">Star</div></span><span class="extended-commit-description-container" id="description">My repositories</span></div></header>
+        <div class="commitFilesChangedContainer__x"><div><p id="files">61<!-- --> file<!-- -->s<!-- --> changed</p><p id="file">1<!-- --> file<!-- --> changed</p></div></div>
+        <h2 class="prc-Banner-BannerTitle-x" id="hidden">Some content is hidden</h2><div class="react-comments-container"><div class="h4" id="comments">Comments</div><p class="f6" id="notify">You're not receiving notifications from this thread.</p></div>`,
+      checks: [['#browse', 'Browse files'], ['#authored', 'authored'], ['#and', 'and'], ['#committed', 'committed'], ['#files', '{count} files changed', { count: 61 }], ['#file', '1 file changed'],
+        ['#hidden', 'Some content is hidden'], ['#top', 'Comments'], ['#comments', 'Comments'], ['#notify', "You're not receiving notifications from this thread."]],
+      keeps: [['#message', 'Star'], ['#description', 'My repositories'], ['a[href="/authored"]', 'authored']],
+      extra: (dict) => assert.equal(flat(page.text('#title')), flat(`${dict.Commit}0123abc`))
+    },
+    {
+      name: 'コミットの一覧', url: `${REPO}/commits/main`,
+      body: '<h3 data-testid="commit-group-title" id="day">Commits on Dec 24, 2026</h3><h4><a id="commit" href="/octo-org/demo/commit/0123abc">Commit</a></h4><div class="CommitAttributionContainer__x"><span id="authored">authored</span></div><button id="outside">Commit</button><nav><a id="tab" href="/x">Downloads</a></nav>',
+      checks: [['#day', 'Commits on {date}', { date: 'Dec 24, 2026' }], ['#authored', 'authored']], keeps: [['#commit', 'Commit'], ['#outside', 'Commit'], ['#tab', 'Downloads']]
+    },
+    {
+      name: 'ブランチ・ファイル表示・タグ・リリース', url: `${REPO}/tags`,
+      body: `<ul class="list-style-none f6"><li><div class="color-fg-muted"><span id="immutable"> Immutable <span class="sr-only">. This tag is bound to an immutable release and cannot be reused.</span></span></div></li>
+        <li><a class="Link--muted" id="notes" href="/octo-org/demo/releases/tag/v1"><svg></svg> Notes </a></li><li><a class="Link--muted" id="downloads" href="/octo-org/demo/releases/tag/v1"> Downloads </a></li></ul><h2><a id="tag" href="/octo-org/demo/releases/tag/Notes">Notes</a></h2>
+        <dialog id="delete_release_1_Star"><div class="Overlay-body"><div class="flash flash-error">This will delete the information for the tag <strong id="name">Star</strong> and cannot be undone.</div></div></dialog>`,
+      checks: [['#notes', 'Notes'], ['#downloads', 'Downloads']], keeps: [['#tag', 'Notes'], ['#name', 'Star']],
+      extra: (dict) => assert.equal(flat(page.text('#immutable')), flat(dict.Immutable + dict['. This tag is bound to an immutable release and cannot be reused.']))
+    },
+    {
+      name: 'リリースの一覧の要約', url: `${REPO}/releases`,
+      body: `<div class="d-flex flex-wrap color-fg-muted"><div><span id="immutable"> Immutable <span class="sr-only">release. Only release title and notes can be modified.</span></span></div></div>
+        <div class="Box-footer"><div><div class="mt-2 color-fg-muted" id="people"> octocat, dependabot, and 2 other contributors </div></div></div>
+        <div class="Box-footer"><div><div class="mt-2 color-fg-muted" id="three"> octocat, dependabot, and hubot </div></div></div><div class="Box-footer"><div><div class="mt-2 color-fg-muted" id="two"> octocat and hubot </div></div></div><h2 id="outside">Terms and conditions</h2>
+        <div class="d-flex flex-wrap color-fg-muted"><div id="draft"><a href="/Star" id="author">Star</a> drafted this <relative-time>now</relative-time></div></div><dialog id="delete-release-1-dialog"><div class="flash flash-error"><strong id="name">Star</strong></div></dialog>`,
+      checks: [['#people', '{user}, {user2}, and {count} other contributors', { user: 'octocat', user2: 'dependabot', count: 2 }],
+        ['#three', '{user}, {user2}, and {user3}', { user: 'octocat', user2: 'dependabot', user3: 'hubot' }], ['#two', '{user} and {user2}', { user: 'octocat', user2: 'hubot' }]],
+      keeps: [['#outside', 'Terms and conditions'], ['#name', 'Star'], ['#author', 'Star']],
+      extra: (dict) => {
+        assert.equal(flat(page.text('#immutable')), flat(dict.Immutable + dict['release. Only release title and notes can be modified.']));
+        assert.equal(flat(page.text('#draft')), flat(`Star${dict['drafted this']}now`));
+      }
+    },
+    {
+      name: 'ファイル表示の行数', url: `${REPO}/blob/main/a.md`,
+      body: '<div data-testid="blob-size"><span id="size">1,122 lines (77 loc) · 6.15 KB</span><span id="one">1 line (1 loc) · 6 Bytes</span></div><div class="markdown-body"><p id="body">Commit</p></div>', checks: [], keeps: [['#body', 'Commit']],
+      extra: (dict) => {
+        assert.equal(page.text('#size'), `${dict['{count} lines ({count2} loc)'].replace('{count}', '1,122').replace('{count2}', '77')} · 6.15 KB`);
+        assert.equal(page.text('#one'), `${dict['1 line ({count} loc)'].replace('{count}', '1')} · 6 Bytes`);
+      }
+    },
+    {
+      name: 'PRのマージ済みの表示とレビュー', url: `${REPO}/pull/1`,
+      body: `<div data-testid="for-you-item-subtext" id="merged"><span><a href="/in">in</a> merged<!-- --> in <a href="/octo-org/demo/commit/0123abc">0123abc</a> <relative-time>now</relative-time></span></div>
+        <div data-testid="comment-header-left-side-items"><div><a href="/approved" id="user">approved</a><span class="HeaderMutedText__x" id="approved">approved<!-- --> </span></div><div><span class="HeaderMutedText__x" id="commented">commented</span></div></div><span class="helpText__x" id="close">Merging this pull request may close these issues.</span>`,
+      checks: [['#close', 'Merging this pull request may close these issues.'], ['#commented', 'left a comment']], keeps: [['#user', 'approved']],
+      extra: (dict) => {
+        assert.equal(flat(page.text('#merged')), flat(`in${dict.merged}0123abcnow`));
+        assert.equal(page.text('#approved').trim(), dict.approved);
+      }
+    },
+    {
+      name: 'イシューの一覧の案内', url: `${REPO}/issues`,
+      body: `<div class="text-center rounded-2"><div class="col-8"><h2 id="want">👋 Want to contribute to <!-- -->octo-org/demo<!-- -->?</h2><span id="read"><span>If you have a bug or an idea, read the </span><a data-testid="contributing-guidelines" href="/octo-org/demo/blob/HEAD/CONTRIBUTING.md">contributing guidelines</a><span> before opening an issue. </span></span></div></div>
+        <span class="issueMetadata__x"><span id="opened">opened </span></span><span id="outside">opened</span>`,
+      checks: [['#want', '👋 Want to contribute to {owner}/{repo}?', { owner: 'octo-org', repo: 'demo' }]], keeps: [['#outside', 'opened']],
+      extra: (dict) => {
+        assert.equal(page.text('#opened').trim(), dict.opened);
+        assert.equal(flat(page.text('#read')), flat(['If you have a bug or an idea, read the', 'contributing guidelines', 'before opening an issue.'].map((key) => dict[key]).join('')));
+      }
+    },
+    {
+      name: 'ディスカッションの非表示のコメント', url: `${REPO}/discussions/1`,
+      body: `<div id="partial-discussion-header"><div class="color-fg-muted my-1" id="where"> <span><a href="/and">and</a></span> announced in <a href="/octo-org/demo/discussions/categories/team-general">General</a> </div></div>
+        <summary><div><h3 class="timeline-comment-header-text"><div id="spam"> This comment was marked as spam. </div></h3><div class="Details-content--closed" id="show"><svg></svg>Show comment</div></div></summary>
+        <button id="replies"><span>Show 3 previous replies</span></button><button id="items"> 35 hidden items </button><div class="discussion-sidebar-heading" id="category"> Category </div><span class="participation-more" id="others">and others</span>`,
+      checks: [['#spam', 'This comment was marked as spam.'], ['#show', 'Show comment'], ['#replies', 'Show {count} previous replies', { count: 3 }], ['#items', '{count} hidden items', { count: 35 }], ['#category', 'Category'], ['#others', 'and others']],
+      extra: (dict) => assert.equal(flat(page.text('#where')), flat(`and${dict['announced in']}General`))
+    },
+    {
+      name: 'Organizationのディスカッション', url: `${GH}/orgs/octo-org/discussions/1`,
+      body: `<span class="State" id="pinned"><svg></svg> Pinned </span><div class="discussion-sidebar-heading" id="labels"> Labels </div><h3 class="timeline-comment-header-text"><div id="topic"> This comment was marked as off-topic. </div></h3><div class="markdown-body"><p id="body">Labels</p></div>`,
+      checks: [['#pinned', 'Pinned'], ['#labels', 'Labels'], ['#topic', 'This comment was marked as off-topic.']], keeps: [['#body', 'Labels']]
+    },
+    {
+      name: 'PRのコミットの一覧', url: `${REPO}/pull/1/commits`,
+      body: '<div class="CommitAttributionContainer__x"><a href="/committed" id="author">committed</a><span id="committed">committed</span></div>', checks: [['#committed', 'committed']], keeps: [['#author', 'committed']]
+    },
+    {
+      name: 'Actionsの実行の一覧', url: `${REPO}/actions`,
+      body: `<h3 id="runs">2500+ workflow runs</h3><h4><a href="/octo-org/demo/actions/runs/1"><span id="run">Scheduled</span></a></h4><div class="MainContent__x"><div><div class="d-flex flex-wrap"><strong id="workflow">Release</strong><span>#12:</span><span id="scheduled">Scheduled</span><span id="manual">Manually run</span></div>
+        <div class="d-flex flex-wrap"><span id="sync">synchronize</span><span id="opened">opened</span><span id="by">by</span><a href="/labeled">labeled</a></div></div></div>`,
+      checks: [['#runs', '{count}+ workflow runs', { count: 2500 }], ['#scheduled', 'Scheduled'], ['#manual', 'Manually run'], ['#sync', 'synchronize'], ['#opened', 'Opened'], ['#by', 'Run by']],
+      keeps: [['#run', 'Scheduled'], ['#workflow', 'Release'], ['a[href="/labeled"]', 'labeled']]
+    },
+    {
+      name: 'Actionsの実行の詳細', url: `${REPO}/actions/runs/12`,
+      body: `<ul><li><a class="prc-ActionList-ActionListContent-x" href="/octo-org/demo/actions/runs/12"><span id="summary">Summary</span></a></li><li><a class="prc-ActionList-ActionListContent-x" href="/octo-org/demo/actions/runs/12/job/3"><span id="job">Summary</span></a></li></ul>
+        <span class="mb-1 d-block text-small" id="via"> Triggered via schedule <relative-time>now</relative-time></span>`,
+      checks: [['#summary', 'Summary']], keeps: [['#job', 'Summary']], extra: (dict) => assert.equal(flat(page.text('#via')), flat(`${dict['Triggered via schedule']}now`))
+    },
+    {
+      name: 'セキュリティアドバイザリ', url: `${REPO}/security/advisories/GHSA-x`,
+      body: `<h1 class="gh-header-title" id="name">Attack vector</h1><div class="TableObject-item" id="published"> <a href="/by">by</a> published <span>GHSA-x</span> <relative-time>now</relative-time></div><div class="d-flex"><span class="Label" id="low"> Low </span></div>
+        <div class="d-flex flex-column mt-2"><h4 id="base">CVSS v3 base metrics</h4><div class="d-flex p-1" id="vector"> Attack vector <div id="network"> Network </div></div></div><div class="Overlay-body"><span class="text-small" id="simple">More severe for the least complex attacks.</span></div>
+        <div class="d-flex flex-column mt-2"><h5 id="exploit">Exploitability Metrics</h5><div class="d-flex p-1"> Attack Requirements <span id="present">Present</span></div><div class="d-flex p-1"> User interaction <span id="active">Active</span></div></div>
+        <div class="Overlay-body"><h5 id="dialog">Exploitability Metrics</h5><div><span class="text-small" id="term">Integrity:</span></div></div><div class="discussion-sidebar-item"><h3 id="cve">CVE ID</h3><div class="color-fg-muted" id="none"> No known CVE </div></div>`,
+      checks: [['#low', 'Low'], ['#base', 'CVSS v3 base metrics'], ['#network', 'Network'], ['#simple', 'More severe for the least complex attacks.'],
+        ['#exploit', 'Exploitability Metrics'], ['#present', 'Present'], ['#active', 'Active user interaction'], ['#cve', 'CVE ID'], ['#none', 'No known CVE']],
+      keeps: [['#name', 'Attack vector'], ['#dialog', 'Exploitability Metrics'], ['#term', 'Integrity:']],
+      extra: (dict) => {
+        assert.equal(flat(page.text('#published')), flat(`by${dict.published}GHSA-xnow`));
+        assert.equal(flat(page.text('#vector')), flat(dict['Attack vector'] + dict.Network));
+      }
+    },
+    {
+      name: 'プロフィール', url: `${GH}/octocat`,
+      body: `<h1><span class="p-name" id="name">Pinned</span></h1><div class="user-profile-bio"><div id="bio">More</div></div><a class="Link--secondary" id="followers" href="https://github.com/octocat?tab=followers"><span>335k</span> followers</a>
+        <h2 class="h4"><a class="Link--primary" id="achievements" href="/octocat?tab=achievements">Achievements</a></h2><h2 class="f4" id="pinned"> Pinned <span></span></h2>
+        <div class="pinned-item-list-item"><a href="/octocat/Less"><span class="repo" id="repo">Less</span></a><span class="Label" id="public">Public</span><p class="pinned-item-desc" id="desc">More</p></div>
+        <div class="js-yearly-contributions"><h2 class="f4" id="year"> 4,105
+          contributions in the last year </h2><h2 class="f4" id="year2"> 58 contributions in 2025 </h2><h2 class="f4" id="year3"> 1 contribution in 2025 </h2><div class="pinned-item-list-item-content"><p class="pinned-item-desc color-fg-muted text-small" id="about-pinned"> Public </p></div><table><tr><td class="ContributionCalendar-label"><span class="sr-only">December</span><span id="month">Dec</span></td><td class="ContributionCalendar-label"><span id="day"> Mon </span></td></tr></table>
+          <div class="float-left"><a id="learn" href="https://docs.github.com/x"> Learn how we count contributions</a></div><div class="float-right"><span id="less">Less</span><span id="more">More</span></div></div>
+        <h3 class="f5" id="overview"> Activity overview </h3><div class="d-flex"><div class="wb-break-word" id="to"> Contributed to <a href="/octo-org/demo">octo-org/demo</a><span class="no-wrap" id="others"> and 6 other repositories </span></div></div>
+        <div class="contribution-activity"><h2 class="f4" id="activity"> Contribution activity </h2><h3 class="h6"><span id="when">December <span>2026</span></span></h3>
+          <details><summary><span class="color-fg-default" id="commits"> Created 324 commits in 1 repository </span></summary></details><details><summary><span class="color-fg-default" id="prs"> Opened 6 other pull requests in 4 repositories </span></summary></details>
+          <a class="Link" id="link" href="/octo-org/Created">More</a><a class="Link color-fg-muted" id="count" href="/octo-org/demo/commits?author=octocat"> 324 commits </a>
+          <h4 id="created"> Created a pull request in <a href="/octo-org/demo">octo-org/demo</a> that received 14 comments </h4></div><button id="show">Show more activity</button>`,
+      checks: [['#achievements', 'Achievements'], ['#pinned', 'Pinned'], ['#public', 'Public'], ['#year', '{count} contributions in the last year', { count: '4,105' }], ['#year2', '{count} contributions in {count2}', { count: 58, count2: 2025 }], ['#year3', '1 contribution in {count}', { count: 2025 }],
+        ['#month', 'Dec'], ['#day', 'Mon'], ['#learn', 'Learn how we count contributions'], ['#less', 'Less'], ['#more', 'More'], ['#overview', 'Activity overview'], ['#others', 'and {count} other repositories', { count: 6 }],
+        ['#activity', 'Contribution activity'], ['#commits', 'Created {count} commits in 1 repository', { count: 324 }], ['#prs', 'Opened {count} other pull requests in {count2} repositories', { count: 6, count2: 4 }],
+        ['#count', '{count} commits', { count: 324 }], ['#created', 'Created a pull request in <a>{owner}/{repo}</a> that received {count} comments', { owner: 'octo-org', repo: 'demo', count: 14 }], ['#show', 'Show more activity']],
+      keeps: [['#about-pinned', 'Public'], ['#name', 'Pinned'], ['#bio', 'More'], ['#repo', 'Less'], ['#desc', 'More'], ['#link', 'More']],
+      extra: (dict) => {
+        assert.equal(flat(page.text('#followers')), flat(`335k${dict.followers}`));
+        assert.equal(flat(page.text('#to')), flat(`${dict['Contributed to']}octo-org/demo${dict['and {count} other repositories'].replace('{count}', 6)}`));
+        assert.equal(flat(page.text('#when')), flat(`${dict.December}2026`));
+      }
+    },
+    {
+      name: '組織のトップ', url: `${GH}/octo-org`,
+      body: `<h1 class="h2" id="name">People</h1><a class="Link--primary no-wrap" id="followers" href="/orgs/octo-org/followers"><span>2k</span> followers</a><h3 class="f4" id="repos"> Repositories </h3>
+        <div id="org-repositories"><a class="Link f4" id="repo" href="/octo-org/Public">Public</a><span class="Label" id="public"> Public </span><p id="desc">People</p><span class="color-fg-muted d-block" id="fork"> Forked from <a href="/a/b">a/b</a></span>
+          <a class="no-wrap" id="help" href="/octo-org/demo/issues?q=x">(2 issues need help)</a><span class="no-wrap" id="updated"> Updated <relative-time>now</relative-time></span><div class="Box-footer"><a id="all" href="/orgs/octo-org/repositories">View all repositories</a></div></div>
+        <a href="/orgs/octo-org/people"><h4 class="f4" id="people">People</h4></a><div class="mt-2"><a class="Link" id="view" href="/orgs/octo-org/people">View all</a></div><h4 class="f4" id="languages">Top languages</h4><h4 class="f4" id="topics">Most used topics</h4><a class="topic-tag" id="topic" href="/topics/people">People</a>`,
+      checks: [['#repos', 'Repositories'], ['#public', 'Public'], ['#help', '({count} issues need help)', { count: 2 }], ['#all', 'View all repositories'], ['#people', 'People'], ['#view', 'View all'], ['#languages', 'Top languages'], ['#topics', 'Most used topics']],
+      keeps: [['#name', 'People'], ['#repo', 'Public'], ['#desc', 'People'], ['#topic', 'People']],
+      extra: (dict) => {
+        assert.equal(flat(page.text('#followers')), flat(`2k${dict.followers}`));
+        assert.equal(flat(page.text('#fork')), flat(`${dict['Forked from']}a/b`));
+        assert.equal(flat(page.text('#updated')), flat(`${dict.Updated}now`));
+      }
     },
     {
       name: 'ラベル一覧', url: `${REPO}/labels`,
@@ -2692,6 +3038,25 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
 
   it('URLの末尾にスラッシュがあっても、すべての画面で同じものを訳し、同じ名前を残す', () => checkPages('ja', true));
 
+  // 訳し分けのために別のキーの訳を使う語（「Write」→「Write role」）や、区切りごとにつなぐ文でも、「英語のまま表示する」に
+  // した項目は、辞書のキーではなく画面の元の文字のまま表示する
+  it('すべての項目を英語のまま表示にすると、どの画面の文字も変わらない', async () => {
+    const kept = Object.fromEntries(Object.keys(bundled('ja')).map((key) => [key, key]));
+    const snapshot = async (dict, { url, body, prepare }) => {
+      page = await loadPage({ url, dict, settings: { language: 'ja' }, body });
+      if (prepare) {
+        prepare(page.document);
+        await page.settle();
+      }
+      const lines = [...page.document.body.querySelectorAll('*')].map((el) => [
+        el.id, el.localName, flat(el.textContent), ...['aria-label', 'placeholder', 'title', 'value', 'data-confirm'].map((name) => flat(el.getAttribute(name) ?? ''))
+      ].join('|'));
+      page.close();
+      return lines;
+    };
+    for (const target of PAGES) assert.deepEqual(await snapshot(kept, target), await snapshot({}, target), target.name);
+  });
+
   it('リンク先のURLの末尾にスラッシュがあっても、ユーザーが付けた名前は訳さない', async () => {
     const dict = bundled('ja');
     for (const slash of ['', '/']) {
@@ -3045,6 +3410,113 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     page.document.querySelector('#count').firstChild.nodeValue = '1';
     await page.settle();
     assert.equal(page.text('#viewed'), '1 / 53 確認済み');
+  });
+
+  it('カレンダーの月を変えたり、曜日の一部だけが描き直されたりしても、年月と曜日を訳す', async () => {
+    const dict = bundled('ja');
+    const days = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    page = await loadPage({
+      url: `${REPO}/milestones/new`, dict, settings: { language: 'ja' },
+      body: `<div role="dialog"><span class="title__x" id="month">December 2026</span><div role="grid"><div role="row">${days.map((day) => `<div role="columnheader">${day}</div>`).join('')}</div></div></div>`
+    });
+    const headers = [...page.document.querySelectorAll('[role="columnheader"]')];
+    const expected = days.map((day) => dict[day]);
+    assert.deepEqual(headers.map((el) => el.textContent), expected);
+    page.document.querySelector('#month').firstChild.nodeValue = 'January 2027';
+    headers[2].textContent = 'Tu';
+    await page.settle();
+    assert.equal(page.text('#month'), fill(dict['January {count}'], { count: 2027 }));
+    assert.deepEqual(headers.map((el) => el.textContent), expected);
+  });
+
+  it('候補のアバターが後から付いたり消えたりしても、名前は訳さず、固定の選択肢は訳す', async () => {
+    const dict = bundled('ja');
+    const option = '<ul role="listbox"><li role="option" id="option"><span class="visual"></span><span class="ActionListItem-label" id="name">Star</span></li></ul>';
+    page = await loadPage({ url: `${REPO}/settings/access`, dict, settings: { language: 'ja' }, body: `<dialog open role="dialog" id="add-access-dialog-user-dialog">${option}</dialog>` });
+    assert.equal(page.text('#name'), dict.Star);
+    const visual = page.document.querySelector('.visual');
+    visual.innerHTML = '<img class="avatar" src="data:,">';
+    await page.settle();
+    assert.equal(page.text('#name'), 'Star');
+    visual.firstChild.className = 'icon';
+    await page.settle();
+    assert.equal(page.text('#name'), dict.Star);
+    visual.firstChild.className = 'avatar';
+    await page.settle();
+    assert.equal(page.text('#name'), 'Star');
+    visual.textContent = '';
+    await page.settle();
+    assert.equal(page.text('#name'), dict.Star);
+  });
+
+  it('隣の文字で訳が決まる語は、隣だけが書き換わっても引き直す', async () => {
+    const dict = bundled('ja');
+    const kept = { 'userDict:ja:Last edited by': { t: null, base: dict['Last edited by'] } };
+    const author = '<div class="identity__x"><span class="attribution__y" id="row"><span id="verb">Created</span> by <span class="actorLogin__x">octocat</span></span></div>';
+    for (const [settings, edited] of [[{}, `${dict['Last edited by']}octocat`], [kept, 'Last edited by octocat']]) {
+      page = await loadPage({ url: `${REPO}/pull/1`, dict, settings: { language: 'ja', ...settings }, body: author });
+      const verb = page.document.querySelector('#verb').firstChild;
+      for (const [text, expected] of [[null, `${dict['Created by']}octocat`], ['Last edited', edited], ['Created', `${dict['Created by']}octocat`]]) {
+        if (text) verb.nodeValue = text;
+        await page.settle();
+        assert.equal(flat(page.text('#row')), flat(expected));
+      }
+      page.close();
+    }
+    // 履歴の「in」は、クローズしたPRへのリンクがあるかで、使う訳が変わる
+    page = await loadPage({
+      url: `${REPO}/issues/1`, dict, settings: { language: 'ja' },
+      body: '<div class="timelineBodyContent__x"><span id="in">in</span> <span id="target"><a href="/orgs/octo-org/projects/1">Release</a></span></div>'
+    });
+    assert.equal(page.text('#in'), dict['Project:']);
+    page.document.querySelector('#target').innerHTML = '<a class="closerLink__x" href="/octo-org/demo/pull/3">#3</a>';
+    await page.settle();
+    assert.equal(page.text('#in'), dict['Closed by:']);
+  });
+
+  it('イシューのフィールドの値を選び直しても、未選択の表示だけを訳し、同じ名前の選択肢は原文のまま残す', async () => {
+    const dict = bundled('ja');
+    const placeholder = 'Choose an option';
+    page = await loadPage({
+      url: `${REPO}/issues/8`, dict, settings: { language: 'ja' },
+      body: `<div data-testid="sticky-sidebar"><button><span class="IssueFieldItem-module_x_issueFieldLabel">Priority</span><span id="value" class="IssueFieldItem-module_x_issueFieldValueText">${placeholder}</span></button></div>`
+    });
+    const value = page.document.querySelector('#value');
+    // GitHubの画面では、未選択なら文字を直接、選択済みならトークンの部品を入れる。Reactは、クラスの変更と
+    // 中身の入れ替えを同じ更新で行う
+    const select = (name) => {
+      value.className = `IssueFieldItem-module_x_issueFieldValueText${name ? ' IssueFieldItem-module_x_hasValue' : ''}`;
+      value.textContent = '';
+      if (name) value.innerHTML = `<span class="prc-Token-x"><span class="IssueFieldSingleSelectValueToken-module_x_tokenText">${name}</span></span>`;
+      else value.textContent = placeholder;
+    };
+    assert.equal(page.text('#value'), dict[placeholder]);
+    for (const name of [placeholder, null, 'Release', null]) {
+      select(name);
+      await page.settle();
+      assert.equal(page.text('#value'), name ?? dict[placeholder]);
+    }
+  });
+
+  it('イシューの文字のフィールドに、未入力のときの文言と同じ文字を入力しても、値は原文のまま残す', async () => {
+    const empty = 'IssueFieldItem-module_x_issueFieldValueText';
+    for (const code of ['ja', 'zh-CN', 'zh-TW', 'ko', 'es', 'de', 'fr', 'pt-BR', 'ru', 'uk']) {
+      const dict = bundled(code);
+      page = await loadPage({
+        url: `${REPO}/issues/8`, dict, settings: { language: code },
+        body: `<div data-testid="sticky-sidebar"><button><span id="value" class="${empty}">Enter text…</span></button></div>`
+      });
+      const value = page.document.querySelector('#value');
+      const translated = dict['Enter text…'];
+      assert.equal(page.text('#value'), translated, code);
+      // 表示する文字が同じなので、Reactは文字を書き換えず、クラスだけを変える
+      for (const [className, expected] of [[`${empty} IssueFieldItem-module_x_hasValue`, 'Enter text…'], [empty, translated]]) {
+        value.className = className;
+        await page.settle();
+        assert.equal(page.text('#value'), expected, code);
+      }
+      page.close();
+    }
   });
 
   it('「open」「closed」「followers」は、対象の場所以外では訳さない', async () => {

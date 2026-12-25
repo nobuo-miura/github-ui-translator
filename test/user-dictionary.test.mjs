@@ -227,6 +227,52 @@ describe('Alt+クリックでの訳の編集', () => {
     }
   });
 
+  it('イシューのメンションの履歴は、つなぎの「and」も選んで編集できる', async () => {
+    const dict = {
+      'mentioned this in': 'メンション:', '1 pull request': 'プルリクエスト1件', '{count} issues': 'イシュー{count}件',
+      '{count} commits': 'コミット{count}件', '1 commit': 'コミット1件', and: 'と'
+    };
+    const three = 'mentioned this in 1 pull request, 2 issues and 3 commits';
+    const threeKeys = ['mentioned this in', '1 pull request', '{count} issues', 'and', '{count} commits'];
+    const kept = (...keys) => ud('ja', Object.fromEntries(keys.map((key) => [key, { t: null, base: dict[key] }])));
+    for (const [source, text, keys, settings] of [
+      [three, 'メンション: プルリクエスト1件、イシュー2件とコミット3件', threeKeys],
+      ['mentioned this in 1 pull request, 2 issues', 'メンション: プルリクエスト1件、イシュー2件', ['mentioned this in', '1 pull request', '{count} issues']],
+      // 一部だけ「英語のまま表示する」にしたときは、その語だけが原文になる
+      [three, 'メンション: プルリクエスト1件、イシュー2件 and コミット3件', threeKeys, kept('and')],
+      [three, three, threeKeys, kept(...threeKeys)]
+    ]) {
+      await openOn('#mention', {
+        url: `${REPO_URL}/issues/1`, dict, settings: { language: 'ja', ...settings },
+        body: `<div class="timelineBodyContent__x"><span id="mention">${source}</span></div>`
+      });
+      assert.equal(page.text('#mention'), text);
+      assert.deepEqual([...editor().querySelectorAll('select option')].map((option) => option.textContent), keys);
+      page.close();
+    }
+  });
+
+  it('別のキーの訳を使う語を「英語のまま表示する」にしても、画面の元の文字のまま表示し、編集できる', async () => {
+    const dict = { 'Write role': '書き込み', 'Assigned:': '担当者:', merged: 'マージ:', 'Created by': '作成者:', 'Last edited by': '最終編集者:' };
+    const author = (verb) => `<div class="identity__x"><span class="attribution__y"><span id="verb">${verb}</span><span id="by"> by </span><span class="actorLogin__x">octocat</span></span></div>`;
+    const subtext = '<div data-testid="for-you-item-subtext"><span id="merged">merged</span> <span id="in">in</span> <a href="/octo/repo/commit/0123abc">0123abc</a></div>';
+    for (const [path, body, selector, key, original, translated] of [
+      ['/settings/access', '<ul role="menu" id="role-filter-menu-list"><li><a role="menuitemradio" id="write">Write</a></li></ul>', '#write', 'Write role', 'Write', '書き込み'],
+      ['/issues/1', '<div class="timelineBodyContent__x"><span id="assigned">assigned</span></div>', '#assigned', 'Assigned:', 'assigned', '担当者:'],
+      ['/pull/1', subtext, '#in', 'merged', 'in', ''],
+      ['/pull/1', author('Created'), '#by', 'Created by', 'by', ''],
+      ['/pull/1', author('Last edited'), '#by', 'Last edited by', 'by', ''],
+      ['/pull/1', author('Last edited'), '#verb', 'Last edited by', 'Last edited', '最終編集者:']
+    ]) {
+      for (const [settings, expected] of [[{}, translated], [ud('ja', { [key]: { t: null, base: dict[key] } }), original]]) {
+        await openOn(selector, { url: REPO_URL + path, dict, settings: { language: 'ja', ...settings }, body });
+        assert.equal(page.text(selector).trim(), expected, `${path} ${key}`);
+        assert.ok(editor().textContent.includes(key), `${path} ${key}`);
+        page.close();
+      }
+    }
+  });
+
   it('翻訳した文字をAlt+クリックすると、リンクの遷移を止めて編集ダイアログを開く', async () => {
     const event = await openOn('#code');
     assert.equal(event.defaultPrevented, true);
