@@ -205,6 +205,12 @@
   const PULL_HEADER_SELECTOR = '[class*="actorGroup__"] [class*="attribution__"]';
   const PULL_DESCRIPTION_AUTHOR_SELECTOR = '[class*="identity__"] > [class*="attribution__"]';
   // ブランチの比較・PR作成画面の、件数の後ろに付く語（「1 commit」）と、コミットの行の「<ユーザー名> committed …」
+  // リポジトリSettings > Collaborators and teams。基本ロールの値と、メンバーの名前の下の行（「octocat • Collaborator」。
+  // Organizationではユーザー名だけ）
+  const ACCESS_PATH = /^\/[^/]+\/[^/]+\/settings\/access$/;
+  const ACCESS_BASE_ROLE_SELECTOR = '.border.color-border-muted > .d-flex > .Label';
+  const ACCESS_REMOVED_NAME_SELECTOR = '.remove-button-container details-dialog p > span.text-bold';
+  const ACCESS_MEMBER_SELECTOR = '#repository-access-table .col-6 > span.f6.color-fg-muted';
   const COMPARE_PATH = /^\/[^/]+\/[^/]+\/compare(\/|$)/;
   const COMPARE_COUNT_SELECTOR = 'ul.list-style-none > li.flex-1 > .color-fg-muted';
   const COMPARE_COUNT_WORDS = new Set(['commit', 'commits', 'file changed', 'files changed', 'contributor', 'contributors']);
@@ -349,13 +355,16 @@
     // aria-labelを翻訳するため英語のaria-labelに依存せず、言語非依存のdata-testidで
     // ItemPicker全体の候補行を保護する
     '[data-testid="item-picker-root"] [role="option"]',
+    // アバターの付いた候補の名前（リポジトリの設定の「Add teams」のチーム名など）。アバターが付くのは
+    // ユーザー・チーム・Organization等の候補だけなので、画面を限らずに名前の部分を除外する
+    '[role="option"]:has(img.avatar) .ActionListItem-label',
     // Issueサイドバーの「Fields」に並ぶフィールド名と設定値。ボタン内にあるため
-    // 走査対象になるが、どちらもユーザーが定義した内容
-    '[class*="issueFieldLabel__"]',
-    '[class*="issueFieldValueText__"]',
+    // 走査対象になるが、どちらもユーザーが定義した内容。設定値の場所には未選択時の「Choose an option」も入るので、
+    // 値はここで除外せず、findEntryで未選択時の文言だけを訳す（ISSUE_FIELD_VALUE_SELECTOR）
+    moduleClass('IssueFieldItem', 'issueFieldLabel'),
     // Issueに設定したタイプ名（詳細画面のタイトル下・サイドバー、Issue一覧の各行）。
     // type:"Task"で絞り込むリンクのToken表示で、タイプ名はユーザーが設定画面で定義する
-    '[class*="issueTypeTokenContainer__"]',
+    moduleClass('IssueTypeToken', 'issueTypeTokenContainer'),
     // レビュー送信ポップアップの保留中コメント一覧。見出しのファイル名リンク自体は
     // PRへのリンクとしてisUserContentLinkで保護されるが、直後のツールチップ（span）に
     // 同じファイル名が素のテキストで入るため、リンクに続くツールチップだけを除外する
@@ -633,7 +642,54 @@
 
   // マイルストーンの一覧の進み具合（「100% complete」「0 open」「2 closed」）。数字は中のspanに分かれている。
   // 「100%」は数字と「%」が別のテキストノードなので文全体では照合できず、「complete」だけを訳す
-  const MILESTONE_PROGRESS_SELECTOR = '[class*="listMetadata__"] > :is(span, a):has(> [class*="progressPercentage__"])';
+  // 詳細の画面では、同じ「100% complete」がprogressSectionの中にある
+  const MILESTONE_PROGRESS_SELECTOR = ':is([class*="listMetadata__"], [class*="progressSection__"]) > :is(span, a):has(> [class*="progressPercentage__"])';
+  // イシュー詳細。本文の上の「<ユーザー名> opened …」と、右の欄のフィールドの値
+  const ISSUE_PATH = /^\/[^/]+\/[^/]+\/issues\/\d+$/;
+  const ISSUE_BODY_OPENED_SELECTOR = `${moduleClass('IssueBodyHeader', 'footerSection')} > span`;
+  // 右の欄のマイルストーンの期日と進み具合、リンクしたPRのリリースの「Latest」。どちらも、名前と同じリンクの中に入る
+  // セキュリティアドバイザリの詳細の、CVSSの項目と値の行
+  const ADVISORY_METRIC_SELECTOR = '.d-flex.flex-column.mt-2 > .d-flex.p-1';
+  // コミットの詳細の「Browse files」と、ファイル表示の行数とサイズ
+  const COMMIT_BROWSE_SELECTOR = 'a[class*="browseFilesButton"]';
+  const BLOB_SIZE_SELECTOR = '[data-testid="blob-size"] > span';
+  const ISSUE_MILESTONE_DESCRIPTION_SELECTOR = '[class*="MilestoneDescription-module"]:is([class*="subtle"], [class*="danger"])';
+  const ISSUE_LINKED_RELEASE_LABEL_SELECTOR = 'a[class*="LinkedPullRequests-module"] > [class*="prc-Label"]';
+  // 右の欄の、イシューのフィールドの値と、プロジェクトのフィールド（ステータスなど）の値
+  const ISSUE_FIELD_VALUE_SELECTOR = `${moduleClass('IssueFieldItem', 'issueFieldValueText')}, ${moduleClass('FieldWrapper', 'fieldValueText')}`;
+  // その欄に、値が選ばれていないときに出る文言。文字のフィールドには、同じ文字を値として入力することもできる
+  const ISSUE_FIELD_PLACEHOLDERS = new Set(['Choose an option', 'Choose options', 'Choose a date', 'Choose an iteration', 'Enter text…', 'Enter number…', 'None yet']);
+  // プロジェクトのステータスが選ばれていないときの「No status」。値とは別の部品に入る
+  const ISSUE_STATUS_PLACEHOLDER_SELECTOR = `${moduleClass('FieldWrapper', 'fieldPlaceholderText')}, ${moduleClass('SingleSelectField', 'statusPlaceholder')}`;
+  // イシューの履歴（コメントの間の「<ユーザー名> added <ラベル>」など）の1行。右上の時計のボタンで開く一覧も同じ部品を使う。
+  // 「added」「to」「in」のような短い語に分かれているので、下のキーはこの行の中でだけ使う（findEntry、lookupIssueTimeline）
+  const ISSUE_TIMELINE_ROW_SELECTOR = '[class*="timelineBodyContent"]';
+  // 行の中で、ユーザーが付けた名前が入る場所。ラベル・マイルストーン・プロジェクトの名前、変更前後のタイトル、
+  // イシュータイプとフィールドの名前と値。クローズの理由（「completed」）と、訳のある日時のリンクは固定の文言
+  const ISSUE_TIMELINE_NAME_SELECTOR = ['a:not([class*="stateReasonLink"], [class*="timelineAgoLink"])', 'del', 'ins', '[class*="labelContainer"]',
+    '[class*="issueTypeTokenWrapper"]', '[class*="issueFieldTokenWrapper"]'].map((name) => `${ISSUE_TIMELINE_ROW_SELECTOR} ${name}`).join(', ');
+  const ISSUE_TIMELINE_KEYS = new Set([
+    'added', 'removed', 'added then removed', 'removed then added', 'and {count} more',
+    'and {count} more ({count2} added, {count3} removed)', 'and', 'mentioned this', 'mentioned this in', 'referenced this issue',
+    '{count} pull requests', '1 pull request', '{count} issues', '1 issue', 'added a commit that references this issue',
+    'added {count} commits that reference this issue', 'closed this', 'reopened this', 'as', 'as a', 'completed', 'not planned',
+    'duplicate', 'of', 'Closed by:', 'by moving to', 'linked a pull request that will close this issue',
+    'removed a link to a pull request', 'self-assigned this', 'removed their assignment', 'Assigned:', 'unassigned',
+    'marked this as blocked', 'unmarked this as blocked', 'marked this as blocking', 'unmarked this as blocking',
+    'marked this as blocked by {count} issues', 'unmarked this as blocked by {count} issues',
+    'marked this as blocking {count} issues', 'unmarked this as blocking {count} issues', 'added a sub-issue', 'added sub-issues',
+    'removed a sub-issue', 'removed sub-issues', 'added a parent issue', 'added parent issues', 'removed a parent issue',
+    'removed parent issues', 'added a related issue', 'added {count} related issues', 'removed a related issue',
+    'removed {count} related issues', 'marked', 'unmarked', 'as a duplicate of this issue', 'marked this as a duplicate of',
+    'unmarked this as a duplicate of', 'changed the title', 'locked', 'as spam', 'as resolved', 'as off topic', 'as too heated',
+    'and limited conversation to collaborators', 'unlocked this conversation', 'pinned this issue', 'unpinned this issue',
+    'deleted a comment from', 'added this to the', 'removed this from the', 'milestone', 'modified the milestone:',
+    'modified the milestones:', 'added the', 'removed the', 'issue type', 'changed the issue type from', 'to', 'set', 'changed',
+    'cleared', 'updated', ', and also', 'added this to', 'removed this from', 'moved this to', 'moved this from', 'Project:',
+    'transferred this issue from', 'created this issue from a note in', 'converted this issue into a discussion',
+    'converted this from a draft issue', 'blocked', 'temporarily blocked'
+  ]);
+  const MILESTONE_PATH = /^\/[^/]+\/[^/]+\/milestone\/\d+$/;
   // リポジトリトップのサイドバーの各欄、Aboutの下の固定のページ内リンク（Readme等）、最新のリリースの「Latest」
   const SIDEBAR_SECTION_SELECTOR = moduleClass('SidebarSection', 'sidebarSection');
   const SIDEBAR_ANCHOR_SELECTOR = `${SIDEBAR_SECTION_SELECTOR} > .mt-2 > a[href^="#"]`;
@@ -651,7 +707,66 @@
   const BILLING_BUDGETS_PATH = /^(\/organizations\/[^/]+)?\/settings\/billing\/budgets$/;
   const BILLING_NEW_BUDGET_PATH = /^(\/organizations\/[^/]+)?\/settings\/billing\/budgets\/new$/;
 
+  // リポジトリトップとプルリクエスト一覧に出る、最近pushしたブランチの案内（「<ブランチ名> had recent pushes 1 minute ago」）。
+  // クラス名は「Box」のような一般的な名前しか残らないことがあるので、ブランチへのリンクで見分け、訳すのもこの文だけにする
+  // （findEntry）。ブランチ名のリンクは、リンク先（/tree/…）で除外される
+  const PUSH_NOTICE_PATH = /^\/[^/]+\/[^/]+(\/tree\/.+|\/pulls)?$/;
+  const PUSH_NOTICE_SELECTOR = '[class*="prc-Flash-Flash"] > div:has(> a[href*="/tree/"])';
   const PATTERN_EXTRA_SELECTOR = [
+    { pattern: PUSH_NOTICE_PATH, selectors: [PUSH_NOTICE_SELECTOR] },
+    // コミットの詳細。見出し、作成者の横の語、変更したファイルの数、大きなコミットの案内、コメント欄。コミットメッセージは対象外
+    {
+      pattern: /^\/[^/]+\/[^/]+\/commit\/[0-9a-f]+$/,
+      selectors: [
+        'h1[class*="PageHeader-Title"]', COMMIT_BROWSE_SELECTOR, '[class*="commit-header-actions"] > * > [class*="TooltipV2-Tooltip"]',
+        '[class*="commitFilesChangedContainer"] p', '[class*="Banner-BannerTitle"]', '.BannerDescription', '[class*="react-comments-con"] :is(div.h4, p.f6)'
+      ]
+    },
+    // コミットの一覧の日付の見出しと、一覧・詳細の「authored」「committed」
+    { pattern: /^\/[^/]+\/[^/]+\/commits(\/|$)/, selectors: ['h3[data-testid="commit-group-title"]'] },
+    { pattern: /^\/[^/]+\/[^/]+\/(commits?|pull\/\d+\/commits)(\/|$)/, selectors: ['[class*="CommitAttributionContainer"] > span'] },
+    // ファイル表示の行数とサイズ（「122 lines (77 loc) · 6.15 KB」）
+    { pattern: /^\/[^/]+\/[^/]+\/blob\/.+/, selectors: [BLOB_SIZE_SELECTOR] },
+    // タグ・リリースの「Immutable」と、リリースのコントリビューターの要約
+    { pattern: /^\/[^/]+\/[^/]+\/tags$/, selectors: ['li > .color-fg-muted > span:has(> .sr-only)'] },
+    {
+      pattern: /^\/[^/]+\/[^/]+\/releases(\/tag\/.+)?$/,
+      selectors: ['.flex-wrap.color-fg-muted > div:has(> relative-time)', '.flex-wrap.color-fg-muted > div > span:has(> .sr-only)', '.Box-footer .mt-2.color-fg-muted']
+    },
+    // PRのレビューの「approved」と、右の欄のイシューの案内
+    { pattern: /^\/[^/]+\/[^/]+\/pull\/\d+$/, selectors: ['[data-testid="comment-header-left-side-items"] [class*="HeaderMutedText"]', '[class*="helpText__"]'] },
+    // イシューの一覧の、固定したイシューの「opened」と、初めて貢献する人への案内
+    { pattern: /^\/[^/]+\/[^/]+\/issues$/, selectors: ['[class*="issueMetadata__"] > span', '.text-center.rounded-2 > .col-8 > span'] },
+    // ディスカッション詳細の右の欄の見出し、非表示にしたコメントの理由と切り替え、参加者の「and others」
+    {
+      pattern: /^\/[^/]+\/[^/]+\/discussions\/\d+$/,
+      selectors: ['.discussion-sidebar-heading', '.timeline-comment-header-text > div', 'summary .Details-content--closed', 'summary .Details-content--open', '.participation-more']
+    },
+    // Actionsの実行の一覧のきっかけと、実行の詳細の「Triggered via …」。ワークフロー名は対象外
+    { pattern: /^\/[^/]+\/[^/]+\/actions(\/workflows\/[^/]+)?$/, selectors: ['[class*="MainContent__"] [class*="flex-wrap"] > span'] },
+    { pattern: /^\/[^/]+\/[^/]+\/actions\/runs\/\d+(\/|$)/, selectors: ['span.d-block.text-small:has(> relative-time)', '.flash-warn'] },
+    // セキュリティアドバイザリの一覧と詳細。公開日の横の語、深刻度、CVSSの項目と値、その説明。
+    // Securityの概要（/security）にも同じ形の一覧があるが、そちらは機能一覧の行だけを対象にしている
+    {
+      pattern: /^\/[^/]+\/[^/]+\/security\/advisories(\/[^/]+)?$/,
+      selectors: ['.opened-by', '.Box-row .Label', '.TableObject-item', '.d-flex > .Label', ADVISORY_METRIC_SELECTOR, '.Overlay-body span.text-small', '.discussion-sidebar-item > .color-fg-muted']
+    },
+    // プロフィールと組織のトップ。見出し、固定したリポジトリ、草グラフ、活動の履歴、リポジトリの一覧。
+    // 名前・自己紹介・リポジトリの名前と説明・README・トピックは対象外
+    {
+      pattern: /^\/[^/]+$/,
+      selectors: [
+        'a[href$="/followers"]', 'h2.h4', 'h2.f4', 'h3.f4', 'h3.f5', 'h4.f4', '.contribution-activity h3.h6', '.contribution-activity h4',
+        '.pinned-item-list-item .Label', '.pinned-item-list-item-content > p.text-small:not(.pinned-item-desc)', '#org-repositories .Label', '#org-repositories .color-fg-muted.d-block',
+        '#org-repositories span.no-wrap', '#org-repositories a.no-wrap', '#org-repositories .Box-footer > a', '.mt-2 > a.Link',
+        '.js-yearly-contributions .float-left > a', '.js-yearly-contributions .float-right > span', '.ContributionCalendar-label > span:not(.sr-only)',
+        '.d-flex > .wb-break-word', '.contribution-activity summary span.color-fg-default', '.contribution-activity a.color-fg-muted',
+        // 自分のプロフィールだけに出る、編集フォーム・ダッシュボードへのリンク・ピン留めの選択と、「Highlights」の項目
+        '.js-profile-editable-form label', '.js-profile-editable-form p.note', '.js-profile-editable-pronouns-select option:is([value=""], [value="Custom"])', '#sponsorships-profile-button',
+        '.js-profile-editable-replace .position-relative > tool-tip', '.js-profile-editable-replace h2.h4 + ul > li.mt-2 > a.Link--primary',
+        'dialog h1.Overlay-title', 'profile-pins :is(p.color-fg-muted, span.text-bold, label.text-normal, .flex-self-center.text-small, form > div.color-fg-muted)'
+      ]
+    },
     // ユーザー設定の各画面に共通の、アカウント名の下の「Your personal account」
     { pattern: /^\/settings\//, selectors: ['#settings-header ~ div > p'] },
     // GitHub Appの設定（一般・認証情報・オプション機能・詳細・インストール）。認証情報（/credentials）は、
@@ -1052,8 +1167,15 @@
     },
     // リポジトリSettings > Collaborators。公開範囲と直接のアクセス権の説明。名前が並ぶ一覧は別の要素
     {
-      pattern: /^\/[^/]+\/[^/]+\/settings\/access$/,
-      selectors: ['.gap-3 span.flex-1.color-fg-muted', '.border.color-border-muted span.flex-auto.f5', '.border.color-border-muted p.f6.color-fg-muted']
+      pattern: ACCESS_PATH,
+      selectors: [
+        '.gap-3 span.flex-1.color-fg-muted', '.border.color-border-muted span.flex-auto.f5', '.border.color-border-muted p.f6.color-fg-muted', ACCESS_BASE_ROLE_SELECTOR,
+        '#panel-organization-access-tab > .d-flex > span', '#repository-access-table > .Box > .sr-only', '#repository-access-table .border-top p',
+        '#repository-access-table a[id^="mixed-role"] > span', ACCESS_MEMBER_SELECTOR, '.col-lg-8 > p.color-fg-muted',
+        // ダイアログの中の説明（削除の確認、ロールの選択欄、追加する候補の「すでにアクセスできます」）と、種類の絞り込みの見出し
+        '.remove-button-container details-dialog p', 'dialog[id^="permission-select"] :is(p, .h5, span.f6)',
+        '[id^="add-access-dialog"] .ActionListItem-description', '.SelectMenu-title'
+      ]
     },
     // Actionsの実行一覧。アンケートの案内と、見出しの下の説明（ワークフロー別の画面ではファイル名なので対象外）
     {
@@ -1082,8 +1204,21 @@
     // 期限を過ぎた日数。マイルストーンの名前と説明は別の要素にあり、対象にしない
     {
       pattern: /^\/[^/]+\/[^/]+\/milestones$/,
-      selectors: [MILESTONE_PROGRESS_SELECTOR, '[class*="milestoneIssueCount__"] > span', '[class*="overDue__"] > span']
+      selectors: [MILESTONE_PROGRESS_SELECTOR, '[class*="milestoneIssueCount__"] > span', '[class*="overDue__"] > span', '[class*="milestoneData__"] > span']
     },
+    // マイルストーンの詳細。状態、期日、クローズ・更新の日時、進み具合、オープン・クローズの切り替え、一覧が空のときの説明。
+    // マイルストーンの名前（h1）は除外リスト側で保護され、説明は対象にしない
+    {
+      pattern: MILESTONE_PATH,
+      selectors: [
+        '[data-testid="milestone-status"] > [class*="StateLabel"]', '[class*="milestoneData__"] > span', '[class*="milestoneDataContainer__"] > span',
+        '[class*="overDue__"] > span', MILESTONE_PROGRESS_SELECTOR, '[class*="stateFilters__"] [class*="title__"]', 'p.Blankslate-Description'
+      ]
+    },
+    // 保存済みのビューの一覧の、「プライベート」「共有」の開閉ボタンのツールチップ
+    { pattern: /^\/[^/]+\/[^/]+\/issues\/views$/, selectors: [`${moduleClass('RepositoryViews', 'sectionTitleGroup')} > [class*="TooltipV2-Tooltip"]`] },
+    // マイルストーンの作成画面の説明
+    { pattern: /^\/[^/]+\/[^/]+\/milestones\/new$/, selectors: ['[class*="milestonePageDescription"]'] },
     // マイルストーンが1つもないときの説明
     { pattern: /^\/[^/]+\/[^/]+\/milestones$/, selectors: ['p.Blankslate-Description'] },
     // リリース・タグの一覧が空のときの説明。検索語が入る文（「There are no releases containing …」）は辞書にない
@@ -1352,6 +1487,21 @@
       pattern: /^\/[^/]+\/[^/]+\/issues\/\d+\/?$/,
       selectors: ['button:has(.octicon-history) + [class*="TooltipV2-Tooltip"]']
     },
+    // イシュー詳細の本文の上の「opened」と、本文の操作・コメントの並べ替えのツールチップ。右の欄は、空のときの表示
+    // （「None yet」「No type」）、マイルストーンの期日と進み具合、選んでいないフィールドの「Choose an option」「Enter text…」など、開発と通知の案内。
+    // マイルストーン・フィールドの名前と、選んだ値は対象にしない
+    {
+      pattern: ISSUE_PATH,
+      selectors: [
+        ISSUE_BODY_OPENED_SELECTOR, ISSUE_TIMELINE_ROW_SELECTOR, `${moduleClass('IssueBodyHeader', 'actionsSection')} > [class*="TooltipV2-Tooltip"]`,
+        '[data-testid="issue-comments-header"] [class*="TooltipV2-Tooltip"]',
+        '[data-testid="sticky-sidebar"] [class*="emptyText"]', ISSUE_FIELD_VALUE_SELECTOR, ISSUE_STATUS_PLACEHOLDER_SELECTOR,
+        ISSUE_MILESTONE_DESCRIPTION_SELECTOR, ISSUE_LINKED_RELEASE_LABEL_SELECTOR,
+        moduleClass('DevelopmentSection', 'developmentHelpText'), `${moduleClass('DevelopmentSection', 'developmentHelpText')} > span`, moduleClass('HeaderParentTitle', 'parentLabel'), '[data-testid="sticky-sidebar"] p.f6.fgColor-muted',
+        // プロジェクトのフィールドの開閉ボタンのツールチップ
+        `${moduleClass('ProjectItemSectionView', 'statusFieldContainer')} > [class*="TooltipV2-Tooltip"]`
+      ]
+    },
     // ブランチの比較・PR作成画面（/compare）。見出しの下の説明文、マージできるかどうかの案内、
     // ブランチの選択ボタンのラベル（「base:」「compare:」）だけを許可する。説明文は途中に
     // <button>（compare across forks）を含む。ブランチの選択ボタンはroleのない<summary>で、
@@ -1553,6 +1703,14 @@
   };
 
   const PATTERN_EXTRA_EXCLUDE_SELECTOR = [
+    // リポジトリSettings > Collaborators and teamsの一覧の、ユーザー・チームの表示名
+    { pattern: ACCESS_PATH, selectors: ['#repository-access-table .col-6 a:not([id^="mixed-role"])'] },
+    // コミットの詳細のコミットメッセージ（件名と本文）。全画面で翻訳対象になる<header>の中にある
+    { pattern: /^\/[^/]+\/[^/]+\/commit\/[0-9a-f]+/, selectors: ['[class*="commitMessageContainer"]'] },
+    // タグ・リリースの削除の確認ダイアログに出る、タグ名とリリース名
+    { pattern: /^\/[^/]+\/[^/]+\/(tags|releases)(\/|$)/, selectors: [':is([id^="delete_release"], [id^="delete-release"]) .flash strong'] },
+    // Actionsの実行の一覧の各行のワークフロー名
+    { pattern: /^\/[^/]+\/[^/]+\/actions(\/workflows\/[^/]+)?$/, selectors: ['[class*="MainContent__"] strong'] },
     // PRのアーティファクト画面の切り替えボタンに表示されるアーティファクト名。「Switcher__」は
     // ViewSwitcher__などほかの画面の固定UIにも一致しうるため、この画面に限る
     {
@@ -1592,7 +1750,7 @@
     // 依存元の一覧の見出しに出る、選択中のパッケージ名
     { pattern: /^\/[^/]+\/[^/]+\/network\/dependents$/, selectors: ['#dependents > p[role="status"] > strong'] },
     // リポジトリの保存済みIssueビューの一覧。各ビューの説明はユーザーが付けた文言
-    { pattern: /^\/[^/]+\/[^/]+\/issues\/views$/, selectors: ['[class*="viewDescription__"]'] },
+    { pattern: /^\/[^/]+\/[^/]+\/issues\/views$/, selectors: [moduleClass('RepositoryViews', 'viewDescription')] },
     // 予算一覧の各行の範囲名（アカウント名・Organization名・リポジトリ名）。製品名はspanのNamePartで対象のまま
     { pattern: BILLING_BUDGETS_PATH, selectors: ['strong[class*="NamePart__"]'] },
     // Billing概要の使用量の表に並ぶリポジトリ名。現在は許可リスト外の<span>だが、表が aria-label 付きの
@@ -1612,10 +1770,11 @@
       selectors: ['#org-level-repository-menu-list']
     },
     // セキュリティアドバイザリーのCVSS計算機にある各指標の説明ダイアログ。CVSS仕様書の長い定義文の
-    // 中で、値の名前（<strong>Network</strong>等）だけが辞書に一致して訳され、英語の文と混ざるため除外する
+    // 中で、値の名前（<strong>Network</strong>等）だけが辞書に一致して訳され、英語の文と混ざるため除外する。
+    // 詳細画面のCVSS v4の説明（h5で区切ったダイアログ）も、同じ理由で除外する
     {
       pattern: /^\/[^/]+\/[^/]+\/security\/advisories(\/|$)/,
-      selectors: ['severity-selection-next .Overlay-body li']
+      selectors: ['severity-selection-next .Overlay-body li', '.Overlay-body:has(> h5)']
     },
     // プロジェクトコピーのオーナー候補は、許可リストにあるbutton等で描画されても翻訳しない
     {
@@ -1932,6 +2091,8 @@
     if (!link) return false;
     // リポジトリトップのサイドバーで、リリース名と同じリンクの中に入る「Latest」のバッジ。固定文言
     if (el.closest(LATEST_RELEASE_LABEL_SELECTOR)) return false;
+    // イシュー詳細の右の欄で、マイルストーン・リリースの名前と同じリンクの中に入る固定の文言
+    if (el.closest(`${ISSUE_MILESTONE_DESCRIPTION_SELECTOR}, ${ISSUE_LINKED_RELEASE_LABEL_SELECTOR}`)) return false;
     // パルスの要約の「1,864 additions and 2,243 deletions」。リンク先は比較画面だが、表示は件数と固定の語だけ
     if (link.matches('.lines-changed')) return false;
     // リポジトリトップのサイドバーにある固定のページ内リンク（「Contributing」→#contributing-ov-file等）。
@@ -1949,6 +2110,14 @@
     // マイルストーンの一覧の「0 open」「2 closed」。リンク先がマイルストーンのため除外されてしまうが、表示は
     // 件数と固定の語だけ。マイルストーンの名前のリンクは別の場所にあり、保護したままにする
     if (/^\/[^/]+\/[^/]+\/milestones$/.test(currentPath()) && link.matches(MILESTONE_PROGRESS_SELECTOR)) return false;
+    // マイルストーンの詳細の「Open」「Closed」の切り替え。これもリンク先がマイルストーンになる
+    if (MILESTONE_PATH.test(currentPath()) && link.matches('[class*="stateFilters__"] a')) return false;
+    // コミットの詳細の「Browse files」、イシューの一覧の「contributing guidelines」、タグの一覧の「Notes」「Downloads」。
+    // リンク先はツリー・ファイル・リリースだが、表示は固定文言
+    if (link.matches(`${COMMIT_BROWSE_SELECTOR}, [data-testid="contributing-guidelines"]`)) return false;
+    if (/^\/[^/]+\/[^/]+\/tags$/.test(currentPath()) && link.matches(TAG_LINK_SELECTOR)) return false;
+    // Actionsの実行の詳細の左の欄の「Summary」。リンク先が実行自身のため、実行名と同じ扱いになってしまう
+    if (/^\/[^/]+\/[^/]+\/actions\/runs\/\d+(\/|$)/.test(currentPath()) && link.matches('a[class*="ActionList-ActionListContent"][href$="/actions/runs/' + currentPath().split('/')[5] + '"]')) return false;
     // コードスキャンのアラートの詳細の「View source」。リンク先がクエリのファイル（/blob/…）のため除外されてしまう。
     // 検出したファイル名のリンクは別の場所（.lh-default）にあり、保護したままにする
     if (CODE_SCANNING_PATH.test(currentPath()) && link.matches('.Box-header a.d-block.f6')) return false;
@@ -2797,9 +2966,15 @@
     '.form-checkbox > .note > span.Label--purple',
     '[class*="ProgressContainer__"] > span',
     'a.lines-changed > span',
+    // リポジトリSettings > Collaborators and teams。削除の確認文のユーザー名と、ロールの選択欄のGitHub Enterpriseの案内
+    '.js-profile-editable-form label > span.Label--purple',
+    ACCESS_REMOVED_NAME_SELECTOR,
+    'dialog[id^="permission-select"] .h5 > span.color-text-premium',
     ...['data-more-than-n-chars', 'data-min-chars', 'data-number-requirement', 'data-letter-requirement']
       .map((name) => `password-strength span[${name}]`)
   ].join(', ');
+  // 文の中に置かれた、中身のない<span>。イシュー詳細の開発欄の案内の末尾にあり、文としては無視する
+  const EMPTY_SENTENCE_SPAN_SELECTOR = `${moduleClass('DevelopmentSection', 'developmentHelpText')} > span:empty`;
   const INLINE_SPAN_SELECTOR = [
     ...['sm', 'md', 'lg', 'xl'].map((size) => `span.hide-${size}, span.d-none.d-${size}-inline`),
     'span.js-designated-user',
@@ -2998,7 +3173,7 @@
         // 手前の空白には訳文を書き込まず、その後ろのテキストノードから文を始める
         gaps[0] = [[]];
         afterLeadingControl = true;
-      } else if (child.nodeType !== Node.COMMENT_NODE) {
+      } else if (child.nodeType !== Node.COMMENT_NODE && !(child.nodeType === Node.ELEMENT_NODE && child.matches(EMPTY_SENTENCE_SPAN_SELECTOR))) {
         return;
       }
     }
@@ -3181,6 +3356,8 @@
 
   // 変数入りのキーを今の画面で使ってよいか
   function canUseVariableKey(source) {
+    // 「{count} issues」のような履歴用のキーは、イシューの履歴の行の中でだけ使う（findIssueTimelineKey）
+    if (ISSUE_TIMELINE_KEYS.has(source) || RELEASE_PEOPLE_KEYS.includes(source) || DATE_PICKER_TITLE_KEYS.includes(source)) return false;
     // 番号付きの変数（{app2}）も同じ制限にする。両方を含むキーは、両方の条件を満たす画面でだけ使う
     if (/\{app[2-9]?\}/.test(source) && !APP_SETTINGS_PATH.test(currentPath())) return false;
     if (/\{branch[2-9]?\}/.test(source) && !BRANCH_SUMMARY_PATH.test(currentPath())) return false;
@@ -3207,16 +3384,140 @@
   // 場所による制限と訳し分けを含めて辞書を引き、キーと訳文を返す。なければnull。1つのテキストノードにも、
   // 隣り合うテキストノードやインライン要素に分かれた文（translateMixedContent）にも使う。Reactは同じ文言を
   // 分けて描画することがあり、片方だけに制限をかけると、画面によって訳が変わってしまうため
+  // 短くてほかの画面では意味が決まらない語を、画面と場所を限って訳す。wordsは「画面の語→使う辞書のキー」で、
+  // 同じ語でもほかの画面と意味が違うときは、別のキーの訳を使う。PLACED_ONLY_KEYSの語は、ここに挙げた場所の外では訳さない
+  const PROFILE_PATH = /^\/[^/]+$/;
+  const COMMIT_AUTHOR_WORD_SELECTOR = '[class*="CommitAttributionContainer"] > span';
+  const ACTIONS_LIST_PATH = /^\/[^/]+\/[^/]+\/actions(\/workflows\/[^/]+)?$/;
+  const ACTIONS_EVENT_SELECTOR = '[class*="MainContent__"] [class*="flex-wrap"] > span';
+  const TAG_LINK_SELECTOR = 'ul.list-style-none > li > a.Link--muted';
+  const RELEASE_IMMUTABLE_SELECTOR = 'span:has(> .sr-only)';
+  const ADVISORY_PATH = /^\/[^/]+\/[^/]+\/security\/advisories(\/[^/]+)?$/;
+  // リリースのコントリビューターの要約（「A, B, and C」）。名前だけのキーはほかの文にも一致するので、この場所でだけ使う
+  const RELEASE_PEOPLE_SELECTOR = '.Box-footer .mt-2.color-fg-muted';
+  const RELEASE_PEOPLE_KEYS = ['{user}, {user2}, and {user3}', '{user} and {user2}'];
+  const sameWords = (...words) => Object.fromEntries(words.map((word) => [word, word]));
+  const CALENDAR_WORDS = [
+    'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'Jan', 'Feb', 'Mar', 'Apr', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Mon', 'Wed', 'Fri'
+  ];
+  // 日付を選ぶカレンダー（マイルストーンの期限日など）の、曜日の見出しと「December 2026」。年月のキーは
+  // イシューのタイトルなどにも一致しうるので、カレンダーの見出しでだけ使う
+  const DATE_PICKER_WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const DATE_PICKER_WEEKDAY_SELECTOR = '[role="dialog"] > [role="grid"] > [role="row"] > [role="columnheader"]';
+  const DATE_PICKER_TITLE_SELECTOR = '[role="dialog"] > [class*="title"]';
+  const DATE_PICKER_TITLE_KEYS = CALENDAR_WORDS.slice(0, 12).map((month) => `${month} {count}`);
+  const PLACED_WORDS = [
+    // リポジトリSettings > Collaborators and teams。ロールの「Write」は、編集欄のタブの「Write」と訳が違う
+    { pattern: ACCESS_PATH, selector: '#role-filter-menu-button', words: sameWords('Role') },
+    { pattern: ACCESS_PATH, selector: `#role-filter-menu-list, dialog[id^="permission-select"], ${ACCESS_BASE_ROLE_SELECTOR}`, words: { Write: 'Write role' } },
+    { pattern: /^/, selector: DATE_PICKER_WEEKDAY_SELECTOR, when: isDatePickerMonth, words: sameWords(...DATE_PICKER_WEEKDAYS) },
+    { pattern: /^\/[^/]+\/[^/]+\/commit\/[0-9a-f]+$/, selector: 'h1[class*="PageHeader-Title"]', words: sameWords('Commit') },
+    {
+      pattern: /^\/[^/]+\/[^/]+\/(commits?|pull\/\d+\/commits)(\/|$)/, selector: COMMIT_AUTHOR_WORD_SELECTOR,
+      words: sameWords('authored', 'committed', 'authored and', 'and')
+    },
+    { pattern: COMPARE_PATH, selector: COMPARE_COMMIT_SELECTOR, words: sameWords('authored', 'authored and') },
+    { pattern: /^\/[^/]+\/[^/]+\/tags$/, selector: TAG_LINK_SELECTOR, words: sameWords('Notes', 'Downloads') },
+    { pattern: /^\/[^/]+\/[^/]+\/(tags|releases)(\/|$)/, selector: RELEASE_IMMUTABLE_SELECTOR, words: sameWords('Immutable') },
+    { pattern: PULL_REQUEST_PATH, selector: '[data-testid="for-you-item-subtext"]', words: sameWords('merged', 'closed') },
+    {
+      pattern: PULL_REQUEST_PATH, selector: '[data-testid="comment-header-left-side-items"] [class*="HeaderMutedText"]',
+      words: { ...sameWords('approved', 'requested changes', 'left a comment'), commented: 'left a comment' }
+    },
+    { pattern: ISSUE_LIST_PATH, selector: '[class*="issueMetadata__"] > span', words: sameWords('opened') },
+    {
+      pattern: /^\/[^/]+\/[^/]+\/issues$/, selector: '.col-8 > span',
+      words: sameWords('If you have a bug or an idea, read the', 'contributing guidelines', 'before opening an issue.')
+    },
+    { pattern: /^\/[^/]+\/[^/]+\/discussions\/\d+$/, selector: '#partial-discussion-header .color-fg-muted.my-1', words: sameWords('announced in') },
+    { pattern: /^\/[^/]+\/[^/]+\/discussions\/\d+$/, selector: '.participation-more', words: sameWords('and others') },
+    { pattern: /^\/[^/]+\/[^/]+\/discussions\/\d+$/, selector: '.State', words: sameWords('Pinned') },
+    {
+      pattern: ACTIONS_LIST_PATH, selector: ACTIONS_EVENT_SELECTOR,
+      words: {
+        ...sameWords('Scheduled', 'Manually run', 'labeled', 'synchronize', 'completed'), opened: 'Opened', reopened: 'Reopened', closed: 'Closed', by: 'Run by'
+      }
+    },
+    { pattern: ADVISORY_PATH, selector: '.opened-by, .TableObject-item', words: sameWords('published', 'by') },
+    // CVSS v4の値。「Active」は設定の「有効」ではなく、ユーザーの関与が能動的という意味
+    { pattern: ADVISORY_PATH, selector: ADVISORY_METRIC_SELECTOR, words: { ...sameWords('Present', 'Passive'), Active: 'Active user interaction' } },
+    { pattern: /^\/[^/]+\/[^/]+\/network\/dependencies$/, selector: 'div:has(> relative-time)', words: sameWords('for commit') },
+    // 「2k followers」のように件数を略したときは、数を含むキーに一致しない
+    { pattern: PROFILE_PATH, selector: `${PROFILE_FOLLOW_SELECTOR}, a[href$="/followers"]`, words: sameWords('followers') },
+    { pattern: PROFILE_PATH, selector: 'h2', words: sameWords('Pinned') },
+    { pattern: PROFILE_PATH, selector: '.js-yearly-contributions .float-right', words: sameWords('Less', 'More') },
+    { pattern: PROFILE_PATH, selector: '.wb-break-word', words: sameWords('Contributed to') },
+    { pattern: PROFILE_PATH, selector: '.ContributionCalendar-label, .contribution-activity h3', words: sameWords(...CALENDAR_WORDS) }
+  ];
+  const PLACED_ONLY_KEYS = new Set([
+    'Role', 'Write role',
+    'Commit', 'authored', 'authored and', 'Notes', 'Downloads', 'Immutable', 'If you have a bug or an idea, read the', 'contributing guidelines',
+    'before opening an issue.', 'announced in', 'and others', 'Scheduled', 'Manually run', 'labeled', 'synchronize', 'Opened', 'Run by', 'published', 'for commit', 'Present', 'Passive', 'Active user interaction',
+    'followers', 'Pinned', 'Less', 'More', 'Contributed to', ...CALENDAR_WORDS,
+    ...DATE_PICKER_WEEKDAYS
+  ]);
+
+  // 画面の語（key）に、別のキー（dictKey）の訳を使うときの訳文。ユーザーがその項目を「英語のまま表示する」にすると、
+  // 訳文はdictKeyと同じ文字になる。dictKeyは画面にない文字のことがある（「Write」→「Write role」）ので、元の語を返す
+  function translateAs(key, dictKey, dict) {
+    if (!dict[dictKey]) return null;
+    return { dictKey, translation: dict[dictKey] === dictKey ? key : dict[dictKey], exact: true };
+  }
+
+  // elが、日付を選ぶカレンダーの1か月分の中にあるか。年月の見出しと並ぶ表の列が、7つの曜日だけのものをカレンダーとみなし、
+  // ユーザーが列名を付ける表と区別する。先に訳した曜日があっても判定できるように、訳す前の文字を使う
+  function isDatePickerMonth(el) {
+    const headers = el.closest('[role="dialog"]')?.querySelectorAll(':scope > [role="grid"] > [role="row"] > [role="columnheader"]') ?? [];
+    const names = new Set([...headers].map((header) => normalizeText([...mixedTextNodes(header)].map(originalText).join(''))));
+    return headers.length === 7 && DATE_PICKER_WEEKDAYS.every((day) => names.has(day));
+  }
+
+  function lookupPlacedWord(key, el, dict) {
+    const rule = PLACED_WORDS.find(({ pattern, selector, words, when }) =>
+      Object.hasOwn(words, key) && pattern.test(currentPath()) && el.closest(selector) && (!when || when(el)));
+    return rule ? translateAs(key, rule.words[key], dict) : null;
+  }
+
   function findEntry(key, raw, el, dict) {
+    if (ACCESS_PATH.test(currentPath())) {
+      // ユーザー名だけの行は、辞書の語と同じ名前でも訳さない（「{user} • Collaborator」の行だけを訳す）
+      if (el.matches(ACCESS_MEMBER_SELECTOR) && !key.includes(' • ')) return null;
+      // 削除の確認文の中の名前。要素ごと除外すると文全体も訳されなくなるため、名前だけを引かないようにする
+      if (el.matches(ACCESS_REMOVED_NAME_SELECTOR)) return null;
+    }
     const isCodeScanning = CODE_SCANNING_PATH.test(currentPath());
     const isDiscussionRow = DISCUSSION_LIST_PATH.test(currentPath()) && Boolean(el.closest(DISCUSSION_ROW_SELECTOR));
     const isPullRequest = PULL_REQUEST_PATH.test(currentPath());
+    const timelineRow = ISSUE_PATH.test(currentPath()) ? el.closest(ISSUE_TIMELINE_ROW_SELECTOR) : null;
+    if (timelineRow) {
+      if (el.closest(ISSUE_TIMELINE_NAME_SELECTOR)) return null;
+      const found = lookupIssueTimeline(key, raw, timelineRow, dict);
+      if (found) return found;
+    }
+    const placed = lookupPlacedWord(key, el, dict);
+    if (placed) return placed;
+    // PRの上部の「<ユーザー名> merged in <コミット>」。「マージ:」の後にコミットが続くので、「in」は空白にする
+    if (isPullRequest && key === 'in' && dict.merged && el.closest('[data-testid="for-you-item-subtext"]')) {
+      return { dictKey: 'merged', translation: dict.merged === 'merged' ? key : ' ', exact: true };
+    }
+    if (PLACED_ONLY_KEYS.has(key)) return null;
+    const placedKeys = /^\/[^/]+\/[^/]+\/releases(\/|$)/.test(currentPath()) && el.closest(RELEASE_PEOPLE_SELECTOR) ? RELEASE_PEOPLE_KEYS :
+      el.matches(DATE_PICKER_TITLE_SELECTOR) && isDatePickerMonth(el) ? DATE_PICKER_TITLE_KEYS : [];
+    if (placedKeys.length) {
+      const entries = Object.fromEntries(placedKeys.filter((name) => dict[name]).map((name) => [name, dict[name]]));
+      const found = globalThis.GitHubUITranslator.findTranslation(entries, key, raw);
+      if (found) return found;
+    }
     if (isPullRequest && el.closest(PULL_DESCRIPTION_AUTHOR_SELECTOR)) {
       // 「Created」「by」が別々の要素になっている。「作成日時」「作成者:」と訳すと「Last edited by」と合わないので、
       // 前の語を「Created by」全体の訳にして、「by」は空白にする
       const label = { Created: 'Created by', 'Last edited': 'Last edited by' }[key];
-      if (label && dict[label]) return { dictKey: label, translation: dict[label], exact: true };
-      if (key === 'by' && dict['Created by'] && dict['Last edited by']) return { dictKey: 'Created by', translation: ' ', exact: true };
+      if (label && dict[label]) return translateAs(key, label, dict);
+      if (key === 'by' && dict['Created by'] && dict['Last edited by']) {
+        const isEdited = [...mixedTextNodes(el.closest(PULL_DESCRIPTION_AUTHOR_SELECTOR))].some((node) => normalizeText(originalText(node)) === 'Last edited');
+        const dictKey = isEdited ? 'Last edited by' : 'Created by';
+        return { dictKey, translation: dict[dictKey] === dictKey ? key : ' ', exact: true };
+      }
     }
     // ブランチ名の横のツールチップには、ブランチ名も入る。Gitのブランチ名には半角スペースを使えないので、半角スペースを
     // 含む文言（「Update branch」）だけを訳す。全角スペースなどは使えるので、空白をそろえる前の文字で判定する
@@ -3230,12 +3531,19 @@
     if (PULL_STATUS_WORDS.has(key) && !(isPullRequest && el.closest(PULL_STATUS_SELECTOR))) return null;
     if (COMPARE_COUNT_WORDS.has(key) && !(COMPARE_PATH.test(currentPath()) && el.closest(COMPARE_COUNT_SELECTOR))) return null;
     if (key === 'committed' && !(COMPARE_PATH.test(currentPath()) && el.closest(COMPARE_COMMIT_SELECTOR))) return null;
+    // イシューのフィールドの欄には、選んだ値（ユーザーが決めた選択肢）も同じ場所に入る。選んでいないときの表示だけを訳す。
+    // 選択肢の名前が「Choose an option」のことも、「Enter text…」と入力された値のこともあるので、文字だけでなく構造でも見分ける。選んでいないときの表示は欄の
+    // 直下に入り、選んだ値はトークンの中に入るか、欄に「hasValue」のクラスが付く
+    if (el.closest(ISSUE_FIELD_VALUE_SELECTOR) &&
+      !(ISSUE_FIELD_PLACEHOLDERS.has(key) && el.matches(ISSUE_FIELD_VALUE_SELECTOR) && !el.matches('[class*="hasValue"]'))) return null;
     if (LIST_ROW_WORDS.has(key) && !el.closest(LIST_ROW_WORD_SELECTOR)) return null;
+    // 最近pushしたブランチの案内と同じ形の、ほかの通知の文字は訳さない。中のボタンは、ほかの場所と同じように扱う
+    if (PUSH_NOTICE_PATH.test(currentPath()) && !key.startsWith('had recent pushes ') && el.closest(PUSH_NOTICE_SELECTOR) && !el.closest('button, a')) return null;
     if (DISCUSSION_ROW_WORDS.has(key) && !isDiscussionRow) return null;
     if (NOTIFICATION_REASONS.has(key) && !el.closest(NOTIFICATION_REASON_SELECTOR)) return null;
     if (key === 'or' && !el.closest(OR_SEPARATOR_SELECTOR)) return null;
     if (PULSE_WORDS.has(key) && !(BRANCH_SUMMARY_PATH.test(currentPath()) && el.closest(PULSE_WORD_SELECTOR)) &&
-      !(key === 'opened' && ((isPullRequest && el.closest(PULL_HEADER_SELECTOR)) || el.closest(LIST_ROW_TIMESTAMP_SELECTOR) || el.closest(LIST_ROW_WORD_SELECTOR) || (isCodeScanning && el.closest(CODE_SCANNING_ROW_SELECTOR))))) return null;
+      !(key === 'opened' && ((isPullRequest && el.closest(PULL_HEADER_SELECTOR)) || (ISSUE_PATH.test(currentPath()) && el.closest(ISSUE_BODY_OPENED_SELECTOR)) || el.closest(LIST_ROW_TIMESTAMP_SELECTOR) || el.closest(LIST_ROW_WORD_SELECTOR) || (isCodeScanning && el.closest(CODE_SCANNING_ROW_SELECTOR))))) return null;
     if (CODE_SCANNING_ROW_WORDS.has(key) && !(isCodeScanning && el.closest(CODE_SCANNING_ROW_SELECTOR)) &&
       !(key === 'in' && isDiscussionRow)) return null;
     if (CODE_SCANNING_LABEL_WORDS.has(key) && !(isCodeScanning && el.closest(CODE_SCANNING_LABEL_SELECTOR))) return null;
@@ -3249,7 +3557,7 @@
     const sameLabel = key === 'Dismiss alert' && el.closest('.flash') ? 'Dismiss' :
       key === 'Dismiss' && isCodeScanning && el.closest('[class*="Dialog-Footer"]') ? 'Dismiss alert' :
         key === 'in' && isDiscussionRow ? 'Category:' : null;
-    if (sameLabel) return dict[sameLabel] ? { dictKey: sameLabel, translation: dict[sameLabel], exact: true } : null;
+    if (sameLabel) return translateAs(key, sameLabel, dict);
     if (/^\/pulls(\/|$)/.test(currentPath()) && el.matches(PULL_INBOX_ROW_META_SELECTOR) && !key.startsWith('•')) return null;
     if (PERMISSION_COUNT_WORDS.has(key) && !el.closest(PERMISSION_COUNT_SELECTOR) &&
       !(key === 'selected' && isCodeScanning && el.closest(CODE_SCANNING_SELECTED_SELECTOR))) return null;
@@ -3257,7 +3565,70 @@
     // 設定のオン・オフの「オン」と訳さない
     if (key === 'On' && BRANCH_SUMMARY_PATH.test(currentPath())) return null;
     if (isRenamedNotificationFilter(key, el)) return null;
+    // イシューの履歴の行の外では、「added」「to」のような履歴用のキーを使わない
+    if (ISSUE_TIMELINE_KEYS.has(key)) return null;
     return globalThis.GitHubUITranslator.findTranslation(dict, key, raw, canUseVariableKey);
+  }
+
+  // イシューの履歴の1行の中の語。同じ語でも、ほかの画面や行の種類によって意味が違うものは、別のキーの訳を使う
+  // 履歴の行が、プロジェクトのステータスの変更か。行の文は「moved this from …」か「moved this to」で始まる。
+  // 先に訳した部分があっても判定できるように、訳す前の文字を使う
+  function isStatusChangeRow(row) {
+    return [...row.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && /^moved this (from|to)( |$)/.test(normalizeText(originalText(node))));
+  }
+
+  function lookupIssueTimeline(key, raw, row, dict) {
+    if (key === 'assigned') return translateAs(key, 'Assigned:', dict);
+    if (key === 'in') return translateAs(key, row.querySelector('[class*="closerLink"]') ? 'Closed by:' : 'Project:', dict);
+    // プロジェクトのステータスの変更。「moved this from Backlog to 」「In progress in 」のように、ユーザーが決めた
+    // ステータスの名前が固定の語と同じテキストに入る。名前は空白も含めて原文のまま残すので、keyではなくrawから取り出す
+    const [, text] = globalThis.GitHubUITranslator.splitEdgeSpaces(raw, false);
+    const nameIn = (pattern) => (text.match(pattern) ?? key.match(pattern))?.[1];
+    // 名前が「by moving to Done」のように固定の語と同じ形でも取り違えないよう、先に行の種類を見分ける
+    if (isStatusChangeRow(row)) {
+      const from = nameIn(/^moved this from (.+) to$/);
+      if (from) {
+        if (!dict['moved this from'] || !dict.to) return null;
+        return { dictKey: ['moved this from', 'to'], translation: `${dict['moved this from']} ${from} ${dict.to}`, exact: true };
+      }
+      const status = nameIn(/^(.+) in$/);
+      const project = status && translateAs('in', 'Project:', dict);
+      if (status) return project && { ...project, translation: `${status} ${project.translation}` };
+    } else {
+      const closing = nameIn(/^by moving to (.+)$/);
+      if (closing) return dict['by moving to'] ? { dictKey: 'by moving to', translation: `${dict['by moving to']} ${closing}`, exact: true } : null;
+    }
+    return lookupIssueMentions(key, dict) || findIssueTimelineKey(key, raw, dict);
+  }
+
+  function findIssueTimelineKey(key, raw, dict) {
+    const found = globalThis.GitHubUITranslator.findTranslation(dict, key, raw, (source) => ISSUE_TIMELINE_KEYS.has(source));
+    return found && ISSUE_TIMELINE_KEYS.has(found.dictKey) ? found : null;
+  }
+
+  // 区切りごとに引いた訳が、すべて原文と同じか（「英語のまま表示する」の項目だけか）。foundのうち区切りの位置はnull
+  function isKeptAsIs(parts, found) {
+    return found.every((entry, i) => !entry || entry.translation === parts[i]);
+  }
+
+  // 「mentioned this in 1 pull request, 2 issues and 3 commits」と、同じ形の件数だけのボタン。種類の組み合わせが
+  // 多いので、区切りごとに引いてつなぐ。1つでも訳がなければ、全体を原文のまま残す
+  function lookupIssueMentions(key, dict) {
+    const match = key.match(/^(mentioned this in )?([0-9][0-9,]* (?:pull request|issue|commit)s?(?:(?:, | and )[0-9][0-9,]* (?:pull request|issue|commit)s?)*)$/);
+    if (!match) return null;
+    const parts = match[2].split(/(, | and )/);
+    const found = parts.map((part, i) => (i % 2 ? null : globalThis.GitHubUITranslator.findTranslation(dict, part, part)));
+    const prefix = match[1] ? ['mentioned this in'] : [];
+    const words = [...prefix, ...(parts.includes(' and ') ? ['and'] : [])];
+    if (words.some((word) => !dict[word]) || found.some((entry, i) => i % 2 === 0 && !entry?.translation)) return null;
+    // つなぎの「and」も、Alt+クリックで編集できるようにする
+    const dictKey = [...new Set([...prefix, ...parts.flatMap((part, i) => (i % 2 ? (part === ' and ' ? ['and'] : []) : [found[i].dictKey]))])];
+    // すべて「英語のまま表示する」の項目なら、区切りの記号も含めて原文のまま残す
+    if (words.every((word) => dict[word] === word) && isKeptAsIs(parts, found)) return { dictKey, translation: key, exact: true };
+    const isCompact = ['ja', 'zh-CN', 'zh-TW'].includes(activeSettings?.language);
+    const [comma, and] = [isCompact ? '、' : ', ', isCompact && dict.and !== 'and' ? dict.and : ` ${dict.and} `];
+    const list = parts.map((part, i) => (i % 2 ? (part === ', ' ? comma : and) : found[i].translation)).join('');
+    return { dictKey, translation: match[1] ? `${dict['mentioned this in']} ${list}` : list, exact: true };
   }
 
   // PRの状態のカードの「2 failing, 1 pending」「15 of 16 checks successful. 1 failing check」「1 failing. Expand checks」。
@@ -3267,9 +3638,11 @@
     const parts = key.split(/(, |\. )/);
     const found = parts.map((part, i) => (i % 2 ? null : findEntry(part, part, el, dict)));
     if (found.some((entry, i) => i % 2 === 0 && !entry?.translation)) return null;
+    const dictKey = found.filter(Boolean).map((entry) => entry.dictKey);
+    if (isKeptAsIs(parts, found)) return { dictKey, translation: key, exact: true };
     const separators = { ja: ['、', '。'], 'zh-CN': ['，', '。'], 'zh-TW': ['，', '。'] }[activeSettings?.language] || [', ', '. '];
     const translation = parts.map((part, i) => (i % 2 ? separators[part === ', ' ? 0 : 1] : found[i].translation)).join('');
-    return { dictKey: found.filter(Boolean).map((entry) => entry.dictKey), translation, exact: true };
+    return { dictKey, translation, exact: true };
   }
 
   // マージ欄の "3 in progress, 1 queued, 1 successful checks." の訳を引く。「checks」は最後だけに付くので、
@@ -3280,8 +3653,10 @@
     const parts = match[1].split(', ').map((part) => `${part} ${part.startsWith('1 ') ? 'check' : 'checks'}`);
     const found = parts.map((part) => findEntry(part, part, el, dict));
     if (found.some((entry) => !entry?.translation)) return null;
+    const dictKey = found.map((entry) => entry.dictKey);
+    if (isKeptAsIs(parts, found)) return { dictKey, translation: key, exact: true };
     const [comma, period] = { ja: ['、', '。'], 'zh-CN': ['，', '。'], 'zh-TW': ['，', '。'] }[activeSettings?.language] || [', ', '.'];
-    return { dictKey: found.map((entry) => entry.dictKey), translation: found.map((entry) => entry.translation).join(comma) + (match[2] && period), exact: true };
+    return { dictKey, translation: found.map((entry) => entry.translation).join(comma) + (match[2] && period), exact: true };
   }
 
   // PRの画面の、複数の状態や件数をつないだ文の訳を引く。1つのテキストノードにも、分かれたテキストノードにも使う
@@ -3299,6 +3674,10 @@
     if (found) return found;
     const counts = lookupPullCounts(key, el, dict);
     if (counts) return counts;
+    // ファイル表示の「122 lines (77 loc) · 6.15 KB」。サイズは小数と単位を含むので、行数の部分だけを訳す
+    const size = el.closest(BLOB_SIZE_SELECTOR) && key.match(/^(.+ loc\)) · (.+)$/);
+    const lines = size && findEntry(size[1], size[1], el, dict);
+    if (lines) return { ...lines, translation: `${lines.translation} · ${size[2]}`, exact: true };
     // リリース作成画面のTargetボタンは固定ラベルとユーザーが選択したブランチ名を
     // 1つの文字列（例: "Target: main"）に結合する。完全一致の原則を保ちつつ、
     // 用途を限定して固定の接頭辞だけを訳し、選択値は原文のまま保持する
@@ -3952,6 +4331,19 @@
           }
           continue;
         }
+        // イシューのフィールドの値は、欄に「hasValue」のクラスがあるかで訳すかどうかが決まる。文字のフィールドに、
+        // 未入力のときの文言（「Enter text…」）と同じ文字を入力すると、文字は変わらずクラスだけが変わる
+        if (mutation.attributeName === 'class' && element.matches(ISSUE_FIELD_VALUE_SELECTOR)) {
+          queueRestore(element);
+          addPendingRoot(element);
+        }
+        // 候補の名前は、アバターが付いているかで訳すかどうかが決まる。アバターが後から付いたり消えたりしたら、候補ごと引き直す
+        const option = element?.closest('[role="option"]');
+        if (option && (mutation.type === 'attributes' ? element.localName === 'img' :
+          [...mutation.addedNodes, ...mutation.removedNodes].some((node) => node instanceof Element && (node.matches('img') || node.querySelector('img'))))) {
+          queueRestore(option);
+          addPendingRoot(option);
+        }
         // <a><span>…</span></a> の内側や除外対象のcodeだけが変わった場合も、
         // 最寄りの許可リスト要素からの走査では届かない外側の文を引き直す。
         for (let el = element; el; el = el.parentElement) {
@@ -3982,6 +4374,14 @@
         if (description) {
           queueRestore(description);
           addPendingRoot(description);
+        }
+        // PRの説明欄の「Created」「by」と、イシューの履歴の行の語は、隣の文字によって使う訳が決まる。一部だけが
+        // 書き換わっても（「Created」→「Last edited」）、変わっていない隣の語を含めて全体を原文に戻し、引き直す
+        const phrase = PULL_REQUEST_PATH.test(currentPath()) ? element?.closest(PULL_DESCRIPTION_AUTHOR_SELECTOR) :
+          ISSUE_PATH.test(currentPath()) ? element?.closest(ISSUE_TIMELINE_ROW_SELECTOR) : null;
+        if (phrase) {
+          queueRestore(phrase);
+          addPendingRoot(phrase);
         }
         // プロフィールへのリンクは、全体の文字がユーザー名と一致するかで訳すかどうかが決まる。追加された要素自身が
         // 走査の起点になる場合（<strong>など）も、リンク全体を引き直す
