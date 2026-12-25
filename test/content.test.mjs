@@ -20,6 +20,56 @@ const REPO_URL = 'https://github.com/octo/repo';
 let page;
 afterEach(() => page?.close());
 
+describe('Repository navigation label width', () => {
+  const tab = '<a data-tab-item="discussions" href="/octo/repo/discussions">' +
+    '<span data-component="text" data-content="Discussions">Discussions</span></a>';
+  const dict = { Discussions: '讨论', Insights: '洞察' };
+
+  it('keeps the bold sizing label in sync and restores it when the link leaves navigation', async () => {
+    page = await loadPage({ url: REPO_URL, dict, body: `<nav>${tab}</nav><div class="markdown-body"></div>` });
+    const label = page.document.querySelector('span');
+    assert.equal(label.textContent, '讨论');
+    assert.equal(label.dataset.content, '讨论');
+
+    label.dataset.content = 'Discussions';
+    await page.settle();
+    assert.equal(label.dataset.content, '讨论');
+
+    label.textContent = 'Insights';
+    label.dataset.content = 'Insights';
+    await page.settle();
+    assert.equal(label.textContent, '洞察');
+    assert.equal(label.dataset.content, '洞察');
+
+    page.document.querySelector('.markdown-body').append(label.parentElement);
+    await page.settle();
+    assert.equal(label.textContent, 'Insights');
+    assert.equal(label.dataset.content, 'Insights');
+  });
+
+  it('preserves an attribute updated by the page before the label is moved', async () => {
+    page = await loadPage({ url: REPO_URL, dict, body: `<nav><div>${tab}</div></nav><main></main>` });
+    const label = page.document.querySelector('span');
+    label.dataset.content = 'Custom';
+    page.document.querySelector('main').append(page.document.querySelector('nav > div'));
+    await page.settle();
+    assert.equal(label.textContent, 'Discussions');
+    assert.equal(label.dataset.content, 'Custom');
+  });
+
+  it('leaves unrelated attributes, mismatched labels and user content alone', async () => {
+    page = await loadPage({
+      url: REPO_URL, dict,
+      body: `<nav>${tab.replace('data-content="Discussions"', 'data-content="Insights"')}` +
+        '<span data-component="text" data-content="Discussions">Discussions</span></nav>' +
+        `<div class="markdown-body"><nav>${tab}</nav></div>`
+    });
+    const labels = [...page.document.querySelectorAll('span')];
+    assert.deepEqual(labels.map((label) => label.dataset.content), ['Insights', 'Discussions', 'Discussions']);
+    assert.deepEqual(labels.map((label) => label.textContent), ['讨论', '讨论', 'Discussions']);
+  });
+});
+
 describe('基本の翻訳', () => {
   it('許可リスト要素内の完全一致したテキストを翻訳する', async () => {
     page = await loadPage({ url: REPO_URL, dict: DICT, body: '<nav><a id="a" href="/octo/repo">Code</a></nav>' });
