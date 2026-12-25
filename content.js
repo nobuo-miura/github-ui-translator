@@ -2279,7 +2279,7 @@
   const writtenTexts = new WeakMap(); // テキストノード -> 書き込んだ（処理済みの）値
   const writtenAttributes = new WeakMap(); // 要素 -> Map(属性名・'value' -> { written, original })
   // 上の記録を持ちうる要素（translateElementが書き換える属性）
-  const WRITTEN_ATTRIBUTE_SELECTOR = '[aria-label], [placeholder], [data-confirm], [title], input';
+  const WRITTEN_ATTRIBUTE_SELECTOR = '[aria-label], [placeholder], [data-confirm], [title], input, span[data-component="text"][data-content]';
   // 全文で処理したノードをDOM順に記録する。自己マッピングや訳文と原文が同じ部分も、
   // 全文の一致が外れたときに個別翻訳の対象に戻すため、書き換えの有無にかかわらず保持する。
   const mixedWrites = new WeakMap(); // 要素 -> { entries, children, inlineParents }
@@ -3427,6 +3427,17 @@
     if (el instanceof Element && el.localName === 'relative-time') fixNarrowRelativeTime(el);
   }
 
+  // Primer measures a hidden semibold copy of the label when sizing repository tabs.
+  function syncTabLabel(node) {
+    const label = node.parentElement;
+    if (!label?.hasAttribute('data-content') || label.childNodes.length !== 1 ||
+        !label.matches('nav a[data-tab-item] > span[data-component="text"]')) return;
+    const original = singleOriginals.get(node);
+    if (label.getAttribute('data-content') !== original || !isOwnText(node)) return;
+    label.setAttribute('data-content', node.nodeValue);
+    rememberAttribute(label, 'data-content', node.nodeValue, original);
+  }
+
   function translateElement(el, dict) {
     // 見出しごと除外すると中のツールチップも訳されなくなるため、aria-labelだけを対象から外す
     if (!el.matches(`${USER_MENU_HEADING_SELECTOR}, ${LIST_VIEW_ITEM_SELECTOR}, ${PULL_CHECK_ROW_SELECTOR}`)) translateAttribute(el, 'aria-label', dict);
@@ -3542,6 +3553,7 @@
       if (replacement !== textNode.nodeValue) {
         singleOriginals.set(textNode, textNode.nodeValue);
         setNodeValue(textNode, replacement);
+        syncTabLabel(textNode);
       }
       trackTextNode(textNode, dictKey);
     }
@@ -3927,6 +3939,11 @@
       if (isPaused() || reloadPendingPath !== null) return;
       for (const mutation of mutations) {
         const element = mutation.type === 'characterData' ? mutation.target.parentElement : mutation.target;
+        if (mutation.attributeName === 'data-content') {
+          const label = element.firstChild;
+          if (singleOriginals.has(label) && !isExcludedElement(element)) syncTabLabel(label);
+          continue;
+        }
         // 同じボタンで確認文だけが差し替わる場合もある。ページ側の変更なので、前回の訳の記録を外す
         if (mutation.attributeName === 'data-confirm') {
           writtenAttributes.get(element)?.delete('data-confirm');
@@ -4088,7 +4105,7 @@
       childList: true,
       subtree: true,
       characterData: true,
-      attributeFilter: ['class', 'data-confirm']
+      attributeFilter: ['class', 'data-confirm', 'data-content']
     });
 
     // 初回やリロードの取り消し後に、監視を始めていないhydration待ちパーシャルも拾う
