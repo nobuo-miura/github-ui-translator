@@ -2208,6 +2208,8 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
         <div class="d-flex gap-2"><a class="d-none d-lg-flex linkButton__rBg5F1" href="/octo-org/demo/commits/main/"><span><span id="commits" class="fgColor-default">1,094 Commits</span></span></a>
         <div class="d-flex d-lg-none"><a href="/octo-org/demo/commits/main/"><svg></svg></a>${tooltip('tip', '1 Commit')}</div></div></div>
         <div class="SidebarSection-module_TOhNLG_moreLink"><a href="/octo-org/demo/releases"><span id="releases">+ 29 releases</span></a></div>
+        ${[['seconds', '36 seconds'], ['second', '1 second'], ['minutes', '5 minutes'], ['minute', '1 minute'], ['hours', '2 hours'], ['hour', '1 hour']].map(([id, time]) => `<div class="prc-Flash-Flash-x RecentlyTouchedBranches-module_x_Flash"><div class="RecentlyTouchedBranches-module_x_Box" id="push-${id}"><svg></svg><a class="text-bold branch" href="/octo-org/demo/tree/Release">Release</a> had recent pushes ${time} ago</div><a data-component="LinkButton" href="/octo-org/demo/compare/Release?expand=1"><span>Compare &amp; pull request</span></a></div>`).join('')}
+        <div class="prc-Flash-Flash-x"><div id="push-other">had recent pushes 1 hour ago</div></div>
         <button id="star" aria-label="Star octo-org/demo"></button><button id="unstar" aria-label="Unstar octo-org/demo"></button>
         <button id="pin" aria-label="Pin octo-org/demo"></button><button id="unpin" aria-label="Unpin octo-org/demo"></button>
         <button id="sponsor" aria-label="Sponsor octo-org/demo"></button><a id="fork" aria-label="Fork your own copy of octo-org/demo" href="/octo-org/demo/fork"></a>
@@ -2221,7 +2223,30 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
         ['#one', 'Unwatch: All Activity in {owner}/{repo}. 1 user is watching this repository. Click to change subscription settings.', NWO],
         ['#some', `Watch: Participating in {owner}/{repo}. {count} ${WATCHING}`, { ...NWO, count: 0 }],
         ['#ignore', `Stop ignoring in {owner}/{repo}. {count} ${WATCHING}`, { ...NWO, count: 3 }]],
-      keeps: [['#message', 'Releases'], ['#author', 'Commits']]
+      keeps: [['#message', 'Releases'], ['#author', 'Commits'], ['#push-other', 'had recent pushes 1 hour ago']],
+      extra: (dict) => {
+        for (const [id, key, count] of [['seconds', '{count} seconds', 36], ['second', '1 second'], ['minutes', '{count} minutes', 5], ['minute', '1 minute'], ['hours', '{count} hours', 2], ['hour', '1 hour']]) {
+          assert.equal(flat(page.text(`#push-${id}`)), flat(`Release${fill(dict[`had recent pushes ${key} ago`], { count })}`), id);
+        }
+      }
+    },
+    {
+      name: 'プルリクエスト一覧の、最近pushしたブランチの案内', url: `${REPO}/pulls`,
+      body: `<div class="prc-Flash-Flash-x Flash__x"><div class="Box__x" id="push"><svg></svg><a class="text-bold" id="branch" href="/octo-org/demo/tree/Release">Release</a> had recent pushes 2 minutes ago</div><a data-component="LinkButton" href="/octo-org/demo/compare/Release?expand=1"><span id="compare">Compare &amp; pull request</span></a></div>`,
+      // 同じ見た目の、ほかの通知。クラス名が「Box」で終わっていても、ブランチへのリンクがあっても、ユーザーが付けた名前は訳さない
+      prepare: (document) => ['', 'Box__x', 'MessageBox__x', 'Other-module__Box__x'].forEach((name) => {
+        document.body.insertAdjacentHTML('beforeend', `<div class="prc-Flash-Flash-x"><div class="${name} notice">Release</div></div>
+          <div class="prc-Flash-Flash-x"><div class="${name}"><a href="/octo-org/demo/tree/main">main</a><span class="notice">Release</span></div></div>
+          <div class="prc-Flash-Flash-x"><div class="${name} notice2"><a href="/octo-org/demo/tree/main">main</a> Release</div></div>`);
+      }),
+      checks: [['#compare', 'Compare & pull request']],
+      keeps: [['#branch', 'Release']],
+      extra: (dict) => {
+        const texts = (selector) => [...page.document.querySelectorAll(selector)].map((el) => el.textContent.trim());
+        assert.deepEqual(texts('.notice'), Array(8).fill('Release'));
+        assert.deepEqual(texts('.notice2'), Array(4).fill('main Release'));
+        assert.equal(flat(page.text('#push')), flat(`Release${fill(dict['had recent pushes {count} minutes ago'], { count: 2 })}`));
+      }
     },
     {
       name: 'イシュー一覧', url: `${REPO}/issues`,
@@ -3447,6 +3472,25 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     visual.textContent = '';
     await page.settle();
     assert.equal(page.text('#name'), dict.Star);
+  });
+
+  it('最近pushしたブランチの案内は、比較ボタンが後から追加されても、時間だけが書き換わっても訳す', async () => {
+    const dict = bundled('ja');
+    const expected = (count) => flat(`Release${fill(dict['had recent pushes {count} minutes ago'], { count })}`);
+    for (const [path, flash, box] of [['', 'RecentlyTouchedBranches-module_x_Flash', 'RecentlyTouchedBranches-module_x_Box'], ['/pulls', 'Flash__x', 'Box__x']]) {
+      page = await loadPage({
+        url: `${REPO}${path}`, dict, settings: { language: 'ja' },
+        body: `<div class="prc-Flash-Flash-x ${flash}" id="flash"><div class="${box}" id="push"><a class="text-bold" href="/octo-org/demo/tree/Release">Release</a> had recent pushes 2 minutes ago</div></div>`
+      });
+      assert.equal(flat(page.text('#push')), expected(2));
+      page.document.querySelector('#flash').insertAdjacentHTML('beforeend', '<a data-component="LinkButton" id="compare" href="/octo-org/demo/compare/Release?expand=1"><span>Compare &amp; pull request</span></a>');
+      await page.settle();
+      assert.equal(page.text('#compare'), dict['Compare & pull request']);
+      page.document.querySelector('#push').lastChild.nodeValue = ' had recent pushes 3 minutes ago';
+      await page.settle();
+      assert.equal(flat(page.text('#push')), expected(3));
+      page.close();
+    }
   });
 
   it('隣の文字で訳が決まる語は、隣だけが書き換わっても引き直す', async () => {

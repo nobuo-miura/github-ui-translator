@@ -707,7 +707,13 @@
   const BILLING_BUDGETS_PATH = /^(\/organizations\/[^/]+)?\/settings\/billing\/budgets$/;
   const BILLING_NEW_BUDGET_PATH = /^(\/organizations\/[^/]+)?\/settings\/billing\/budgets\/new$/;
 
+  // リポジトリトップとプルリクエスト一覧に出る、最近pushしたブランチの案内（「<ブランチ名> had recent pushes 1 minute ago」）。
+  // クラス名は「Box」のような一般的な名前しか残らないことがあるので、ブランチへのリンクで見分け、訳すのもこの文だけにする
+  // （findEntry）。ブランチ名のリンクは、リンク先（/tree/…）で除外される
+  const PUSH_NOTICE_PATH = /^\/[^/]+\/[^/]+(\/tree\/.+|\/pulls)?$/;
+  const PUSH_NOTICE_SELECTOR = '[class*="prc-Flash-Flash"] > div:has(> a[href*="/tree/"])';
   const PATTERN_EXTRA_SELECTOR = [
+    { pattern: PUSH_NOTICE_PATH, selectors: [PUSH_NOTICE_SELECTOR] },
     // コミットの詳細。見出し、作成者の横の語、変更したファイルの数、大きなコミットの案内、コメント欄。コミットメッセージは対象外
     {
       pattern: /^\/[^/]+\/[^/]+\/commit\/[0-9a-f]+$/,
@@ -3531,6 +3537,8 @@
     if (el.closest(ISSUE_FIELD_VALUE_SELECTOR) &&
       !(ISSUE_FIELD_PLACEHOLDERS.has(key) && el.matches(ISSUE_FIELD_VALUE_SELECTOR) && !el.matches('[class*="hasValue"]'))) return null;
     if (LIST_ROW_WORDS.has(key) && !el.closest(LIST_ROW_WORD_SELECTOR)) return null;
+    // 最近pushしたブランチの案内と同じ形の、ほかの通知の文字は訳さない。中のボタンは、ほかの場所と同じように扱う
+    if (PUSH_NOTICE_PATH.test(currentPath()) && !key.startsWith('had recent pushes ') && el.closest(PUSH_NOTICE_SELECTOR) && !el.closest('button, a')) return null;
     if (DISCUSSION_ROW_WORDS.has(key) && !isDiscussionRow) return null;
     if (NOTIFICATION_REASONS.has(key) && !el.closest(NOTIFICATION_REASON_SELECTOR)) return null;
     if (key === 'or' && !el.closest(OR_SEPARATOR_SELECTOR)) return null;
