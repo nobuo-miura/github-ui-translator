@@ -7,6 +7,30 @@ For implementation details, see `content.js` and `dictionaries/ja.json` (other l
 
 The extension uses its dictionary only for fixed GitHub UI text. User-created content and dynamic text are generally left in the original language.
 
+## Priorities
+
+We do not aim to translate every piece of text on GitHub. Each new entry needs a translation in every supported language, and has to be updated when GitHub changes the text. We focus on the text people need in order to use the most common pages.
+
+| Category | Examples |
+|---|---|
+| Translated | Fixed GitHub UI text such as buttons, menus, headings, descriptions, and input hints |
+| Not translated for now | Fragments whose position varies by language, such as `in` between a file name and a branch name, and some item counts such as `1-25 of 41` |
+| Not translated | User-created content (READMEs, issues, comments, code, repository names, and issue template names and descriptions) and product names |
+
+We use the following guidelines to prioritize reports.
+
+| Priority | What it covers | What we do |
+|---|---|---|
+| High | User-written text gets translated, the page looks or works wrong, or a mistranslation leads people to do the wrong thing | We fix it first |
+| Medium | Text on common pages (repositories, issues, pull requests, and notifications) is still in English | We handle these together in an upcoming release |
+| Low | Text deep in settings or on admin pages, or tips such as ProTips, is still in English. Wording changes where the current translation is already understandable | We handle these when time allows. Pull requests are welcome |
+| Won't do | Anything listed as "Not translated" above, one-time onboarding messages, limited-time announcements and promotions, and wording preferences without a reason | We explain why and close the issue |
+
+- Messages that can appear repeatedly under the same conditions, such as the instructions in an empty repository, do not count as one-time messages. They are Medium or Low, depending on the page.
+- Translations already in the dictionary stay, even if the text would now be Low or Won't do.
+- If you prefer different wording, you can change it for yourself with the [user dictionary](../README.md#your-own-translations-user-dictionary).
+- [Keys with variables](#keys-with-variables) are checked one by one whenever text has no exact match, so we add only the ones we need.
+
 ## Core principles
 
 - **Allowlist-based scanning**: The extension scans only semantic HTML elements and ARIA roles such as `nav`, `header`, `button`, and `role="tab"`. The allowlist generally does not rely on CSS class names or `data-testid` attributes.
@@ -368,4 +392,4 @@ For `p` and `span`, the extension limits the extra selectors to specific pages a
 
 The GitHub Sponsors dashboard (`/sponsors/<user>/dashboard/…`) is also extended-scope (allowing `h1`–`h6`, `label`, `a`, `p`, `[data-component="FormControl.Caption"]`). Only the parts users actually author are excluded — not the whole `featured-work` element, which also contains fixed UI (headings, descriptions, the "Edit featured work" button): `featured-work .js-sponsors-sortable-list` (the visible featured repository cards), `#edit-sponsors-featured-work [class*="pinned-item-name"]` (repository names in the picker), `#edit-featured-sponsorships-dialog [class*="ActionListItem"]` (the options in the sponsor picker dialog), `.breadcrumb-item-selected` and `h2.Truncate-text` (the account name), and `.sponsor-cell a` and `.TimelineItem-body a:not(.Link--inTextBlock)` (sponsor names in the list and the activity feed). The example tier rewards are inside `.markdown-body`, the same structure as your own tier descriptions, so they are not translated. Short words such as "identity", "Start", and "one-time" are translated only in this dashboard (`SPONSORS_DASHBOARD_WORDS`).
 
-Page-specific scope and exclusions are matched against the path without its trailing `/` (`currentPath()`). GitHub shows the same page with or without it, so do not use `location.pathname` directly. When a link's destination decides whether its text is a name, remove the trailing `/` with `trimTrailingSlash()` as well.
+Page-specific scope and exclusions are matched against the path without its trailing `/` (`currentPath()`). GitHub shows the same page with or without it, so do not use `location.pathname` directly. The top of the personal settings (`/settings`) shows the same page as the public profile settings (`/settings/profile`) without a redirect, so `currentPath()` returns `/settings/profile` for it. When a link's destination decides whether its text is a name, remove the trailing `/` with `trimTrailingSlash()` as well.

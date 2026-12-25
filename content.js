@@ -19,7 +19,9 @@
     return path.replace(/\/+$/, '') || '/';
   }
   function currentPath() {
-    return trimTrailingSlash(location.pathname);
+    const path = trimTrailingSlash(location.pathname);
+    // 個人設定のトップは、転送されずに公開プロフィールの設定（/settings/profile）と同じ画面を表示する
+    return path === '/settings' ? '/settings/profile' : path;
   }
   const isEnterprise = location.hostname !== DEFAULT_EXCLUSION_HOST;
   // 古い一括登録が残っていても、Enterprise本体以外のページには触れない
