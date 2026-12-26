@@ -202,6 +202,15 @@
     '— No new alerts in code changed by this pull request'
   ]);
   const PULL_CHECK_DESCRIPTION_SELECTOR = `${PULL_CHECK_ROW_SELECTOR} [class*="titleDescription__"]`;
+  // リリースの作成・編集画面。タグ名はスラッシュを含むことがある
+  const RELEASE_FORM_PATH = /^\/[^/]+\/[^/]+\/releases\/(new|edit\/.+)$/;
+  const RELEASE_ASSET_TOOLTIP_SELECTOR = '.js-release-file tool-tip';
+  const RELEASE_ASSET_DELETED_SELECTOR = '.js-release-file .delete-pending .color-fg-muted';
+  // 固定の語の後ろに、リリースやファイルの名前が続く文言。語だけを「<語>: <名前>」の形のキーで訳し、名前は原文のまま残す
+  const RELEASE_LABELS = [
+    { selector: '.Subhead-heading', pattern: /^Edit\s/, dictKey: 'Edit release:' },
+    { selector: RELEASE_ASSET_TOOLTIP_SELECTOR, pattern: /^Remove\s+attached\s+binary\s/, dictKey: 'Remove attached binary:' }
+  ];
   // コミットの横の状態（○・✓・×）のボタンと、押すと開くチェックの一覧。コミットの一覧など、いろいろな画面に出る。
   // 行の中は「<チェック名> <状態> - <説明>」で、チェック名は除外リスト側で保護する。クラス名は画面によって
   // 「CheckStatusDialog-module_…_Dialog」と「Dialog__…」の2通りあるので、共通の部分だけで見分ける
@@ -471,8 +480,9 @@
     'ref-selector [role="menuitemradio"]',
     'details:has(> details-menu > ref-selector) > summary [data-menu-button]',
     // リリース作成・編集画面で選択中のタグ名。Tag:の固定ラベルとタグ名は別spanに
-    // 分かれているため、ラベルは翻訳対象に残し、その直後の値だけを保護する
-    'button[aria-label^="Tag:"] .fgColor-muted + span',
+    // 分かれているため、ラベルは翻訳対象に残し、その直後の値だけを保護する。まだ選んでいないときの「Select tag」は
+    // 固定の表示なので訳す（タグ名に空白は使えないため、同じ名前のタグはない）
+    'button[aria-label^="Tag:"]:not([aria-label="Tag: Select tag"]) .fgColor-muted + span',
     // リリース作成画面のターゲット候補。ブランチ一覧と最近のコミット一覧が同じ
     // コンテナ内で切り替わるため、ブランチ名だけでなくコミットメッセージを含む
     // 候補行も保護する。js-release-target-wrapperはこの用途を示すGitHub側のクラス
@@ -1655,8 +1665,10 @@
     // Actionのリポジトリに出るMarketplaceへの公開欄では、確認結果（.flash）と、action.ymlの内容を
     // 並べた行の項目名だけを許可する。右側の値（Action名・説明等）はユーザーが付けた内容
     {
-      pattern: /^\/[^/]+\/[^/]+\/releases\/(new|edit\/[^/]+)$/,
+      pattern: RELEASE_FORM_PATH,
       selectors: [
+        // 下書きの案内と削除の確認、本文の編集欄と「リリースノートを生成」のツールチップ、添付ファイルの削除
+        '.flash-messages .flash', 'markdown-toolbar tool-tip', '.js-release-form .gap-1 > tool-tip', RELEASE_ASSET_TOOLTIP_SELECTOR, RELEASE_ASSET_DELETED_SELECTOR,
         'p', '.form-checkbox .note', '.SelectMenu-title', '.SelectMenu-blankslate', '.comment-form-error',
         '.js-releases-marketplace-publish-preview .flash',
         '.js-releases-marketplace-publish-preview .Box-row > .color-fg-muted',
@@ -3443,6 +3455,7 @@
       pattern: /^\/[^/]+\/[^/]+\/(commits?|pull\/\d+\/commits)(\/|$)/, selector: COMMIT_AUTHOR_WORD_SELECTOR,
       words: sameWords('authored', 'committed', 'authored and', 'and')
     },
+    { pattern: RELEASE_FORM_PATH, selector: RELEASE_ASSET_DELETED_SELECTOR, words: sameWords('will be deleted') },
     { pattern: COMPARE_PATH, selector: COMPARE_COMMIT_SELECTOR, words: sameWords('authored', 'authored and') },
     { pattern: /^\/[^/]+\/[^/]+\/tags$/, selector: TAG_LINK_SELECTOR, words: sameWords('Notes', 'Downloads') },
     { pattern: /^\/[^/]+\/[^/]+\/(tags|releases)(\/|$)/, selector: RELEASE_IMMUTABLE_SELECTOR, words: sameWords('Immutable') },
@@ -3477,7 +3490,7 @@
     { pattern: PROFILE_PATH, selector: '.ContributionCalendar-label, .contribution-activity h3', words: sameWords(...CALENDAR_WORDS) }
   ];
   const PLACED_ONLY_KEYS = new Set([
-    'Role', 'Write role', 'success', 'pending', 'failure', 'Avatar',
+    'Role', 'Write role', 'success', 'pending', 'failure', 'Avatar', 'will be deleted',
     'Commit', 'authored', 'authored and', 'Notes', 'Downloads', 'Immutable', 'If you have a bug or an idea, read the', 'contributing guidelines',
     'before opening an issue.', 'announced in', 'and others', 'Scheduled', 'Manually run', 'labeled', 'synchronize', 'Opened', 'Run by', 'published', 'for commit', 'Present', 'Passive', 'Active user interaction',
     'followers', 'Pinned', 'Less', 'More', 'Contributed to', ...CALENDAR_WORDS,
@@ -3713,9 +3726,22 @@
     return null;
   }
 
+  // リリースの「Edit <名前>」など（RELEASE_LABELS）の訳を引く。名前を含む全体が辞書の語と同じこともある（「Edit」＋
+  // 「profile」）ので、辞書より先に引く。名前の空白を変えないように、連続する空白を1つにする前の文字列から名前を取り出す
+  function lookupReleaseLabel(text, el, dict) {
+    const [, body] = globalThis.GitHubUITranslator.splitEdgeSpaces(text, false);
+    const label = RELEASE_LABELS.find(({ selector, pattern }) => pattern.test(body) && el.closest(selector));
+    if (!label) return null;
+    const { pattern, dictKey } = label;
+    const isKept = !dict[dictKey] || dict[dictKey] === dictKey;
+    return { dictKey, translation: isKept ? body : `${dict[dictKey]} ${body.replace(pattern, '')}`, exact: false };
+  }
+
   // 1つのテキストノードや属性値の訳を引く
   function lookupEntry(text, el, dict) {
     const key = normalizeText(text);
+    const label = RELEASE_FORM_PATH.test(currentPath()) && lookupReleaseLabel(text, el, dict);
+    if (label) return label;
     const found = findEntry(key, text, el, dict);
     if (found) return found;
     const counts = lookupStatusCounts(key, el, dict);

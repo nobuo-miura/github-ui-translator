@@ -1227,6 +1227,31 @@ export const PAGES = [
     checks: [['#view', 'View options']], keeps: [['#other', 'Releases']],
     aria: [['#state', 'Filter issues by state'], ['#controls', 'Issue list controls'], ['#density', 'Issues display density']]
   })),
+  ...['v0.5.3', 'untagged-0123456789abcdef0123', 'storage/v1.2.3'].map((tag) => ({
+    name: `リリースの編集画面の下書きの案内と添付ファイル（${tag}）`, url: `${REPO}/releases/edit/${tag}`,
+    body: `<main><div class="Subhead"><h1 class="Subhead-heading"><strong id="title">Edit profile</strong></h1></div><div class="flash-messages"><div class="flash flash-warn" id="flash">
+        <details><summary id="discard"> Discard draft </summary><details-dialog><div class="flash flash-error flash-full" id="warn"> This will delete the information for this draft. </div><form><button id="delete"> Delete this draft </button></form></details-dialog></details>
+        <span></span> This is a draft and won’t be seen by the public unless it is published </div></div>
+      <form class="js-release-form"><button aria-label="Tag: Select tag"><span class="RefSelectorText__x"><span class="fgColor-muted">Tag:</span><span id="select"> <!-- -->Select tag</span></span></button>
+        <button aria-label="Tag: Release"><span class="RefSelectorText__x"><span class="fgColor-muted">Tag:</span><span id="tag"> <!-- -->Release</span></span></button>
+        <div class="d-flex gap-1"><button></button><tool-tip id="generate">Automatically add the Markdown for all the merged pull requests from this diff and contributors of this release</tool-tip><tool-tip id="generate2">Select a valid tag to automatically add the Markdown for all the merged pull requests from this diff and contributors of this release</tool-tip></div>
+        <markdown-toolbar><div class="ActionBar-item"><tool-tip id="attach">Attach files</tool-tip></div></markdown-toolbar>
+        <ul><li class="js-release-file"><div><button></button><tool-tip id="remove">Remove attached binary Release</tool-tip></div><div class="delete-pending"><span class="text-mono color-fg-danger" id="file">Release</span> <span class="color-fg-muted" id="deleted">will be deleted</span></div></li>
+          <li class="js-release-file"><tool-tip id="remove2">Remove attached binary</tool-tip></li></ul>
+        <button class="js-save-draft"><span id="saved"> A draft of this release has been saved! </span><span id="saving"> Saving release… </span><span id="failed"> Saving draft failed. Try again? </span></button>
+        <button><span id="word">will be deleted</span></button></form></main>`,
+    checks: [['#discard', 'Discard draft'], ['#warn', 'This will delete the information for this draft.'], ['#delete', 'Delete this draft'], ['#select', 'Select tag'], ['#attach', 'Attach files'],
+      ['#generate', 'Automatically add the Markdown for all the merged pull requests from this diff and contributors of this release'],
+      ['#generate2', 'Select a valid tag to automatically add the Markdown for all the merged pull requests from this diff and contributors of this release'], ['#remove2', 'Remove attached binary'], ['#deleted', 'will be deleted'],
+      ['#saved', 'A draft of this release has been saved!'], ['#saving', 'Saving release…'], ['#failed', 'Saving draft failed. Try again?']],
+    keeps: [['#file', 'Release'], ['#tag', 'Release'], ['#word', 'will be deleted']],
+    extra: (dict) => {
+      // リリースとファイルの名前は、辞書の語と同じでも、固定の語とつなげた全体が辞書にあっても（「Edit profile」）訳さない
+      assert.equal(page.text('#title'), `${dict['Edit release:']} profile`);
+      assert.equal(page.text('#remove'), `${dict['Remove attached binary:']} Release`);
+      assert.ok(page.text('#flash').trim().endsWith(dict['This is a draft and won’t be seen by the public unless it is published']));
+    }
+  })),
   {
     name: 'リリースが1つもないとき', url: `${REPO}/releases`,
     body: `<div class="blankslate mx-auto"><h2 id="none">There aren’t any releases here</h2>

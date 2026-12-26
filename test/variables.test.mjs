@@ -1389,6 +1389,45 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     assert.equal(texts()[1].replace(/\s+/g, ' '), `build ${dict.pending} - ${dict[fixed[1]]}`);
   });
 
+  it('リリースの編集画面で、タグを選んだり見出しの名前が変わったりしても、名前は訳さず、選択を外すとまた訳す', async () => {
+    const dict = bundled('ja');
+    page = await loadPage({
+      url: `${REPO}/releases/edit/v1`, dict, settings: { language: 'ja' },
+      body: `<h1 class="Subhead-heading"><strong id="title">Edit v1</strong></h1>
+        <button aria-label="Tag: Select tag"><span class="fgColor-muted">Tag:</span><span id="tag"> <!-- -->Select tag</span></button>`
+    });
+    const tag = page.document.querySelector('#tag');
+    const select = async (name) => {
+      // Reactは、同じ更新でaria-labelと、名前のテキストノードだけを書き換える
+      page.document.querySelector('button').setAttribute('aria-label', `Tag: ${name}`);
+      tag.lastChild.nodeValue = name;
+      await page.settle();
+      return tag.textContent.trim();
+    };
+    assert.equal(page.text('#title'), `${dict['Edit release:']} v1`);
+    assert.equal(tag.textContent.trim(), dict['Select tag']);
+    assert.equal(await select('Release'), 'Release');
+    assert.equal(await select('Select tag'), dict['Select tag']);
+    page.document.querySelector('#title').firstChild.nodeValue = 'Edit Release';
+    await page.settle();
+    assert.equal(page.text('#title'), `${dict['Edit release:']} Release`);
+  });
+
+  it('リリースの見出しと添付ファイルの削除のツールチップは、名前の空白を変えずに訳す', async () => {
+    const dict = bundled('ja');
+    const names = ['A  B', 'a　b.zip', 'a\u00a0b', '　v1　', ' v1', 'A\tB'];
+    page = await loadPage({
+      url: `${REPO}/releases/edit/v1`, dict, settings: { language: 'ja' },
+      body: `<h1 class="Subhead-heading">${names.map((name) => `<strong>Edit ${name}</strong>`).join('')}<strong id="edges">\n  Edit A  B\n  </strong></h1>
+        <ul><li class="js-release-file">${names.map((name) => `<tool-tip>Remove attached binary ${name}</tool-tip>`).join('')}</li></ul>`
+    });
+    const texts = (selector) => [...page.document.querySelectorAll(selector)].map((el) => el.textContent);
+    assert.deepEqual(texts('strong:not(#edges)'), names.map((name) => `${dict['Edit release:']} ${name}`));
+    assert.deepEqual(texts('tool-tip'), names.map((name) => `${dict['Remove attached binary:']} ${name}`));
+    // HTMLの字下げの改行は、名前に含めない
+    assert.equal(texts('#edges')[0].trim(), `${dict['Edit release:']} A  B`);
+  });
+
   it('PRの確認済みのファイル数は、件数だけが書き換わっても訳した表示を保つ', async () => {
     const dict = bundled('ja');
     page = await loadPage({
