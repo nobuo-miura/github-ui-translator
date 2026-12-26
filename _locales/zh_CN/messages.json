@@ -86,6 +86,15 @@
       }
     }
   },
+  "hideUntilTranslatedLabel": {
+    "message": "减少英文闪现"
+  },
+  "hideUntilTranslatedToggleLabel": {
+    "message": "启用或停用减少英文闪现"
+  },
+  "hideUntilTranslatedHint": {
+    "message": "在翻译完成前隐藏页面（最长 0.8 秒）。"
+  },
   "altClickEditLabel": {
     "message": "按 Alt 并单击以编辑译文"
   },

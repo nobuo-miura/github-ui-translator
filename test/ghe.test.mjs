@@ -24,12 +24,20 @@ function loadShared() {
 // background.jsを、chrome.permissions・chrome.scripting・chrome.tabsを模したオブジェクトと一緒に動かす。
 // useImportScripts: ChromeのService Workerと同じく、background.jsだけを読み込み、shared.jsはimportScriptsで読ませる。
 // falseならFirefoxと同じく、manifest.jsonのbackground.scriptsの順に読み込む
-function loadBackground({ origins = [], registered = [], tabs = [], failRegister = false, useImportScripts = false } = {}) {
+// 翻訳前の表示を隠すスクリプト（ghe-cloak）の登録は、翻訳用の登録と分けてcloakScripts・cloakCallsに記録する
+function loadBackground({ origins = [], registered = [], tabs = [], failRegister = false, failCloakRegister = false, useImportScripts = false } = {}) {
   const manifest = JSON.parse(readRepoFile('manifest.json'));
-  const scripts = new Map(registered.map((script) => [script.id, script]));
+  const isCloak = (id) => id === 'ghe-cloak';
+  const scripts = new Map(registered.filter(({ id }) => !isCloak(id)).map((script) => [script.id, script]));
+  const cloakScripts = new Map(registered.filter(({ id }) => isCloak(id)).map((script) => [script.id, script]));
   const listeners = { installed: [], startup: [], added: [], removed: [], message: [] };
   const granted = new Set(origins);
   const calls = [];
+  const cloakCalls = [];
+  // idごとの記録先と、登録を失敗させるか
+  const targetOf = (id) => (isCloak(id)
+    ? { scripts: cloakScripts, calls: cloakCalls, fail: failCloakRegister }
+    : { scripts, calls, fail: failRegister });
   // タブ（content.js）に送ったメッセージ
   const tabMessages = [];
   const signals = [];
@@ -52,24 +60,27 @@ function loadBackground({ origins = [], registered = [], tabs = [], failRegister
       onRemoved: { addListener: (listener) => listeners.removed.push(listener) }
     },
     scripting: {
-      getRegisteredContentScripts: async ({ ids }) => [...scripts.values()].filter((script) => ids.includes(script.id)),
+      getRegisteredContentScripts: async ({ ids }) => [...scripts.values(), ...cloakScripts.values()].filter((script) => ids.includes(script.id)),
       registerContentScripts: async (list) => {
+        const { scripts, calls, fail } = targetOf(list[0].id);
         calls.push({ method: 'register', list: plain(list) });
-        if (failRegister) throw new Error('Failed to register');
+        if (fail) throw new Error('Failed to register');
         for (const script of list) {
           if (scripts.has(script.id)) throw new Error(`Duplicate script ID '${script.id}'`);
           scripts.set(script.id, script);
         }
       },
       updateContentScripts: async (list) => {
+        const { scripts, calls, fail } = targetOf(list[0].id);
         calls.push({ method: 'update', list: plain(list) });
-        if (failRegister) throw new Error('Failed to update');
+        if (fail) throw new Error('Failed to update');
         for (const script of list) {
           if (!scripts.has(script.id)) throw new Error(`Nonexistent script ID '${script.id}'`);
           scripts.set(script.id, { ...scripts.get(script.id), ...script });
         }
       },
       unregisterContentScripts: async ({ ids }) => {
+        const { scripts, calls } = targetOf(ids[0]);
         calls.push({ method: 'unregister', ids: [...ids] });
         ids.forEach((id) => scripts.delete(id));
       }
@@ -114,9 +125,11 @@ function loadBackground({ origins = [], registered = [], tabs = [], failRegister
     fetched,
     failPermissionRead() { failRead = true; },
     calls,
+    cloakCalls,
     errors,
     imported,
     scripts,
+    cloakScripts,
     listeners,
     tabMessages,
     signals,
@@ -362,6 +375,79 @@ describe('*.ghe.com のcontent scriptの動的登録（background.js）', () => 
     await background.grant(OTHER);
     assert.deepEqual(background.errors, []);
     assert.deepEqual(plain(background.scripts.get('ghe-content').matches), [GHE_ORIGIN, OTHER]);
+  });
+});
+
+describe('*.ghe.com で翻訳前の表示を隠すスクリプトの登録（background.js）', () => {
+  const entry = JSON.parse(readRepoFile('manifest.json')).content_scripts.find(({ js }) => js.includes('cloak.js'));
+  const registration = { id: 'ghe-cloak', matches: [GHE_ORIGIN], js: entry.js, css: entry.css, runAt: 'document_start' };
+
+  it('権限を許可されたら登録し、取り消されたら外す', async () => {
+    const background = loadBackground();
+    await background.grant(GHE_ORIGIN);
+    assert.deepEqual(background.cloakCalls, [{ method: 'register', list: [registration] }]);
+    await background.revoke(GHE_ORIGIN);
+    assert.deepEqual(background.cloakCalls.at(-1), { method: 'unregister', ids: ['ghe-cloak'] });
+    assert.deepEqual(background.errors, []);
+  });
+
+  it('翻訳だけを登録していた版から更新したら、追加で登録する', async () => {
+    const background = loadBackground({
+      origins: [GHE_ORIGIN],
+      registered: [{ id: 'ghe-content', matches: [GHE_ORIGIN], js: ['shared.js', 'content.js'], runAt: 'document_idle' }]
+    });
+    await background.install();
+    assert.deepEqual(background.calls, []);
+    assert.deepEqual(background.cloakCalls, [{ method: 'register', list: [registration] }]);
+  });
+
+  it('登録済みの内容が同じなら何も変えず、CSSだけが変わっていても書き換える', async () => {
+    const same = loadBackground({ origins: [GHE_ORIGIN], registered: [registration] });
+    await same.startup();
+    assert.deepEqual(same.cloakCalls, []);
+    const changed = loadBackground({ origins: [GHE_ORIGIN], registered: [{ ...registration, css: ['old.css'] }] });
+    await changed.startup();
+    assert.deepEqual(changed.cloakCalls, [{ method: 'update', list: [registration] }]);
+  });
+
+  it('登録に失敗しても翻訳は登録し、オプション画面には成功と答える', async () => {
+    const background = loadBackground({ origins: [GHE_ORIGIN], failCloakRegister: true });
+    assert.deepEqual(await background.sendRuntimeMessage({ type: 'syncGheContentScripts' }), { ok: true });
+    assert.equal(background.scripts.size, 1);
+    assert.equal(background.errors.length, 1);
+  });
+
+  it('翻訳の登録に失敗したら、隠すスクリプトも登録せず、オプション画面に失敗と答える', async () => {
+    const background = loadBackground({ origins: [GHE_ORIGIN], failRegister: true });
+    assert.deepEqual(await background.sendRuntimeMessage({ type: 'syncGheContentScripts' }), { ok: false });
+    assert.deepEqual(background.cloakCalls, []);
+    // 再試行で翻訳を登録できたら、隠すスクリプトも登録する
+    background.setFailRegister(false);
+    assert.deepEqual(await background.sendRuntimeMessage({ type: 'syncGheContentScripts' }), { ok: true });
+    assert.deepEqual(background.cloakCalls, [{ method: 'register', list: [registration] }]);
+  });
+
+  it('翻訳の登録が消えていて登録し直せなければ、残っている隠すスクリプトを外す', async () => {
+    const background = loadBackground({ origins: [GHE_ORIGIN], registered: [registration], failRegister: true });
+    await background.startup();
+    assert.deepEqual(background.cloakCalls, [{ method: 'unregister', ids: ['ghe-cloak'] }]);
+  });
+
+  it('ホストを追加したときに翻訳の書き換えに失敗したら、翻訳が動くホストだけで隠す', async () => {
+    const background = loadBackground({ origins: [GHE_ORIGIN] });
+    await background.install();
+    background.setFailRegister(true);
+    await background.grant(OTHER);
+    assert.deepEqual(plain(background.scripts.get('ghe-content').matches), [GHE_ORIGIN]);
+    assert.deepEqual(plain(background.cloakScripts.get('ghe-cloak').matches), [GHE_ORIGIN]);
+  });
+
+  it('権限を取り消したときに翻訳の書き換えに失敗しても、取り消したホストでは隠さない', async () => {
+    const background = loadBackground({ origins: [GHE_ORIGIN, OTHER] });
+    await background.install();
+    background.setFailRegister(true);
+    await background.revoke(OTHER);
+    assert.deepEqual(plain(background.cloakScripts.get('ghe-cloak').matches), [GHE_ORIGIN]);
   });
 });
 

@@ -39,6 +39,12 @@
       "matches": ["https://github.com/*"],
       "js": ["shared.js", "content.js"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["shared.js", "cloak.js"],
+      "css": ["cloak.css"],
+      "run_at": "document_start"
     }
   ],
   "web_accessible_resources": [

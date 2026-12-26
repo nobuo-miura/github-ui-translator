@@ -28,7 +28,7 @@ To decide whether a page should be left untranslated, the extension also reads t
 
 The extension stores the following using the browser's extension storage (`chrome.storage.local` / `browser.storage.local`):
 
-- Settings: the translation on/off state, the selected language, the global header translation on/off state, and whether to edit translations with Alt+click
+- Settings: the translation on/off state, the selected language, the global header translation on/off state, whether to hide the page until it is translated, and whether to edit translations with Alt+click
 - Your user dictionary: translations you changed on the options page or with Alt+click, including the English UI text they apply to, the bundled translation at the time of the edit, and the time of the edit
 - Pages not translated: the URL paths (for example, `/owner/repo/pull/1`) and repository names (for example, `owner/repo`) you chose with "Don't translate this page" or "Don't translate this repository" in the popup, along with when each was added and a random identifier created for each addition (used to tell an entry apart from an earlier one that was removed and added again). If you choose a page in a private repository, its repository name is included. If you choose a page on GitHub Enterprise Cloud (`*.ghe.com`), its host name (for example, `octo.ghe.com`) is also stored. Query strings (after `?`) and anything after `#` are not stored. You can remove each entry under "Pages not translated" on the options page
 

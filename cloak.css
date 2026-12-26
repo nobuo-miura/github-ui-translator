@@ -1,0 +1,9 @@
+/* 翻訳が終わるまで、ページを一瞬だけ見えなくする（cloak.jsが属性を付け、content.jsが外す）。
+   opacityを直接0にせずアニメーションの間だけ0にし、スクリプトが途中で止まっても時間が来れば必ず表示に戻す */
+@keyframes github-ui-translator-cloak {
+  from, to { opacity: 0; }
+}
+
+html[data-github-ui-translator-cloak] > body {
+  animation: github-ui-translator-cloak 800ms linear 1 !important;
+}

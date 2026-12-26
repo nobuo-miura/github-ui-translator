@@ -27,6 +27,7 @@ jobs:
         run: |
           node --check shared.js
           node --check background.js
+          node --check cloak.js
           node --check content.js
           node --check popup.js
           node --check options.js

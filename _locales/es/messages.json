@@ -86,6 +86,15 @@
       }
     }
   },
+  "hideUntilTranslatedLabel": {
+    "message": "Reducir el parpadeo en inglés"
+  },
+  "hideUntilTranslatedToggleLabel": {
+    "message": "Activar o desactivar la reducción del parpadeo en inglés"
+  },
+  "hideUntilTranslatedHint": {
+    "message": "Oculta la página hasta que termina la traducción (0,8 segundos como máximo)."
+  },
   "altClickEditLabel": {
     "message": "Editar traducciones con Alt+clic"
   },

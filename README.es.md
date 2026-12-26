@@ -88,6 +88,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Mientras no elijas un idioma, la extensión usa el idioma de visualización del navegador. Si no hay un diccionario para ese idioma, no se traduce nada hasta que elijas uno. Selecciona «Automático» en el selector para volver a este comportamiento.
 - Al cambiar el interruptor o el idioma, las pestañas de GitHub abiertas se vuelven a cargar para aplicar la nueva configuración.
 - La ventana emergente también permite decidir si se traduce el encabezado global e incluye un enlace a este repositorio. Cambiar esta opción también vuelve a cargar las pestañas de GitHub. La traducción del encabezado global está activada de forma predeterminada y espera a que termine la hidratación de React de GitHub; desactívala si la búsqueda global no se abre.
+- Para evitar que se vea brevemente el texto en inglés, la página permanece oculta hasta que termina la primera traducción (0,8 segundos como máximo). Si las páginas tardan en aparecer, desactiva «Reducir el parpadeo en inglés» en la ventana emergente. El cambio se aplica la próxima vez que abras una página.
 - Es posible que las pestañas de GitHub que ya estaban abiertas antes de actualizar la extensión no se vuelvan a cargar automáticamente. Si un ajuste no se aplica, vuelve a cargar la pestaña manualmente.
 - Abre la página de opciones de la extensión (`chrome://extensions` en Chrome, `edge://extensions` en Edge o `about:addons` en Firefox) para consultar la información de los diccionarios incluidos y la versión de la extensión.
 
@@ -149,6 +150,7 @@ github-ui-translator/
 ├─ shared.js        # Consulta del diccionario, lista de idiomas y localización de la interfaz
 ├─ languages.json   # Idiomas incluidos para traducir GitHub
 ├─ background.js    # Permisos de Enterprise, registro de scripts de contenido y carga de diccionarios
+├─ cloak.js/css     # Oculta la página hasta que termina la traducción para evitar que se vea el texto en inglés
 ├─ content.js       # Motor de traducción que examina el DOM mediante una lista permitida
 ├─ popup.html/js    # Ventana emergente de la barra de herramientas con el interruptor de traducción
 ├─ options.html/js  # Diccionario de usuario, exclusiones y ajustes de Enterprise

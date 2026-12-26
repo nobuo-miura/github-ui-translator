@@ -16,12 +16,14 @@ if (typeof importScripts === 'function' && !globalThis.GitHubUITranslator) impor
 
 (() => {
   const { GHE_RECHECK_KEY, gheOriginsOf, isGheOrigin, loadLanguages, loadBundledDictionary } = globalThis.GitHubUITranslator;
-  const GHE_CONTENT_SCRIPT_ID = 'ghe-content';
+  // 登録のidと、そのスクリプトで動かす主なファイル（翻訳と、翻訳前の表示を隠す処理）
+  const GHE_CONTENT_SCRIPT = { id: 'ghe-content', file: 'content.js' };
+  const GHE_CLOAK_SCRIPT = { id: 'ghe-cloak', file: 'cloak.js' };
 
   // 読み込むファイルとタイミングは、github.com用のcontent_scriptsと同じにする（shared.js → content.jsの順番を含む）
-  function gheContentScript(matches) {
-    const [entry] = chrome.runtime.getManifest().content_scripts;
-    return { id: GHE_CONTENT_SCRIPT_ID, matches, js: entry.js, runAt: entry.run_at };
+  function gheScript({ id, file }, matches) {
+    const entry = chrome.runtime.getManifest().content_scripts.find(({ js }) => js.includes(file));
+    return { id, matches, js: entry.js, ...(entry.css && { css: entry.css }), runAt: entry.run_at };
   }
 
   const sameList = (a = [], b = []) => a.length === b.length && a.every((value, i) => value === b[i]);
@@ -29,23 +31,43 @@ if (typeof importScripts === 'function' && !globalThis.GitHubUITranslator) impor
   function isSameRegistration(registered, wanted) {
     return sameList([...(registered.matches ?? [])].sort(), wanted.matches) &&
       sameList(registered.js, wanted.js) &&
+      sameList(registered.css, wanted.css) &&
       registered.runAt === wanted.runAt;
   }
 
   // 許可されている権限に合わせて登録を変える。登録済みのものは外さずに書き換える。
   // 外してから登録し直すと、登録に失敗したときに、それまで動いていた翻訳まで止まってしまう
-  async function syncGheContentScripts() {
-    const { origins } = await chrome.permissions.getAll();
-    const matches = gheOriginsOf(origins);
-    const [registered] = await chrome.scripting.getRegisteredContentScripts({ ids: [GHE_CONTENT_SCRIPT_ID] });
+  async function syncGheScript(script, matches) {
+    const [registered] = await chrome.scripting.getRegisteredContentScripts({ ids: [script.id] });
     if (matches.length === 0) {
-      if (registered) await chrome.scripting.unregisterContentScripts({ ids: [GHE_CONTENT_SCRIPT_ID] });
+      if (registered) await chrome.scripting.unregisterContentScripts({ ids: [script.id] });
       return;
     }
-    const wanted = gheContentScript(matches);
+    const wanted = gheScript(script, matches);
     if (!registered) await chrome.scripting.registerContentScripts([wanted]);
     // 更新で読み込むファイルが変わったときや、許可されたホストが変わったときに書き換える
     else if (!isSameRegistration(registered, wanted)) await chrome.scripting.updateContentScripts([wanted]);
+  }
+
+  // 翻訳と、翻訳前の表示を隠す処理を登録する。隠す処理は登録できなくても翻訳には影響しないので、
+  // 失敗は記録するだけにする
+  async function syncGheContentScripts() {
+    const { origins } = await chrome.permissions.getAll();
+    const matches = gheOriginsOf(origins);
+    try {
+      await syncGheScript(GHE_CONTENT_SCRIPT, matches);
+    } finally {
+      await syncGheCloakScript(matches).catch((e) => {
+        console.error('[GitHub UI Translator] *.ghe.com の表示を隠すスクリプトを登録できませんでした', e);
+      });
+    }
+  }
+
+  // 翻訳が登録されていないホストで隠すと、翻訳されないまま待たせるだけになる。翻訳の登録や書き換えに
+  // 失敗したときも含めて、許可されていて、翻訳が実際に登録されているホストだけに合わせる（なければ登録を外す）
+  async function syncGheCloakScript(matches) {
+    const [content] = await chrome.scripting.getRegisteredContentScripts({ ids: [GHE_CONTENT_SCRIPT.id] });
+    await syncGheScript(GHE_CLOAK_SCRIPT, matches.filter((match) => content?.matches?.includes(match)));
   }
 
   // 登録を解除しても読み込み済みのスクリプトは止まらない。再登録やgetAllの成否にかかわらず、
