@@ -1306,6 +1306,89 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     assert.deepEqual(texts, ['スキップ — Release', 'スキップ — Skipped', 'スキップ — Skip', 'スキップ — Skipped', 'スキップ — Skipped']);
   });
 
+  it('チェックの一覧を開いている間に状態が変わっても、状態と件数だけを訳し、チェック名とアプリの説明は訳さない', async () => {
+    const dict = bundled('ja');
+    page = await loadPage({ url: `${REPO}/commits/main/`, dict, settings: { language: 'ja' }, body: '<main></main><div id="portal"></div>' });
+    const portal = page.document.querySelector('#portal');
+    portal.innerHTML = '<div role="dialog" class="CheckStatusDialog-module_x_Dialog"><h1 id="title">Loading...</h1></div>';
+    await page.settle();
+    assert.equal(page.text('#title'), dict['Loading...']);
+    portal.firstChild.innerHTML = `<h1 id="title"><span>Some checks haven’t completed yet</span></h1><h2 id="summary" class="prc-Dialog-Subtitle-x">1 in progress and 1 successful checks</h2><ul><li data-testid="check-run-item">
+      <span id="run"><span id="name">Release</span> <span id="state">In progress</span><span id="about"> - <span>This check has started...</span></span></span></li></ul>`;
+    await page.settle();
+    assert.equal(page.text('#title'), dict['Some checks haven’t completed yet']);
+    assert.equal(page.text('#run'), `Release ${dict['In progress']} - ${dict['This check has started...']}`);
+    // 完了すると、件数・状態・説明が書き換わる
+    page.document.querySelector('#title span').firstChild.nodeValue = 'All checks have passed';
+    page.document.querySelector('#summary').firstChild.nodeValue = '2 successful checks';
+    page.document.querySelector('#name').firstChild.nodeValue = 'Details';
+    page.document.querySelector('#state').replaceWith('Successful in 2m');
+    page.document.querySelector('#about span').replaceWith('Release');
+    await page.settle();
+    assert.equal(page.text('#title'), dict['All checks have passed']);
+    assert.equal(page.text('#summary'), dict['{count} successful checks'].replace('{count}', 2));
+    assert.equal(page.text('#run'), `Details ${dict['Successful in {count}m'].replace('{count}', 2)} - Release`);
+  });
+
+  it('チェックの一覧の説明は、「-」やチェック名が後から追加されたり消えたりしても、アプリが書いた文言だけを原文のまま残す', async () => {
+    const dict = bundled('ja');
+    const row = (id, html) => `<li data-testid="check-run-item"><span id="${id}">${html}</span></li>`;
+    page = await loadPage({
+      url: `${REPO}/commits/main/`, dict, settings: { language: 'ja' },
+      body: `<div role="dialog"><ul>${row('a', '<span>build </span><span>Pending</span><span class="about"> <span>Queued</span></span>')}
+        ${row('b', '<span>build </span><span>Pending</span><span class="about"> - <span>Queued</span></span>')}
+        ${row('c', '<span>Queued</span>')}${row('d', '<span>build </span>Successful in 2m<span class="about"> Success</span>')}</ul></div>`
+    });
+    const $ = (selector) => page.document.querySelector(selector);
+    const text = (id) => $(`#${id}`).textContent;
+    assert.equal(text('a'), `build ${dict.pending} ${dict.Queued}`);
+    assert.equal(text('b'), `build ${dict.pending} - Queued`);
+    $('#a .about').prepend(' -');
+    $('#b .about').firstChild.remove();
+    $('#c').prepend(Object.assign(page.document.createElement('span'), { textContent: 'Release ' }));
+    $('#d .about').firstChild.nodeValue = ' - Success';
+    await page.settle();
+    assert.equal(text('a'), `build ${dict.pending} - Queued`);
+    assert.equal(text('b'), `build ${dict.pending}${dict.Queued}`);
+    assert.equal(text('c'), `Release ${dict.Queued}`);
+    assert.equal(text('d'), `build ${dict['Successful in {count}m'].replace('{count}', 2)} - Success`);
+  });
+
+  it('チェックの一覧の固定の説明は、「-」と同じテキストノードにあっても、分かれていても訳す', async () => {
+    const dict = bundled('ja');
+    const fixed = ['This check has started...', 'Waiting to run this check...', 'Waiting for status to be reported', 'No new alerts in code changed by this pull request'];
+    const shapes = [(t) => ` - ${t}`, (t) => ` <!-- -->- <!-- -->${t}`, (t) => ` - <span>${t}</span>`, (t) => `<span> - ${t}</span>`,
+      (t) => ` - ${t.replace(' ', ' <!-- -->')}`, (t) => ` - <span>${t.replace(' ', ' <!-- -->')}</span>`];
+    page = await loadPage({
+      url: `${REPO}/commits/main/`, dict, settings: { language: 'ja' },
+      body: `<div role="dialog"><ul>${[...fixed, 'Queued'].flatMap((t) => shapes.map((shape) =>
+        `<li data-testid="check-run-item"><span class="run"><span>build </span><span>Pending</span><span>${shape(t)}</span></span></li>`)).join('')}</ul></div>`
+    });
+    const texts = () => [...page.document.querySelectorAll('.run')].map((el) => el.textContent);
+    const expected = [...fixed.map((t) => dict[t]), 'Queued'].flatMap((t) => shapes.map(() => `build ${dict.pending} - ${t}`));
+    assert.deepEqual(texts(), expected);
+    // アプリの説明の一部だけが固定の文と同じでも、その部分だけを訳さない
+    const list = page.document.querySelector('ul');
+    const partial = ['Note: <!-- -->This check has started...', '<span>This check has started...</span> by Release', 'This check has started...<!-- --> Queued'];
+    list.insertAdjacentHTML('beforeend', partial.map((t) =>
+      `<li data-testid="check-run-item"><span class="partial"><span>build </span><span>Pending</span><span> - ${t}</span></span></li>`).join(''));
+    await page.settle();
+    assert.deepEqual([...page.document.querySelectorAll('.partial')].map((el) => el.textContent),
+      ['Note: This check has started...', 'This check has started... by Release', 'This check has started... Queued'].map((t) => `build ${dict.pending} - ${t}`));
+    // 訳したあとにアプリの説明へ変わったら、原文のまま残す
+    const boxes = [...page.document.querySelectorAll('.run > :last-child')];
+    boxes[0].firstChild.nodeValue = ' - Release';
+    // Reactは、分かれたテキストノードのうち説明のノードだけを書き換える
+    boxes[1].lastChild.nodeValue = 'Release';
+    boxes[2].lastChild.firstChild.nodeValue = 'Release';
+    await page.settle();
+    assert.deepEqual(texts().slice(0, 3).map((text) => text.replace(/\s+/g, ' ')), Array(3).fill(`build ${dict.pending} - Release`));
+    // 固定の文に戻ったら、また訳す
+    boxes[1].lastChild.nodeValue = fixed[1];
+    await page.settle();
+    assert.equal(texts()[1].replace(/\s+/g, ' '), `build ${dict.pending} - ${dict[fixed[1]]}`);
+  });
+
   it('PRの確認済みのファイル数は、件数だけが書き換わっても訳した表示を保つ', async () => {
     const dict = bundled('ja');
     page = await loadPage({
