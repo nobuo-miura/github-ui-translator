@@ -2880,6 +2880,7 @@
     "Some checks haven’t completed yet": "Certaines vérifications ne sont pas encore terminées",
     "This check has started...": "Cette vérification a démarré...",
     "Waiting to run this check...": "En attente de l’exécution de cette vérification...",
+    "No new alerts in code changed by this pull request": "Aucune nouvelle alerte dans le code modifié par cette pull request",
     "All checks have failed": "Toutes les vérifications ont échoué",
     "@{user} generated this status.": "@{user} a généré cet état.",
     "{count} / {count2} checks OK": "{count} vérifications réussies sur {count2}",

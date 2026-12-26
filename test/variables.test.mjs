@@ -1356,7 +1356,7 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
 
   it('チェックの一覧の固定の説明は、「-」と同じテキストノードにあっても、分かれていても訳す', async () => {
     const dict = bundled('ja');
-    const fixed = ['This check has started...', 'Waiting to run this check...', 'Waiting for status to be reported'];
+    const fixed = ['This check has started...', 'Waiting to run this check...', 'Waiting for status to be reported', 'No new alerts in code changed by this pull request'];
     const shapes = [(t) => ` - ${t}`, (t) => ` <!-- -->- <!-- -->${t}`, (t) => ` - <span>${t}</span>`, (t) => `<span> - ${t}</span>`,
       (t) => ` - ${t.replace(' ', ' <!-- -->')}`, (t) => ` - <span>${t.replace(' ', ' <!-- -->')}</span>`];
     page = await loadPage({

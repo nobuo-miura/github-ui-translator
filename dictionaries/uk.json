@@ -2678,6 +2678,7 @@
     "Some checks haven’t completed yet": "Деякі перевірки ще не завершено",
     "This check has started...": "Перевірку запущено...",
     "Waiting to run this check...": "Очікується запуск цієї перевірки...",
+    "No new alerts in code changed by this pull request": "У коді, зміненому цим запитом на злиття, немає нових сповіщень",
     "All checks have failed": "Усі перевірки завершилися невдало",
     "@{user} generated this status.": "Цей стан створено @{user}.",
     "{count} / {count2} checks OK": "Успішних перевірок: {count} з {count2}",

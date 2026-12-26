@@ -1942,7 +1942,7 @@ export const PAGES = [
         ${checkRun('r3', 'success', 'Failing after 1m', 'Release')}
         ${checkRun('r4', 'build', '<span class="CheckRunItem-module_x_Text_2">Pending</span>', '<span class="CheckRunItem-module_x_Text_2">Queued</span>')}
         ${checkRun('r5', 'lint', '<span class="CheckRunItem-module_x_Text_2">Queued</span>', '<span class="CheckRunItem-module_x_Text_2">Waiting to run this check...</span>')}
-        ${checkRun('r6', 'ci', '', 'Success')}</ul></div>
+        ${checkRun('r6', 'ci', '', 'Success')}${checkRun('r7', 'CodeQL', 'Successful in 2s', 'No new alerts in code changed by this pull request')}</ul></div>
       <div role="dialog" class="Dialog__x"><h1 id="error">Checks unavailable</h1><div class="ErrorBox__x"><p id="message" class="ErrorMessage__x">Couldn't load checks. Try again.</p></div><div id="approval">2 workflows awaiting approval</div><h2 id="summary2" class="prc-Dialog-Subtitle-x">2 failing and 17 successful checks</h2><h2 id="unknown" class="prc-Dialog-Subtitle-x">1 failing and 2 frobnicated checks</h2></div>`,
     checks: [['#tip2', 'pending'], ['#title', 'Some checks haven’t completed yet'], ['#r1 .details', 'Details'], ['#r2 .details', 'Details'], ['#r1 .tip', '@{user} generated this status.', { user: 'github-actions' }],
       ['#error', 'Checks unavailable'], ['#message', "Couldn't load checks. Try again."], ['#approval', '{count} workflows awaiting approval', { count: 2 }]],
@@ -1961,6 +1961,7 @@ export const PAGES = [
       assert.equal(page.text('#r2 .run'), `Details ${t('Successful in {count}s', 32)}`);
       // アプリが書いた説明は、辞書の語と同じでも訳さない
       assert.equal(page.text('#r3 .run'), `success ${t('Failing after {count}m', 1)} - Release`);
+      assert.equal(page.text('#r7 .run'), `CodeQL ${t('Successful in {count}s', 2)} - ${dict['No new alerts in code changed by this pull request']}`);
       assert.equal(page.text('#r6 .run').replace(/\s+/g, ' '), 'ci - Success');
       assert.equal(page.text('#r4 .run'), `build ${dict.pending} - Queued`);
       assert.equal(page.text('#r5 .run'), `lint ${dict.Queued} - ${dict['Waiting to run this check...']}`);

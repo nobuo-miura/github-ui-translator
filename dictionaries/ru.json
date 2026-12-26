@@ -2880,6 +2880,7 @@
     "Some checks haven’t completed yet": "Некоторые проверки ещё не завершены",
     "This check has started...": "Проверка запущена...",
     "Waiting to run this check...": "Ожидается запуск этой проверки...",
+    "No new alerts in code changed by this pull request": "В коде, изменённом этим запросом на слияние, нет новых оповещений",
     "All checks have failed": "Все проверки не пройдены",
     "@{user} generated this status.": "Этот статус создан @{user}.",
     "{count} / {count2} checks OK": "Успешных проверок: {count} из {count2}",

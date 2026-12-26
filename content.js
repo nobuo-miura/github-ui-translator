@@ -213,7 +213,10 @@
   const CHECK_RUN_TEXT_SELECTOR = `${CHECK_RUN_SELECTOR} > span`;
   const CHECK_RUN_NAME_SELECTOR = `${CHECK_RUN_TEXT_SELECTOR} > span:first-child`;
   // 説明のうち、GitHubが出す固定の文。ほかはアプリが自由に書くので、辞書の語と同じでも訳さない
-  const CHECK_RUN_DESCRIPTIONS = new Set(['This check has started...', 'Waiting to run this check...', 'Waiting for status to be reported']);
+  const CHECK_RUN_DESCRIPTIONS = new Set([
+    'This check has started...', 'Waiting to run this check...', 'Waiting for status to be reported',
+    'No new alerts in code changed by this pull request'
+  ]);
   // PRのタイトルの下の「<ユーザー名> opened … and merged …」と、説明欄の「Created by <ユーザー名>」
   const PULL_HEADER_SELECTOR = '[class*="actorGroup__"] [class*="attribution__"]';
   const PULL_DESCRIPTION_AUTHOR_SELECTOR = '[class*="identity__"] > [class*="attribution__"]';

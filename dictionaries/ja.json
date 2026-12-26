@@ -2880,6 +2880,7 @@
     "Some checks haven’t completed yet": "一部のチェックがまだ完了していません",
     "This check has started...": "このチェックは開始されました...",
     "Waiting to run this check...": "このチェックの実行を待っています...",
+    "No new alerts in code changed by this pull request": "このプルリクエストで変更されたコードに新しいアラートはありません",
     "All checks have failed": "すべてのチェックが失敗しました",
     "@{user} generated this status.": "@{user} がこのステータスを作成しました。",
     "{count} / {count2} checks OK": "{count2}件中 {count}件のチェックが成功",

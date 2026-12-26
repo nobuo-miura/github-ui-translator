@@ -2880,6 +2880,7 @@
     "Some checks haven’t completed yet": "部分檢查尚未完成",
     "This check has started...": "此檢查已開始...",
     "Waiting to run this check...": "正在等待執行此檢查...",
+    "No new alerts in code changed by this pull request": "此 Pull Request 變更的程式碼中沒有新警示",
     "All checks have failed": "所有檢查均未通過",
     "@{user} generated this status.": "此狀態由 @{user} 產生。",
     "{count} / {count2} checks OK": "{count2} 個檢查中有 {count} 個成功",
