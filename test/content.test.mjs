@@ -70,6 +70,93 @@ describe('Repository navigation label width', () => {
   });
 });
 
+describe('タブと切り替えボタンの幅', () => {
+  const dict = { 'Code of conduct': '行動規範', Overview: '概要', Preview: '预览', Write: '书写', Code: 'コード' };
+  const link = (text, attributes = '') => `<a href="#" ${attributes}><svg></svg><span data-component="text" data-content="${text}">${text}</span></a>`;
+  const segment = (text) => `<li><button><span class="prc-SegmentedControl-Content-x"><div class="prc-SegmentedControl-Text-x segmentedControl-text" data-text="${text}">${text}</div></span></button></li>`;
+
+  it('README欄・PR画面のタブと、切り替えボタンの幅を測る文字を、訳にそろえる', async () => {
+    page = await loadPage({
+      url: REPO_URL, dict,
+      body: `<nav aria-label="Repository files"><ul><li>${link('Code of conduct')}</li><li>${link('Overview', 'class="prc-components-UnderlineItem-x"')}</li></ul></nav>
+        <div role="tablist"><button role="tab"><span data-component="text" data-content="Write">Write</span></button></div><ul>${segment('Preview')}</ul>`
+    });
+    const labels = [...page.document.querySelectorAll('[data-content], [data-text]')];
+    const sizing = () => labels.map((el) => el.dataset.content ?? el.dataset.text);
+    assert.deepEqual(labels.map((el) => el.textContent), ['行動規範', '概要', '书写', '预览']);
+    assert.deepEqual(sizing(), ['行動規範', '概要', '书写', '预览']);
+    // GitHubが文字と属性を書き換えたら、新しい訳にそろえる
+    labels[3].firstChild.nodeValue = 'Code';
+    labels[3].dataset.text = 'Code';
+    labels[0].dataset.content = 'Code of conduct';
+    await page.settle();
+    assert.deepEqual(sizing(), ['行動規範', '概要', '书写', 'コード']);
+  });
+
+  it('ブランチやタグを選んだ画面でも、README欄のタブを訳し、ファイル名は訳さない', async () => {
+    // hrefが「#」だけのリンクは、絶対URLに直すと、表示中のフォルダーへのリンクと同じ形になる
+    for (const path of ['/tree/v0.5.3', '/tree/feature/Code', '/tree/main/docs']) {
+      page = await loadPage({
+        url: `${REPO_URL}${path}?tab=coc-ov-file`, dict,
+        body: `<table><tbody><tr><td><a id="file" href="/octo/repo${path}/Code">Code</a></td></tr></tbody></table>
+          <nav aria-label="Repository files"><ul><li>${link('Code of conduct')}</li></ul></nav>
+          <nav><a id="here" href="${path.slice(1)}#"><span>Code</span></a><a id="crumb" href="#"><span>Code</span></a></nav>
+          <div class="markdown-body"><nav>${link('Overview')}</nav></div>`
+      });
+      const [tab, user] = page.document.querySelectorAll('[data-content]');
+      assert.deepEqual([tab.textContent, tab.dataset.content], ['行動規範', '行動規範'], path);
+      assert.equal(user.textContent, 'Overview');
+      assert.deepEqual(['#file', '#crumb'].map((id) => page.text(id)), ['Code', 'Code']);
+      page.close();
+    }
+  });
+
+  it('文字と違う値、訳していない文字、ユーザーの内容の属性は変えない', async () => {
+    page = await loadPage({
+      url: REPO_URL, dict,
+      body: `<nav><a href="#"><span data-component="text" data-content="Write">Preview</span></a>${link('MIT license')}</nav>
+        <button><span data-content="Preview">Preview</span></button><button><span data-text="Preview">Preview</span></button>
+        <div class="markdown-body"><nav>${link('Overview')}</nav><ul>${segment('Preview')}</ul></div>`
+    });
+    const labels = [...page.document.querySelectorAll('[data-content], [data-text]')];
+    assert.deepEqual(labels.map((el) => el.dataset.content ?? el.dataset.text), ['Write', 'MIT license', 'Preview', 'Preview', 'Overview', 'Preview']);
+  });
+});
+
+describe('READMEとファイル表示のアウトライン', () => {
+  const dict = { Outline: 'アウトライン', 'Close outline': 'アウトラインを閉じる', 'Filter headings': '見出しを絞り込む', Features: '機能', License: 'ライセンス', Usage: '使用状況' };
+  const row = (text, level, name) => `<li><a href="#${text.toLowerCase()}"><span><span><div class="${name}${level}">${text}</div></span></span></a></li>`;
+  // GitHubのCSS Modulesのクラス名には、部品名が入る形式と入らない形式がある
+  const panel = (box, list, toc, heading = '') => `<section class="${box}">${heading}<div><span><input placeholder="Filter headings" aria-label="Filter headings"></span></div>
+    <nav class="${list}"><ul>${row('Features', 2, toc)}${row('Usage', 3, toc)}${row('License', 2, toc)}</ul></nav></section>`;
+  const named = ['TableOfContentsPanel-module_x_Box', 'TableOfContentsPanel-module_x_NavList', 'TableOfContentsPanel-module_x_TocLevel'];
+  const hashed = ['Box__x', 'NavList__x', 'TocLevel__'];
+
+  for (const [name, classes] of Object.entries({ 部品名の入るクラス名: named, 部品名の入らないクラス名: hashed })) {
+    it(`見出しは辞書の語と同じでも訳さず、絞り込みの欄とボタンは訳す（${name}）`, async () => {
+      page = await loadPage({ url: REPO_URL, dict, body: '<button id="b" aria-label="Outline"></button><div id="portal"></div>' });
+      // メニューは、ボタンを押したあとに追加される
+      page.document.querySelector('#portal').innerHTML = panel(...classes);
+      await page.settle();
+      assert.deepEqual([...page.document.querySelectorAll('nav a')].map((el) => el.textContent), ['Features', 'Usage', 'License']);
+      const input = page.document.querySelector('input');
+      assert.equal(input.placeholder, '見出しを絞り込む');
+      assert.equal(input.getAttribute('aria-label'), '見出しを絞り込む');
+      assert.equal(page.document.querySelector('#b').getAttribute('aria-label'), 'アウトライン');
+    });
+  }
+
+  it('ファイル表示の横に開くアウトラインも、題名とツールチップだけを訳す', async () => {
+    page = await loadPage({
+      url: `${REPO_URL}/blob/main/README.md`, dict,
+      body: `<div><button class="TableOfContents-module_x"></button><span id="open" class="prc-TooltipV2-Tooltip-x">Outline</span></div>
+        ${panel(...named, '<div><h3 id="outline-id">Outline</h3><button></button><span id="close" class="prc-TooltipV2-Tooltip-x">Close outline</span></div>')}`
+    });
+    assert.deepEqual(['#open', '#outline-id', '#close'].map((id) => page.text(id)), ['アウトライン', 'アウトライン', 'アウトラインを閉じる']);
+    assert.deepEqual([...page.document.querySelectorAll('nav a')].map((el) => el.textContent), ['Features', 'Usage', 'License']);
+  });
+});
+
 describe('基本の翻訳', () => {
   it('許可リスト要素内の完全一致したテキストを翻訳する', async () => {
     page = await loadPage({ url: REPO_URL, dict: DICT, body: '<nav><a id="a" href="/octo/repo">Code</a></nav>' });

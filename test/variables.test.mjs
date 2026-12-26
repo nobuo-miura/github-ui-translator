@@ -1428,6 +1428,114 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     assert.equal(texts('#edges')[0].trim(), `${dict['Edit release:']} A  B`);
   });
 
+  // Reactは、リンクの中の「23 commits」と「 ahead of」を別々のテキストノードにする
+  const branchSentence = (parts, name, tag = 'a') => {
+    const inner = parts.map(([count, word]) => `<${tag} href="/octo-org/demo/compare/main...Release">${count}<!---->${word}</${tag}>`).join(' and ');
+    return `<span>This branch is<!----> ${inner} <span class="prc-BranchName-BranchName-x" data-component="BranchName">${name}</span>.</span>`;
+  };
+
+  it('ブランチの進み・遅れの案内を、すべての言語で、件数とブランチ名を残して訳す', async () => {
+    const ahead = (count) => [count === '1' ? '1 commit' : `${count} commits`, ' ahead of'];
+    const behind = (count) => [count === '1' ? '1 commit' : `${count} commits`, ' behind'];
+    const forms = [
+      ['This branch is <a>{count} commits ahead of</a> and <a>{count2} commits behind</a> <span>{branch}</span>.', [ahead('23'), behind('52,315')], { count: '23', count2: '52,315' }],
+      ['This branch is <a>1 commit ahead of</a> and <a>{count} commits behind</a> <span>{branch}</span>.', [ahead('1'), behind('4')], { count: '4' }],
+      ['This branch is <a>{count} commits ahead of</a> and <a>1 commit behind</a> <span>{branch}</span>.', [ahead('2'), behind('1')], { count: '2' }],
+      ['This branch is <a>1 commit ahead of</a> and <a>1 commit behind</a> <span>{branch}</span>.', [ahead('1'), behind('1')], {}],
+      ['This branch is <a>{count} commits ahead of</a> <span>{branch}</span>.', [ahead('2')], { count: '2' }],
+      ['This branch is <a>1 commit ahead of</a> <span>{branch}</span>.', [ahead('1')], {}],
+      ['This branch is <a>{count} commits behind</a> <span>{branch}</span>.', [behind('2')], { count: '2' }],
+      ['This branch is <a>1 commit behind</a> <span>{branch}</span>.', [behind('1')], {}]
+    ];
+    const name = '<span class="prc-BranchName-BranchName-x" data-component="BranchName">Release</span>';
+    // フォークでは、ブランチ名の前に元のリポジトリの名前が付く
+    const names = ['Release', 'octocat/Star:feature/Code', 'octocat:main'];
+    for (const { code: language } of JSON.parse(readRepoFile('languages.json')).languages) {
+      const dict = bundled(language);
+      page = await loadPage({
+        url: `${REPO}/tree/Release`, dict, settings: { language },
+        body: names.flatMap((branch) => forms.map(([, parts]) => `<div data-testid="branch-info-bar" class="sentence">${branchSentence(parts, branch)}</div>`)).join('') +
+          `<div data-testid="branch-info-bar" id="same"><span>This branch is up to date with ${name}.</span><div><button id="contribute">Contribute</button></div></div>
+          <div data-component="ActionMenu.Overlay" id="none"><h2><span>This branch is not ahead of the upstream ${name}.</span></h2><span><p>No new commits yet. Enjoy your day!</p></span></div>
+          <div data-component="ActionMenu.Overlay" id="some"><h2 class="sentence">${branchSentence([ahead('2')], 'Release', 'span')}</h2><span><p>Open a pull request to contribute your changes upstream.</p></span>
+            <a data-component="LinkButton" data-testid="compare-button" href="/octo-org/demo/compare/main...Release">Compare</a><a data-component="LinkButton" data-testid="open-pr-button" href="/octo-org/demo/compare/main...Release?expand=1">Open pull request</a></div>`
+      });
+      const { document } = page;
+      const expected = (key, values) => flat(fill(dict[key], values));
+      const shown = (el) => flat(el.textContent);
+      const bars = [...document.querySelectorAll('div.sentence > span')];
+      names.forEach((branch, i) => forms.forEach(([key, , values], j) =>
+        assert.equal(shown(bars[i * forms.length + j]), expected(key, { ...values, branch }), `${language}: ${key}`)));
+      assert.deepEqual([...new Set([...document.querySelectorAll('[data-component="BranchName"]')].map((el) => el.textContent))].sort(), [...names].sort());
+      assert.equal(shown(document.querySelector('#same > span')), expected('This branch is up to date with <span>{branch}</span>.', { branch: 'Release' }));
+      assert.equal(shown(document.querySelector('#none h2')), expected('This branch is not ahead of the upstream <span>{branch}</span>.', { branch: 'Release' }));
+      assert.equal(shown(document.querySelector('#some h2')), expected('This branch is <span>{count} commits ahead of</span> <span>{branch}</span>.', { count: '2', branch: 'Release' }));
+      for (const [selector, key] of [['#contribute', 'Contribute'], ['#none p', 'No new commits yet. Enjoy your day!'], ['#some p', 'Open a pull request to contribute your changes upstream.'],
+        ['[data-testid="compare-button"]', 'Compare'], ['[data-testid="open-pr-button"]', 'Open pull request']]) assert.equal(page.text(selector), dict[key], `${language}: ${key}`);
+      page.close();
+    }
+  });
+
+  it('ブランチの案内は、件数やブランチ名が書き換わると訳し直し、知らない文と名前は原文のまま残す', async () => {
+    const dict = bundled('ja');
+    page = await loadPage({
+      url: `${REPO}/tree/Release`, dict, settings: { language: 'ja' },
+      body: `<div data-testid="branch-info-bar" class="sentence" id="bar">${branchSentence([['23 commits', ' ahead of'], ['4 commits', ' behind']], 'Release')}</div>
+        <div data-testid="branch-info-bar" class="sentence" id="other"><span>This branch is somewhere near <a href="/x">1 commit</a> <span data-component="BranchName">Release</span>.</span></div>
+        <div data-testid="other-bar" class="sentence" id="outside">${branchSentence([['2 commits', ' ahead of']], 'Release')}</div>`
+    });
+    const { document } = page;
+    const text = (selector) => document.querySelector(selector).textContent.replace(/\s+/g, ' ').trim();
+    const both = (count, count2, branch) => stripTags(fill(dict['This branch is <a>{count} commits ahead of</a> and <a>{count2} commits behind</a> <span>{branch}</span>.'], { count, count2, branch }));
+    assert.equal(text('#bar'), both('23', '4', 'Release'));
+    assert.equal(text('#other'), 'This branch is somewhere near 1 commit Release.');
+    assert.equal(text('#outside'), 'This branch is 2 commits ahead of Release.');
+    // Reactは、変わったテキストノードだけを書き換える
+    const [link] = document.querySelectorAll('#bar a');
+    link.firstChild.nodeValue = '24 commits';
+    await page.settle();
+    assert.equal(text('#bar'), both('24', '4', 'Release'));
+    document.querySelector('#bar [data-component="BranchName"]').firstChild.nodeValue = 'Star';
+    await page.settle();
+    assert.equal(text('#bar'), both('24', '4', 'Star'));
+    // 知らない文に変わったら、訳した部分も原文に戻す
+    link.lastChild.nodeValue = ' away from';
+    await page.settle();
+    assert.equal(text('#bar'), 'This branch is 24 commits away from and 4 commits behind Star.');
+  });
+
+  it('ブランチの案内は、空白だけのテキストノードがどこにあっても訳し、書き換わっても原文の空白に戻す', async () => {
+    const dict = bundled('ja');
+    const splits = ['23 commits<!----> ahead of', '23 commits<!----> <!---->ahead of', '23<!----> <!---->commits<!----> <!---->ahead<!----> <!---->of', '\n 23 commits<!---->\n<!---->ahead of<!---->\n '];
+    const name = '<span data-component="BranchName">Release</span>';
+    page = await loadPage({
+      url: `${REPO}/tree/Release`, dict, settings: { language: 'ja' },
+      body: splits.map((inner) => `<div data-testid="branch-info-bar"><span>This branch is <a href="/x">${inner}</a> ${name}.</span></div>
+        <div data-component="ActionMenu.Overlay"><h2><span>This branch is <span>${inner}</span> ${name}.</span></h2></div>`).join('')
+    });
+    const sentences = [...page.document.querySelectorAll('[data-testid] > span, h2 > span')];
+    const shown = () => sentences.map((el) => el.textContent.replace(/\s+/g, ' ').trim());
+    const expected = stripTags(fill(dict['This branch is <a>{count} commits ahead of</a> <span>{branch}</span>.'], { count: '23', branch: 'Release' }));
+    assert.deepEqual(shown().map((text) => text.replace(/\s/g, '')), sentences.map(() => expected.replace(/\s/g, '')));
+    // 知らない文に変わったら、語の間の空白も元に戻す
+    for (const el of sentences) el.lastChild.nodeValue = ' now.';
+    await page.settle();
+    assert.deepEqual(shown(), sentences.map(() => 'This branch is 23 commits ahead of Release now.'));
+  });
+
+  it('ブランチの案内ではないメニューの見出しは、今までどおり訳す', async () => {
+    const dict = bundled('ja');
+    // リポジトリトップの見出しは、もともと翻訳の対象ではない
+    for (const path of ['/issues', '/pulls', '/settings']) {
+      page = await loadPage({
+        url: `${REPO}${path}`, dict, settings: { language: 'ja' },
+        body: '<div data-component="ActionMenu.Overlay"><h2><span>Settings</span></h2><h2 id="nested"><span><span>Settings</span></span></h2></div>'
+      });
+      assert.deepEqual([...page.document.querySelectorAll('h2')].map((el) => el.textContent), [dict.Settings, dict.Settings], path);
+      page.close();
+    }
+  });
+
   it('PRの確認済みのファイル数は、件数だけが書き換わっても訳した表示を保つ', async () => {
     const dict = bundled('ja');
     page = await loadPage({
