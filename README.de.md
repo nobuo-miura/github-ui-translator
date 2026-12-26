@@ -88,6 +88,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Solange du keine Sprache auswählst, richtet sich die Erweiterung nach der Anzeigesprache deines Browsers. Gibt es dafür kein Wörterbuch, wird nichts übersetzt, bis du eine Sprache auswählst. Mit „Automatisch“ in der Sprachauswahl kehrst du zu diesem Verhalten zurück.
 - Wenn du den Schalter oder die Sprache änderst, werden geöffnete GitHub-Tabs neu geladen, damit die neue Einstellung wirksam wird.
 - Im Pop-up kannst du außerdem die Übersetzung des globalen Headers festlegen und dieses Repository öffnen. Auch eine Änderung dieser Option lädt geöffnete GitHub-Tabs neu. Die Header-Übersetzung ist standardmäßig aktiviert und wartet auf den Abschluss der React-Hydration von GitHub. Deaktiviere sie, falls sich die globale Suche nicht öffnen lässt.
+- Damit beim Öffnen kein englischer Text aufblitzt, bleibt die Seite bis zum Abschluss der ersten Übersetzung ausgeblendet (höchstens 0,8 Sekunden). Wenn Seiten zu langsam erscheinen, deaktiviere im Pop-up „Aufblitzen von Englisch reduzieren“. Die Änderung gilt ab dem nächsten Öffnen einer Seite.
 - GitHub-Tabs, die schon vor einem Update der Erweiterung geöffnet waren, werden möglicherweise nicht automatisch neu geladen. Wird eine Einstellung nicht übernommen, lade den Tab manuell neu.
 - Auf der Optionsseite der Erweiterung (`chrome://extensions` in Chrome, `edge://extensions` in Edge oder `about:addons` in Firefox) findest du Informationen zu den enthaltenen Wörterbüchern und zur Erweiterungsversion.
 
@@ -149,6 +150,7 @@ github-ui-translator/
 ├─ shared.js        # Wörterbuchsuche, Sprachliste und Lokalisierung der Erweiterung
 ├─ languages.json   # Enthaltene Sprachen für die GitHub-Übersetzung
 ├─ background.js    # Enterprise-Berechtigungen, Registrierung von Inhaltsskripten und Laden der Wörterbücher
+├─ cloak.js/css     # Blendet die Seite bis zum Abschluss der Übersetzung aus, damit kein englischer Text aufblitzt
 ├─ content.js       # Übersetzungsmodul, das das DOM anhand einer Positivliste durchsucht
 ├─ popup.html/js    # Symbolleisten-Pop-up mit Übersetzungsschalter
 ├─ options.html/js  # Benutzerwörterbuch, Ausschlüsse und Enterprise-Einstellungen

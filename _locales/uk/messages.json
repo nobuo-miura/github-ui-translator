@@ -86,6 +86,15 @@
       }
     }
   },
+  "hideUntilTranslatedLabel": {
+    "message": "Зменшити миготіння англійської"
+  },
+  "hideUntilTranslatedToggleLabel": {
+    "message": "Увімкнути або вимкнути зменшення миготіння англійського тексту"
+  },
+  "hideUntilTranslatedHint": {
+    "message": "Приховує сторінку до завершення перекладу (щонайбільше 0,8 секунди)."
+  },
   "altClickEditLabel": {
     "message": "Редагувати переклад за допомогою Alt+клацання"
   },

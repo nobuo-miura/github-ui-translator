@@ -11,6 +11,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sharedSource = fs.readFileSync(path.join(root, 'shared.js'), 'utf8');
 const contentSource = fs.readFileSync(path.join(root, 'content.js'), 'utf8');
+const cloakSource = fs.readFileSync(path.join(root, 'cloak.js'), 'utf8');
 
 // 辞書の文から<a>などのタグを取り除き、画面に表示される文字だけにする。比較のためだけに使い、結果をHTMLとして扱わない
 export function stripTags(text) {
@@ -280,8 +281,9 @@ export async function loadPopup({ settings = {}, uiLanguage = 'ja', pageInfo = n
  * @param {(message: object) => Promise<unknown>} [options.onRuntimeMessage] chrome.runtime.sendMessage（background.jsへの問い合わせ）への応答
  * @param {number} [options.failAllItemReads] 最初のこの回数だけ、全項目の読み込み（get(null)）を失敗させる
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
+ * @param {{ painted?: boolean }} [options.cloak] content.jsの前にcloak.jsを実行する。paintedなら、すでに画面が描画されたことにする
  */
-export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl, uiLanguage = 'ja', failAllItemReads = 0, onRuntimeMessage } = {}) {
+export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl, uiLanguage = 'ja', failAllItemReads = 0, onRuntimeMessage, cloak } = {}) {
   // fetchされたURL。どの言語の辞書を読みに行ったかの確認に使う
   const fetchedUrls = [];
   // console.error()の出力（辞書読み込み失敗時など、content.jsが意図して出すもの）
@@ -391,6 +393,25 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
   }
 
   window.eval(sharedSource);
+  // cloak.jsが付け外しした属性の記録。{ hidden, text }（textはその時点のbodyの文字）
+  const cloakChanges = [];
+  // cloak.jsがwindowに登録したリスナー（種類ごと）
+  const cloakListeners = {};
+  if (cloak) {
+    const html = window.document.documentElement;
+    new window.MutationObserver(() => {
+      cloakChanges.push({ hidden: html.hasAttribute('data-github-ui-translator-cloak'), text: window.document.body.textContent });
+    }).observe(html, { attributes: true });
+    window.performance.getEntriesByType = (type) => (type === 'paint' && cloak.painted ? [{ name: 'first-paint' }] : []);
+    const { addEventListener } = window;
+    window.addEventListener = (type, listener, options) => {
+      cloakListeners[type] = listener;
+      addEventListener.call(window, type, listener, options);
+    };
+    window.eval(cloakSource);
+    window.addEventListener = addEventListener;
+    await tick(window);
+  }
   window.eval(contentSource);
   await tick(window);
   throwIfExceptions();
@@ -400,6 +421,8 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
     document: window.document,
     consoleErrors,
     exceptions,
+    cloakChanges,
+    cloakListeners,
     fetchedUrls,
     runtimeMessages,
     storageCalls,

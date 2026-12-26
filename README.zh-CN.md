@@ -88,6 +88,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - 在选择语言之前，扩展会按浏览器的显示语言进行翻译；如果没有对应的词典，则在你选择语言之前不进行翻译。在语言选择器中选择“自动”即可恢复此行为。
 - 更改翻译开关或语言后，已打开的 GitHub 标签页会重新加载，以应用新设置。
 - 弹出窗口还可设置是否翻译全局页眉，并提供本仓库的链接。修改此选项也会重新加载已打开的 GitHub 标签页。全局页眉翻译默认开启，并会等待 GitHub 的 React 水合完成；如果全局搜索无法打开，可关闭此选项。
+- 为避免英文一闪而过，页面会在首次翻译完成前保持隐藏（最长 0.8 秒）。如果觉得页面显示变慢，可在弹出窗口中关闭“减少英文闪现”。更改会在下次打开页面时生效。
 - 扩展更新前已打开的 GitHub 标签页可能不会自动重新加载。如果设置没有生效，请手动重新加载标签页。
 - 在扩展选项页面中，可以查看内置词典信息和扩展版本。Chrome 使用 `chrome://extensions`，Edge 使用 `edge://extensions`，Firefox 使用 `about:addons`。
 
@@ -149,6 +150,7 @@ github-ui-translator/
 ├─ shared.js        # 词典查询、语言列表和扩展界面本地化
 ├─ languages.json   # 内置的 GitHub 翻译语言
 ├─ background.js    # 管理 Enterprise 权限、注册内容脚本和加载词典
+├─ cloak.js/css     # 在翻译完成前隐藏页面，避免英文一闪而过
 ├─ content.js       # 使用允许列表扫描 DOM 的翻译引擎
 ├─ popup.html/js    # 带有翻译开关的工具栏弹出窗口
 ├─ options.html/js  # 用户词典、排除项和 Enterprise 设置

@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 version=$(node -p "require('./manifest.json').version")
 files=(
   manifest.json
-  background.js content.js shared.js languages.json
+  background.js cloak.css cloak.js content.js shared.js languages.json
   popup.html popup.js
   options.html options.js
   _locales

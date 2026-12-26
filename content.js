@@ -71,6 +71,7 @@
     // 開く途中の編集ダイアログを取りやめ、開いているものは閉じる
     editorSeq++;
     closeEditor();
+    revealPage();
   }
 
   const GLOBAL_HEADER_SELECTOR = 'header[role="banner"]';
@@ -4043,7 +4044,9 @@
         reloadPendingPath = null;
         retranslatePage?.();
       }
-      if (!retranslatePage && !dictionaryLoading && !dictionaryUnavailable) startTranslation(activeSettings);
+      if (!retranslatePage && !dictionaryLoading && !dictionaryUnavailable) {
+        startTranslation(activeSettings).finally(revealPage);
+      }
     } else if (retranslatePage && reloadIfExcluded && reloadPendingPath !== location.pathname) {
       // 訳の保存でリロードを保留する場合も、除外が決まった時点で新しい要素の翻訳を止める
       reloadPendingPath = location.pathname;
@@ -4168,14 +4171,24 @@
     }
   });
 
+  // 最初の翻訳が終わるまで見えなくしていたページを表示する（cloak.jsを参照）
+  function revealPage() {
+    globalThis.GitHubUITranslatorCloak?.reveal();
+  }
+
   async function initialize() {
     const settings = await getSettings();
     // 設定の読み込み（言語の自動判定など）を待つ間に停止したら、監視を始めない
-    if (stopped || !settings.enabled || !settings.language) return;
+    if (stopped || !settings.enabled || !settings.language) {
+      revealPage();
+      return;
+    }
     activeSettings = settings;
     // 翻訳用のMutationObserverより先に作り、ページ移動の判定を翻訳より先に行う
     watchNavigation();
     applyExclusions({ reloadIfExcluded: false });
+    // 除外したページなど、翻訳を始めなかったとき
+    if (!dictionaryLoading) revealPage();
   }
 
   async function startTranslation(settings) {

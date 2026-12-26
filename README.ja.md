@@ -88,6 +88,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - 言語を選ぶまでは、ブラウザの表示言語に合わせた言語で翻訳する（対応する辞書がない場合は、言語を選ぶまで翻訳しない）。言語選択で「自動」を選ぶと、この動作に戻せる
 - グローバルヘッダー翻訳は既定でON。GitHubのReact hydration完了後にのみ翻訳するため通常はグローバル検索と競合しないが、万一検索画面が開かない場合はOFFにできる
 - トグル、言語、グローバルヘッダー翻訳の設定を変更すると、開いているGitHubのタブが自動的に再読み込みされ、設定が反映される
+- ページを開いた直後に英語が一瞬見えるのを防ぐため、最初の翻訳が終わるまで（最長0.8秒）ページを隠す。表示が遅く感じる場合は「英語のちらつきを軽減」をOFFにできる。変更は次にページを開いたときから反映される
 - 拡張機能の更新前から開いていたGitHubのタブは、自動で再読み込みされないことがある。設定が反映されない場合は、タブを手動で再読み込みする
 - Popup下部にはこのリポジトリへのリンクがある
 - 拡張機能のオプション画面（Chromeは`chrome://extensions`、Edgeは`edge://extensions`の詳細から、Firefoxは`about:addons`から開く）で、同梱している辞書の情報とバージョンを確認できる
@@ -150,6 +151,7 @@ github-ui-translator/
 ├─ shared.js        … 辞書検索・言語一覧・拡張機能のUIのローカライズ
 ├─ languages.json   … 同梱するGitHub翻訳言語の一覧
 ├─ background.js    … Enterprise の権限管理・翻訳スクリプトの登録・辞書の読み込み
+├─ cloak.js/css     … 翻訳が終わるまでページを隠し、英語のちらつきを防ぐ処理
 ├─ content.js       … 翻訳エンジン本体（許可リスト方式でDOMを走査）
 ├─ popup.html/js    … ツールバーのON/OFFトグル
 ├─ options.html/js  … ユーザー辞書・除外設定・Enterpriseの設定

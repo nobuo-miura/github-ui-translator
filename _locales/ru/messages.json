@@ -86,6 +86,15 @@
       }
     }
   },
+  "hideUntilTranslatedLabel": {
+    "message": "Уменьшить мелькание английского"
+  },
+  "hideUntilTranslatedToggleLabel": {
+    "message": "Включить или отключить уменьшение мелькания английского текста"
+  },
+  "hideUntilTranslatedHint": {
+    "message": "Скрывает страницу до завершения перевода (не более 0,8 секунды)."
+  },
   "altClickEditLabel": {
     "message": "Редактировать перевод по Alt+щелчку"
   },

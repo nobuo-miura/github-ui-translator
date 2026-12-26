@@ -88,6 +88,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Tant que vous n’avez pas choisi de langue, l’extension suit la langue d’affichage du navigateur. S’il n’existe pas de dictionnaire pour cette langue, rien n’est traduit tant que vous n’avez pas choisi de langue. Sélectionnez « Automatique » dans le sélecteur pour revenir à ce comportement.
 - Toute modification de l’interrupteur ou de la langue recharge les onglets GitHub ouverts afin d’appliquer le nouveau paramètre.
 - La fenêtre contextuelle permet aussi de choisir si l’en-tête global doit être traduit et contient un lien vers ce dépôt. La modification de cette option recharge également les onglets GitHub. La traduction de l’en-tête global est activée par défaut et attend la fin de l’hydratation React de GitHub ; désactivez-la si la recherche globale ne s’ouvre pas.
+- Pour éviter l’affichage bref du texte anglais, la page reste masquée jusqu’à la fin de la première traduction (0,8 seconde au maximum). Si les pages semblent lentes à s’afficher, désactivez « Réduire le scintillement en anglais » dans la fenêtre contextuelle. La modification s’applique à la prochaine ouverture d’une page.
 - Les onglets GitHub déjà ouverts avant une mise à jour de l’extension peuvent ne pas se recharger automatiquement. Si un paramètre n’est pas appliqué, rechargez l’onglet manuellement.
 - Ouvrez la page des options de l’extension (`chrome://extensions` dans Chrome, `edge://extensions` dans Edge ou `about:addons` dans Firefox) pour consulter les informations sur les dictionnaires inclus et la version de l’extension.
 
@@ -149,6 +150,7 @@ github-ui-translator/
 ├─ shared.js        # Recherche dans le dictionnaire, liste des langues et localisation de l’interface
 ├─ languages.json   # Langues incluses pour la traduction de GitHub
 ├─ background.js    # Autorisations Enterprise, enregistrement des scripts de contenu et chargement des dictionnaires
+├─ cloak.js/css     # Masque la page jusqu’à la fin de la traduction pour éviter l’affichage bref du texte anglais
 ├─ content.js       # Moteur de traduction qui parcourt le DOM à l’aide d’une liste d’autorisation
 ├─ popup.html/js    # Fenêtre contextuelle de la barre d’outils avec interrupteur de traduction
 ├─ options.html/js  # Dictionnaire utilisateur, exclusions et paramètres Enterprise

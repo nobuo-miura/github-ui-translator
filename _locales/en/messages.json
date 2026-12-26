@@ -86,6 +86,15 @@
       }
     }
   },
+  "hideUntilTranslatedLabel": {
+    "message": "Reduce the flash of English"
+  },
+  "hideUntilTranslatedToggleLabel": {
+    "message": "Enable or disable reducing the flash of English"
+  },
+  "hideUntilTranslatedHint": {
+    "message": "Hides the page until translation finishes (0.8 seconds at most)."
+  },
   "altClickEditLabel": {
     "message": "Edit translations with Alt+click"
   },

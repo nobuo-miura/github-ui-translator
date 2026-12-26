@@ -16,6 +16,7 @@ const toggle = document.getElementById('toggle');
 const status = document.getElementById('status');
 const languageSelect = document.getElementById('language');
 const globalHeaderToggle = document.getElementById('global-header-toggle');
+const hideUntilTranslatedToggle = document.getElementById('hide-until-translated-toggle');
 const altClickEditToggle = document.getElementById('alt-click-edit-toggle');
 const userDictionaryLink = document.getElementById('user-dictionary-link');
 const excludePageToggle = document.getElementById('exclude-page-toggle');
@@ -95,7 +96,7 @@ async function initialize() {
   // その間にstorage.onChangedで反映した変更を古い値で上書きしてしまう
   const [items, info] = await Promise.all([
     new Promise((resolve) => chrome.storage.local.get(
-      { enabled: true, language: null, translateGlobalHeader: true, editOnAltClick: true },
+      { enabled: true, language: null, translateGlobalHeader: true, hideUntilTranslated: true, editOnAltClick: true },
       resolve
     )),
     loadPageInfo(),
@@ -104,6 +105,7 @@ async function initialize() {
   toggle.checked = items.enabled;
   languageSelect.value = items.language || AUTO_LANGUAGE;
   globalHeaderToggle.checked = items.translateGlobalHeader;
+  hideUntilTranslatedToggle.checked = items.hideUntilTranslated;
   altClickEditToggle.checked = items.editOnAltClick;
   pageInfo = info;
   initialized = true;
@@ -396,6 +398,11 @@ languageSelect.addEventListener('change', () => {
 
 globalHeaderToggle.addEventListener('change', () => {
   chrome.storage.local.set({ translateGlobalHeader: globalHeaderToggle.checked });
+});
+
+// 次にページを開いたときから反映するので、content.jsは開いているタブをリロードしない
+hideUntilTranslatedToggle.addEventListener('change', () => {
+  chrome.storage.local.set({ hideUntilTranslated: hideUntilTranslatedToggle.checked });
 });
 
 altClickEditToggle.addEventListener('change', () => {

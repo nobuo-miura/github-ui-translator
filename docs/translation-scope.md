@@ -55,6 +55,19 @@ Dates and relative times rendered by GitHub’s `<relative-time>` element use th
 
 The `localizeRelativeTimes` function in `content.js` sets the element’s `lang` attribute to the target language code. GitHub’s element uses `Intl` to update the display, so the extension does not need to edit text in the shadow DOM. If `prefix` is absent, the extension sets it to an empty string to suppress the default English `on`. It preserves any prefix GitHub explicitly sets. This behavior does not apply to dates rendered as plain text.
 
+### Display before translation
+
+To prevent a flash of English when a page opens, the whole page is hidden until the first translation finishes (`cloak.js` and `cloak.css`). Even if translation never finishes, the page always reappears after 0.8 seconds, when the CSS animation ends. While the page is hidden, clicks are blocked so that invisible links and buttons cannot be activated by accident. This includes presses that start while the page is hidden and end after it appears. Autofocus and typing still work.
+
+The page is not hidden in the following cases.
+
+- "Reduce the flash of English" is turned off in the popup (on by default; changes apply the next time a page is opened)
+- Translation is turned off, the page or repository is excluded from translation, or there is no dictionary for the language
+- The page has already been painted before the settings are loaded, because content that disappears after being shown is more noticeable
+- A link within GitHub switches the view without reloading the whole page
+
+Parts that GitHub assembles later, such as the global header, are translated after they appear, so English may still be visible for a moment.
+
 ## What is not translated, and why
 
 ### 1. Dynamic text containing counts

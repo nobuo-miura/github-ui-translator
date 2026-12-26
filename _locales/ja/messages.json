@@ -86,6 +86,15 @@
       }
     }
   },
+  "hideUntilTranslatedLabel": {
+    "message": "英語のちらつきを軽減"
+  },
+  "hideUntilTranslatedToggleLabel": {
+    "message": "英語のちらつきの軽減を有効または無効にする"
+  },
+  "hideUntilTranslatedHint": {
+    "message": "翻訳が終わるまでページを隠します（最長0.8秒）。"
+  },
   "altClickEditLabel": {
     "message": "Alt+クリックで訳を編集"
   },

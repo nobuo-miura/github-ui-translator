@@ -86,6 +86,15 @@
       }
     }
   },
+  "hideUntilTranslatedLabel": {
+    "message": "영어 깜빡임 줄이기"
+  },
+  "hideUntilTranslatedToggleLabel": {
+    "message": "영어 깜빡임 줄이기 사용 또는 사용 안 함"
+  },
+  "hideUntilTranslatedHint": {
+    "message": "번역이 끝날 때까지 페이지를 숨깁니다(최대 0.8초)."
+  },
   "altClickEditLabel": {
     "message": "Alt+클릭으로 번역 편집"
   },

@@ -86,6 +86,15 @@
       }
     }
   },
+  "hideUntilTranslatedLabel": {
+    "message": "減少英文閃現"
+  },
+  "hideUntilTranslatedToggleLabel": {
+    "message": "啟用或停用減少英文閃現"
+  },
+  "hideUntilTranslatedHint": {
+    "message": "在翻譯完成前隱藏頁面（最長 0.8 秒）。"
+  },
   "altClickEditLabel": {
     "message": "按 Alt 並點擊以編輯譯文"
   },

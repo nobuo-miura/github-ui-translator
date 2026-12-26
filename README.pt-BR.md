@@ -88,6 +88,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 - Enquanto você não escolher um idioma, a extensão segue o idioma de exibição do navegador. Se não houver dicionário para esse idioma, nada é traduzido até você escolher um. Selecione "Automático" no seletor para voltar a esse comportamento.
 - Ao alterar o botão de ativação ou o idioma, as abas abertas do GitHub são recarregadas para aplicar a nova configuração.
 - O pop-up também permite escolher se o cabeçalho global será traduzido e contém um link para este repositório. Alterar essa opção também recarrega as abas do GitHub. A tradução do cabeçalho global fica ativada por padrão e aguarda o término da hidratação do React do GitHub; desative-a se a pesquisa global não abrir.
+- Para evitar que o texto em inglês apareça por um instante, a página fica oculta até o fim da primeira tradução (no máximo 0,8 segundo). Se as páginas demorarem a aparecer, desative “Reduzir o flash de texto em inglês” no pop-up. A alteração vale a partir da próxima página aberta.
 - As abas do GitHub que já estavam abertas antes de uma atualização da extensão podem não ser recarregadas automaticamente. Se uma configuração não for aplicada, recarregue a aba manualmente.
 - Abra a página de opções da extensão (`chrome://extensions` no Chrome, `edge://extensions` no Edge ou `about:addons` no Firefox) para consultar as informações dos dicionários incluídos e a versão da extensão.
 
@@ -149,6 +150,7 @@ github-ui-translator/
 ├─ shared.js        # Consulta ao dicionário, lista de idiomas e localização da interface
 ├─ languages.json   # Idiomas incluídos para a tradução do GitHub
 ├─ background.js    # Permissões do Enterprise, registro de scripts de conteúdo e carregamento de dicionários
+├─ cloak.js/css     # Oculta a página até o fim da tradução para evitar que o texto em inglês apareça por um instante
 ├─ content.js       # Mecanismo de tradução que percorre o DOM usando uma lista de permissões
 ├─ popup.html/js    # Pop-up da barra de ferramentas com o botão de tradução
 ├─ options.html/js  # Dicionário do usuário, exclusões e configurações do Enterprise
