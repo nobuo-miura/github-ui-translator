@@ -468,6 +468,38 @@ export const PAGES = [
     keeps: [['#legend', 'issues']]
   },
   {
+    name: 'コミュニティ標準', url: 'https://github.com/octocat/Star/community',
+    body: `<div class="ContentBody__x"><span class="prc-TooltipV2-Tooltip-tLeuB" id="sidebar">Open sidebar</span></div><div class="community-checklist">
+      <div><p class="f3-light" id="compare">Here’s how this project compares to <a class="Link--inTextBlock" href="https://opensource.guide/">recommended community standards</a>.</p></div>
+      <div><h3 id="checklist">Checklist</h3><ul class="Box">
+        <li class="Box-row"><div class="d-flex flex-auto"><div class="d-flex flex-column"><svg class="octicon" aria-label="Not added yet" id="missing"></svg><span class="text-bold" id="description"> Description</span>
+          <span class="color-fg-muted text-small" id="goals"> Add a description to your repository so people understand the goals of your project. </span></div></div></li>
+        ${[['readme', 'README', 'https://github.com/octocat/Star/blob/main/README.md'], ['conduct', 'Code of conduct', '/octocat/.github/blob/master/CODE_OF_CONDUCT.md'], ['license', 'License', '/octocat/Star/blob/main/LICENSE'], ['security', 'Security policy', '/octocat/Star/blob/main/SECURITY.md']]
+    .map(([id, text, href]) => `<li class="Box-row"><div class="d-flex flex-auto"><span><svg class="octicon" aria-label="Added" id="${id}Icon"></svg><a href="${href}" id="${id}"> ${text} </a></span></div></li>`).join('')}
+        <li class="Box-row"><div class="d-flex flex-auto"><span id="contributing"><svg class="octicon" aria-label="Not added yet"></svg> Contributing </span><div><a class="text-small" href="https://docs.github.com/x" id="guidelines">Writing contributing guidelines</a>
+          <form><input type="submit" name="commit" value="Add" class="btn btn-sm" id="addFile"></form></div></div></li>
+        <li class="Box-row"><div class="d-flex flex-auto"><span id="noLicense"> License </span><div><a class="text-small" href="https://docs.github.com/x" id="choosing">Choosing a license</a><a class="btn btn-sm" href="/octocat/Star/community/license/new" id="add">Add</a></div></div></li>
+        <li class="Box-row"><div class="flex-auto" id="issue"><svg class="octicon" aria-label="Added"></svg> Issue templates </div><a class="btn btn-sm" href="/octocat/Star/community/x" id="propose"> Propose </a></li>
+        <li class="Box-row"><div class="flex-auto"><a href="/octocat/Star/blob/main/.github/pull_request_template.md" id="pull">Pull request template</a></div></li>
+        <li class="Box-row"><div class="d-flex flex-auto"><span id="reports"> Repository admins accept content reports </span></div></li></ul></div>
+      <div><h3 id="additional">Additional community file</h3><ul class="Box"><li class="Box-row"><div class="d-flex flex-auto"><div class="d-flex flex-column"><span class="text-bold" id="accessibility"> Accessibility </span>
+        <span class="color-fg-muted text-small" id="commitment"> Describe your project's accessibility commitment, supported environments, known limitations, and how people can report barriers. </span>
+        <span class="text-small"><a class="Link--inTextBlock" href="https://opensource.guide/x" id="statement"> Writing an accessibility statement </a><span> · </span><a class="Link--inTextBlock" href="https://github.com/open-source-accessibility/x/blob/main/ACCESSIBILITY.md" id="example"> View an ACCESSIBILITY.md example </a></span></div>
+        <form><input type="submit" name="commit" value="Add" aria-label="Add accessibility file" id="addAccessibility"><input type="submit" name="commit" value="Propose" aria-label="Propose accessibility file" id="proposeAccessibility"></form></div></li></ul></div>
+      <p class="text-small float-right" id="profile">What is <a class="Link--inTextBlock" href="https://docs.github.com/x">the community profile</a>?</p></div>
+      <div id="files"><a href="/octocat/Star/blob/main/License" id="file">License</a></div>`,
+    checks: [['#sidebar', 'Open sidebar'], ['#compare', 'Here’s how this project compares to <a>recommended community standards</a>.'], ['#checklist', 'Checklist'], ['#description', 'Description'],
+      ['#goals', 'Add a description to your repository so people understand the goals of your project.'], ['#readme', 'README'], ['#conduct', 'Code of conduct'], ['#license', 'License'], ['#security', 'Security policy'],
+      ['#contributing', 'Contributing'], ['#guidelines', 'Writing contributing guidelines'], ['#noLicense', 'License'], ['#choosing', 'Choosing a license'], ['#add', 'Add'], ['#issue', 'Issue templates'], ['#propose', 'Propose'],
+      ['#pull', 'Pull request template'], ['#reports', 'Repository admins accept content reports'], ['#additional', 'Additional community file'], ['#accessibility', 'Accessibility'],
+      ['#commitment', "Describe your project's accessibility commitment, supported environments, known limitations, and how people can report barriers."],
+      ['#statement', 'Writing an accessibility statement'], ['#example', 'View an ACCESSIBILITY.md example'], ['#profile', 'What is <a>the community profile</a>?']],
+    aria: [['#missing', 'Not added yet'], ['#conductIcon', 'Added'], ['#addAccessibility', 'Add accessibility file'], ['#proposeAccessibility', 'Propose accessibility file']],
+    keeps: [['#file', 'License']],
+    // nameを持つ送信ボタンの表示は、そのままGitHubへ送られるので訳さない
+    extra: () => assert.deepEqual([...page.document.querySelectorAll('input')].map((el) => el.value), ['Add', 'Add', 'Propose'])
+  },
+  {
     name: 'コントリビューター', url: 'https://github.com/octocat/Star/graphs/contributors',
     body: `<nav><a href="/octocat/Star/graphs/x" id="nav">Repository insights</a></nav><h1 id="insights"></h1><div class="prc-PageHeader-Description-w-ejP" id="weekly"></div><div class="prc-PageHeader-Description-w-ejP" id="named"></div>
       <button><span class="prc-Button-Label-FWkx3"><span id="period">Period</span>: <!-- --><b id="range">Last 3 months</b></span></button><button><span class="color-fg-muted" id="kind">Contributions:</span></button>

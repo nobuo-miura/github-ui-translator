@@ -545,7 +545,11 @@
     // カスタムサイドバーがないWikiページで自動生成される目次。現在のページ自身の
     // 見出しをそのままアンカーリンクとして列挙するため、ページ内フラグメントへの
     // リンク（#見出し名）となりisUserContentLinkのURLパターンでは捕捉できない
-    '.js-wiki-sidebar-toc-container'
+    '.js-wiki-sidebar-toc-container',
+    // README欄のメニューとファイル表示の横に出るアウトライン。文書の見出しが並び、READMEでは上と同じく「#見出し名」への
+    // リンクになる。クラス名に部品名が入らない形式でも一致するように、見出しの階層のクラス名でも判定する
+    '[class*="TableOfContentsPanel"] nav',
+    '[class*="TocLevel"]'
   ];
 
   // URLパスプレフィックス単位ではなく、中身を個別に確認した画面（完全一致）
@@ -738,6 +742,15 @@
   // （findEntry）。ブランチ名のリンクは、リンク先（/tree/…）で除外される
   const PUSH_NOTICE_PATH = /^\/[^/]+\/[^/]+(\/tree\/.+|\/pulls)?$/;
   const PUSH_NOTICE_SELECTOR = '[class*="prc-Flash-Flash"] > div:has(> a[href*="/tree/"])';
+  // インサイト > コミュニティ標準の、そろっているファイルの一覧。表示はすべて固定文言
+  const COMMUNITY_STANDARDS_PATH = /^\/[^/]+\/[^/]+\/community\/?$/;
+  const COMMUNITY_CHECKLIST_SELECTOR = '.community-checklist';
+  // リポジトリトップのファイル一覧の上に出る「This branch is 23 commits ahead of and 4 commits behind main.」と、同じ枠の
+  // 「Contribute」を開いたときの見出し。件数の部分はリンクか<span>、ブランチ名は<span>に分かれている。文は{count}と
+  // {branch}を含むキーで訳し、一致しない文は原文のまま残す（findEntry）。同じ形のメニューの見出しはほかにもあるので、
+  // ブランチ名の部品が入っているものだけを対象にする
+  const BRANCH_SENTENCE_SELECTOR = ':is([data-testid="branch-info-bar"], [data-component="ActionMenu.Overlay"] h2) > span:has(> :is([data-component="BranchName"], [class*="BranchName"]))';
+  const BRANCH_SENTENCE_PART_SELECTOR = `${BRANCH_SENTENCE_SELECTOR} > :is(a, span)`;
   const PATTERN_EXTRA_SELECTOR = [
     { pattern: PUSH_NOTICE_PATH, selectors: [PUSH_NOTICE_SELECTOR] },
     // コミットの詳細。見出し、作成者の横の語、変更したファイルの数、大きなコミットの案内、コメント欄。コミットメッセージは対象外
@@ -928,6 +941,9 @@
         // 最近pushしたブランチの案内にある「Compare & pull request」ボタン。同じ枠のブランチ名は対象にしない
         '[class*="RecentlyTouchedBranches-module"] > [data-component="LinkButton"]',
         '[class*="prc-Flash-Flash"] [data-component="LinkButton"][href*="/compare/"]',
+        // デフォルトブランチとの差の案内と、「Contribute」を開いた中の説明とボタン
+        BRANCH_SENTENCE_SELECTOR, '[data-component="ActionMenu.Overlay"] h2 + span > p',
+        '[data-component="ActionMenu.Overlay"] :is([data-testid="compare-button"], [data-testid="open-pr-button"])',
         // スクリーンリーダー用の見出し、ファイル一覧の列見出し、ドラッグ中のアップロード案内
         'h2[class*="ScreenReaderHeading-module"]',
         'h2.sr-only[class*="userSelectNone__"]',
@@ -1328,9 +1344,14 @@
     },
     // コミュニティのグラフ。各グラフの説明と、読み込み中・データがないとき・エラーの案内
     { pattern: /^\/[^/]+\/[^/]+\/graphs\/community$/, selectors: ['.Subhead-description', '.graph-canvas p'] },
+    // コミュニティ標準。上下の案内と、一覧の各行の項目名・説明・リンク
+    {
+      pattern: COMMUNITY_STANDARDS_PATH,
+      selectors: ['p', 'li.Box-row span', 'li.Box-row > .flex-auto:not(.d-flex)', 'li.Box-row a'].map((selector) => `${COMMUNITY_CHECKLIST_SELECTOR} ${selector}`)
+    },
     // インサイトのグラフ。グラフの右上のボタンと、サイドバーを開くボタンのツールチップ
     {
-      pattern: /^\/[^/]+\/[^/]+\/(pulse|network|forks|actions\/metrics\/(usage|performance)|graphs\/(code-frequency|commit-activity|community|contributors|traffic))$/,
+      pattern: /^\/[^/]+\/[^/]+\/(pulse|community|network|forks|actions\/metrics\/(usage|performance)|graphs\/(code-frequency|commit-activity|community|contributors|traffic))$/,
       selectors: [
         '[class*="ChartCardActionsContainer"] > [class*="TooltipV2-Tooltip"]',
         '[class*="PageHeader-LeadingAction"] > [class*="TooltipV2-Tooltip"]', '[class*="ContentBody__"] > [class*="TooltipV2-Tooltip"]'
@@ -1504,10 +1525,13 @@
         '[class*="BlobEditHeader-module"] select option', '#focus-trap-help-panel', 'label.drag-and-drop span.default'
       ]
     },
-    // ファイルの表示・編集画面の左に出るファイルツリーの見出し（「Files」）
+    // ファイルの表示・編集画面の左に出るファイルツリーの見出し（「Files」）と、右に出るアウトラインの題名と、開閉のツールチップ
     {
       pattern: /^\/[^/]+\/[^/]+\/(blob|tree|edit|new)\/.+/,
-      selectors: [`h2${moduleClass('CodeViewFileTreeLayout', 'heading')}`]
+      selectors: [
+        `h2${moduleClass('CodeViewFileTreeLayout', 'heading')}`,
+        'h3#outline-id', '#outline-id ~ [class*="TooltipV2-Tooltip"]', 'button[class*="TableOfContents-module"] + [class*="TooltipV2-Tooltip"]'
+      ]
     },
     // イシュー詳細の右上にあるアクティビティのボタン（時計のアイコン）のツールチップ。ラベルの説明も
     // 同じ部品のツールチップに入るため、ボタンのアイコンで見分ける
@@ -2131,6 +2155,13 @@
     // /tree/<ブランチ>の表示中は、絶対URLに直すと現在のパスが入り、下のファイル・ディレクトリへの
     // リンクの判定に一致してしまう。ファイル一覧のリンクは保護したままにするため、ここだけを許可する
     if (link.matches(SIDEBAR_ANCHOR_SELECTOR)) return false;
+    // README欄のタブ（「Code of conduct」など）。リンク先は「#」だけで、同じ理由で、ブランチやタグを選んだ画面では
+    // ファイルへのリンクと判定されてしまう
+    if (link.matches('nav a[href="#"]:has(> span[data-component="text"][data-content])')) return false;
+    // コミュニティ標準の一覧の「Code of conduct」など。リンク先はファイルだが、表示は固定の項目名
+    if (COMMUNITY_STANDARDS_PATH.test(currentPath()) && link.closest(COMMUNITY_CHECKLIST_SELECTOR)) return false;
+    // ブランチの案内の「Contribute」を開いた中の「Compare」。リンク先が比較画面のため、比較範囲の名前と同じ扱いになってしまう
+    if (link.matches('[data-component="ActionMenu.Overlay"] [data-testid="compare-button"]')) return false;
     // ディスカッションのコメント欄の上にある「Return to top」。ページ内リンクのため、絶対URLに直すと
     // 表示中のディスカッションへのリンクとして除外されてしまう。スクロール時の追従ヘッダーに出る
     // タイトル（.js-issue-title）も同じ #top へのリンクなので、そちらは保護したままにする
@@ -2483,7 +2514,7 @@
   const writtenTexts = new WeakMap(); // テキストノード -> 書き込んだ（処理済みの）値
   const writtenAttributes = new WeakMap(); // 要素 -> Map(属性名・'value' -> { written, original })
   // 上の記録を持ちうる要素（translateElementが書き換える属性）
-  const WRITTEN_ATTRIBUTE_SELECTOR = '[aria-label], [placeholder], [data-confirm], [title], input, span[data-component="text"][data-content]';
+  const WRITTEN_ATTRIBUTE_SELECTOR = '[aria-label], [placeholder], [data-confirm], [title], input, [data-content], [data-text]';
   // 全文で処理したノードをDOM順に記録する。自己マッピングや訳文と原文が同じ部分も、
   // 全文の一致が外れたときに個別翻訳の対象に戻すため、書き換えの有無にかかわらず保持する。
   const mixedWrites = new WeakMap(); // 要素 -> { entries, children, inlineParents }
@@ -3015,6 +3046,7 @@
     'span.js-designated-user',
     'span.sr-only:has(+ kbd)',
     'p > span.branch-name.ws-pre-wrap',
+    BRANCH_SENTENCE_PART_SELECTOR,
     VISIBLE_INLINE_SPAN_SELECTOR
   ].join(', ');
 
@@ -3177,9 +3209,15 @@
         if (tag === 'span') responsiveSpans.add(child);
         const leading = [];
         const trailing = [];
+        // Reactは、ブランチの案内のリンクの中を「23 commits」と「 ahead of」に分ける。間に空白だけのノードが入っても
+        // 語がつながらないように、順番どおりにすべてつなぎ、訳文は最初のノードにまとめる
+        const rest = [];
+        const isBranchPart = child.matches(BRANCH_SENTENCE_PART_SELECTOR);
         let label;
         for (const node of mixedTextNodes(child)) {
-          if (node.nodeValue.trim()) {
+          if (label && isBranchPart) {
+            rest.push(node);
+          } else if (node.nodeValue.trim()) {
             if (label) return;
             label = node;
           } else if (tag === 'span' && node.nodeValue) {
@@ -3188,11 +3226,11 @@
         }
         if (!label) return;
         const raw = tag === 'span'
-          ? leading.map(sourceText).join('') + sourceText(label) + trailing.map(sourceText).join('')
-          : sourceText(label);
+          ? leading.map(sourceText).join('') + [label, ...rest].map(sourceText).join('') + trailing.map(sourceText).join('')
+          : [label, ...rest].map(sourceText).join('');
         const [before, text, after] = globalThis.GitHubUITranslator.splitEdgeSpaces(raw, true);
         const [nameBefore, nameText, nameAfter] = globalThis.GitHubUITranslator.splitEdgeSpaces(raw, false);
-        inlines.push({ tag, element: child, node: label, text, nameText, leading, trailing });
+        inlines.push({ tag, element: child, node: label, text, nameText, leading, trailing, rest });
         gaps.push([[]]);
         // 要素内側の前後空白は表示上タグの外側の空白と同じなので、キーではタグの外に出す
         key += `${before}<${tag}>${text}</${tag}>${after}`;
@@ -3330,7 +3368,11 @@
       }
       targets.forEach((nodes, i) => nodes.forEach((node, j) => setNodeValue(node, j === 0 ? parts[i] : '')));
       inlines.forEach((inline, i) => {
-        const { tag, node, text } = inline;
+        const { tag, node, text, rest } = inline;
+        if (rest.length) {
+          setNodeValue(node, [node, ...rest].map((part) => part.nodeValue).join(''));
+          rest.forEach((part) => setNodeValue(part, ''));
+        }
         if (tag === 'span') {
           writeResponsiveSpan(inline, pieces[i].text, exact);
         } else {
@@ -3455,6 +3497,8 @@
       pattern: /^\/[^/]+\/[^/]+\/(commits?|pull\/\d+\/commits)(\/|$)/, selector: COMMIT_AUTHOR_WORD_SELECTOR,
       words: sameWords('authored', 'committed', 'authored and', 'and')
     },
+    // 一覧の各行のアイコンの説明
+    { pattern: COMMUNITY_STANDARDS_PATH, selector: COMMUNITY_CHECKLIST_SELECTOR, words: sameWords('Added') },
     { pattern: RELEASE_FORM_PATH, selector: RELEASE_ASSET_DELETED_SELECTOR, words: sameWords('will be deleted') },
     { pattern: COMPARE_PATH, selector: COMPARE_COMMIT_SELECTOR, words: sameWords('authored', 'authored and') },
     { pattern: /^\/[^/]+\/[^/]+\/tags$/, selector: TAG_LINK_SELECTOR, words: sameWords('Notes', 'Downloads') },
@@ -3490,7 +3534,7 @@
     { pattern: PROFILE_PATH, selector: '.ContributionCalendar-label, .contribution-activity h3', words: sameWords(...CALENDAR_WORDS) }
   ];
   const PLACED_ONLY_KEYS = new Set([
-    'Role', 'Write role', 'success', 'pending', 'failure', 'Avatar', 'will be deleted',
+    'Role', 'Write role', 'success', 'pending', 'failure', 'Avatar', 'will be deleted', 'Added',
     'Commit', 'authored', 'authored and', 'Notes', 'Downloads', 'Immutable', 'If you have a bug or an idea, read the', 'contributing guidelines',
     'before opening an issue.', 'announced in', 'and others', 'Scheduled', 'Manually run', 'labeled', 'synchronize', 'Opened', 'Run by', 'published', 'for commit', 'Present', 'Passive', 'Active user interaction',
     'followers', 'Pinned', 'Less', 'More', 'Contributed to', ...CALENDAR_WORDS,
@@ -3540,6 +3584,11 @@
       if (el.matches(ACCESS_MEMBER_SELECTOR) && !key.includes(' • ')) return null;
       // 削除の確認文の中の名前。要素ごと除外すると文全体も訳されなくなるため、名前だけを引かないようにする
       if (el.matches(ACCESS_REMOVED_NAME_SELECTOR)) return null;
+    }
+    // ブランチの案内は文全体だけを訳す。一致しない文の一部や、辞書の語と同じブランチ名は訳さない
+    if (el.closest(BRANCH_SENTENCE_SELECTOR)) {
+      const isSentence = (text) => text.startsWith('This branch is ');
+      return isSentence(key) ? globalThis.GitHubUITranslator.findTranslation(dict, key, raw, isSentence) : null;
     }
     const isCodeScanning = CODE_SCANNING_PATH.test(currentPath());
     const isDiscussionRow = DISCUSSION_LIST_PATH.test(currentPath()) && Boolean(el.closest(DISCUSSION_ROW_SELECTOR));
@@ -3878,15 +3927,20 @@
     if (el instanceof Element && el.localName === 'relative-time') fixNarrowRelativeTime(el);
   }
 
-  // Primer measures a hidden semibold copy of the label when sizing repository tabs.
-  function syncTabLabel(node) {
+  // タブと切り替えボタン（「プレビュー / コード」）は、選択中に太字になっても幅が変わらないように、属性に入れた同じ文字を
+  // 見えない太字で重ねて幅を決める。属性が英語のままだと、訳が短いときに余白が残るので、訳とそろえる
+  const SIZING_LABELS = [
+    ['data-content', ':is(nav a, [role="tablist"] :is(a, button)) > span[data-component="text"]'],
+    ['data-text', 'button [class*="SegmentedControl-Text"]']
+  ];
+  function syncSizingLabel(node) {
     const label = node.parentElement;
-    if (!label?.hasAttribute('data-content') || label.childNodes.length !== 1 ||
-        !label.matches('nav a[data-tab-item] > span[data-component="text"]')) return;
+    const name = SIZING_LABELS.find(([attribute, selector]) => label?.hasAttribute(attribute) && label.matches(selector))?.[0];
+    if (!name || label.childNodes.length !== 1) return;
     const original = singleOriginals.get(node);
-    if (label.getAttribute('data-content') !== original || !isOwnText(node)) return;
-    label.setAttribute('data-content', node.nodeValue);
-    rememberAttribute(label, 'data-content', node.nodeValue, original);
+    if (label.getAttribute(name) !== original || !isOwnText(node)) return;
+    label.setAttribute(name, node.nodeValue);
+    rememberAttribute(label, name, node.nodeValue, original);
   }
 
   function translateElement(el, dict) {
@@ -4004,7 +4058,7 @@
       if (replacement !== textNode.nodeValue) {
         singleOriginals.set(textNode, textNode.nodeValue);
         setNodeValue(textNode, replacement);
-        syncTabLabel(textNode);
+        syncSizingLabel(textNode);
       }
       trackTextNode(textNode, dictKey);
     }
@@ -4402,9 +4456,9 @@
       if (isPaused() || reloadPendingPath !== null) return;
       for (const mutation of mutations) {
         const element = mutation.type === 'characterData' ? mutation.target.parentElement : mutation.target;
-        if (mutation.attributeName === 'data-content') {
+        if (mutation.attributeName === 'data-content' || mutation.attributeName === 'data-text') {
           const label = element.firstChild;
-          if (singleOriginals.has(label) && !isExcludedElement(element)) syncTabLabel(label);
+          if (singleOriginals.has(label) && !isExcludedElement(element)) syncSizingLabel(label);
           continue;
         }
         // 同じボタンで確認文だけが差し替わる場合もある。ページ側の変更なので、前回の訳の記録を外す
@@ -4591,7 +4645,7 @@
       childList: true,
       subtree: true,
       characterData: true,
-      attributeFilter: ['class', 'data-confirm', 'data-content']
+      attributeFilter: ['class', 'data-confirm', 'data-content', 'data-text']
     });
 
     // 初回やリロードの取り消し後に、監視を始めていないhydration待ちパーシャルも拾う

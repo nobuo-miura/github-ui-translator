@@ -135,6 +135,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | ルールセット編集画面（`/settings/rules/…`）の「対象を追加」「Add environments」等のSelectPanel候補行 | `[data-testid="filtered-action-list"] [role="option"]` を除外（Environment名・チーム名・ユーザー名等） |
 | Issue/PR/Discussion/commitへの個別ページリンク | URLパターン（`/issues/N` 等）で除外 |
 | Wikiページ名（見出し・サイドバーのページ一覧・目次） | `.gh-header-title`、`.js-wiki-sidebar-toc-container`、Wikiページ内部リンクのURLパターンで除外 |
+| 文書の見出し（README欄のメニューと、ファイル表示の横に出るアウトライン） | `[class*="TableOfContentsPanel"] nav`、`[class*="TocLevel"]` を除外。題名・絞り込みの欄・ツールチップは訳す |
 | セキュリティアドバイザリーのタイトル（アドバイザリー一覧・Securityの概要） | `/<owner>/<repo>/security/advisories/GHSA-…` へのリンクをURLパターンで除外 |
 | ルールセット・Actionsポリシーで対象リポジトリを選ぶダイアログの候補行（リポジトリ名） | `[data-testid="repos-picker-dialog-body"] [role="option"]` を除外 |
 | ルールセット名・Actionsポリシー名（一覧の各行のリンク） | `/settings/rules/<id>` と `/settings/actions/rules/<id>`（リポジトリ・Organization）へのリンクをURLパターンで除外 |
@@ -186,7 +187,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | `{key}` | キーボードのキーと、その組み合わせ（`⌘`、`Ctrl`、`command + shift + k` など。OSによって変わる） |
 | `{category}` | ディスカッションのカテゴリ名（1〜60文字。`<`・`>`・`{`・`}` は不可。前後の空白は全角スペースだけを名前に含める） |
 | `{app}` | GitHub Appの名前（使える文字は `{category}` と同じ）。登録済みのアプリの設定画面（`/settings/apps/<app>`）でだけ使う |
-| `{branch}` | ブランチ名。空白と、Gitで使えない記号を除く文字に一致する（`feature/{id}` や `feature/<id>` を含む）。`<a>` のように文の中のタグと同じ文字列を含む名前には一致せず、その文は原文のまま残る。パルスとコントリビューターの画面（`/pulse`・`/graphs/contributors`）でだけ使う |
+| `{branch}` | ブランチ名。空白と、Gitで使えない記号を除く文字に一致する（`feature/{id}` や `feature/<id>` を含む）。`<a>` のように文の中のタグと同じ文字列を含む名前には一致せず、その文は原文のまま残る。パルスとコントリビューターの画面（`/pulse`・`/graphs/contributors`）と、リポジトリトップのブランチの案内でだけ使う。フォークでは `octocat/hello:main` のように前に付くリポジトリ名も含む |
 | `{date}` | 年月日。英語の表記（`Jan 23, 2027`、`Tue, Sep 28 2027`）と、GitHubがブラウザーの言語で表示するもの（`2026年9月19日`、`2026/12/1`など）。訳文にも元の表記のまま入る |
 | `{count}` | 件数（`2`、`1,234` のような0以上の整数） |
 
@@ -267,6 +268,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 
 - `.gh-header-title`（Wikiページ見出し）
 - `.js-wiki-sidebar-toc-container`（Wiki自動目次）
+- `[class*="TableOfContentsPanel"] nav`・`[class*="TocLevel"]`（アウトラインに並ぶ文書の見出し）
 - `include-fragment`（GitHubの遅延読み込みカスタム要素。読み込み中プレースホルダーの誤訳・点滅を防止）
 - `react-partial` と `loaded` クラス（GitHubのReact hydration完了マーカー。完了までDOMに触れないための目印で、GitHub側で名称が変わった場合は該当パーシャルが翻訳されなくなるだけで動作は壊れない）
 - `header[role="banner"]`（ポップアップでグローバルヘッダー翻訳をOFFにした場合に丸ごと除外するための目印）
@@ -330,6 +332,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - `[class*="ChartCardDescriptionText"]` / `[class*="PageHeader-Description"]`（コード頻度・コミット・コントリビューター（`/<owner>/<repo>/graphs/code-frequency`・`/graphs/commit-activity`・`/graphs/contributors`）の説明文）
 - `li.Box-row > .col-12 > .mt-2` / `p[class*="text__"]` / `li p.color-fg-muted.text-small` / `section > p[class*="description__"]`（パルス（`/<owner>/<repo>/pulse`）の件数・要約の文・一覧の各行の状態・未解決の会話の説明。`merged`・`opened`などの短い語は、この場所でだけ訳す）
 - `p[class*="emptyState__"]` / `[class*="content__"] > p[class*="description__"]` / `[class*="queryLabel__"]` / `[class*="prc-Blankslate-Blankslate"] > *` と、見出し・クエリのボタンのツールチップ（プルリクエストのダッシュボード（`/pulls`、`/pulls/inbox`など））
+- `.community-checklist` の中の `p`・`li.Box-row span`・`li.Box-row > .flex-auto`・`li.Box-row a`（コミュニティ標準（`/<owner>/<repo>/community`）。項目名はファイルへのリンクでも固定文言なので訳す。`name` を持つ送信ボタンの「Add」「Propose」は、表示の文字がそのまま送信されるため訳さない）
 - `.Subhead-description` / `.graph-canvas p`（コミュニティのグラフ（`/<owner>/<repo>/graphs/community`））
 - `[class*="PageHeader-Description"] > span` / `[class*="DataCard__"] > p` / `[class*="TooltipV2-Tooltip"]` / `thead th`（Actionsのメトリクス（`/<owner>/<repo>/actions/metrics/usage`・`/performance`））
 - `.js-alert-list div.text-small.color-fg-muted` / `.js-alert-list .Label` / `.js-scanning-alert-bulk-actions [role="status"]` / `.ActionList-sectionDivider-title` / `.protip` とツールチップ（コードスキャンの一覧（`/<owner>/<repo>/security/code-scanning`））
@@ -398,7 +401,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - 別のタブでのサインイン・サインアウト・アカウント切り替えを知らせる、全ページ共通の警告バナー（`.js-stale-session-flash`）
 - 通知の受信トレイ（`/notifications`）の、見出しと説明文（`#js-repo-pjax-container` の `h1`〜`h4`・`p`）、ヒント（`.js-notifications-list-protip .ml-1`）、検索欄のラベルと案内、「Select all」、行のボタンのツールチップ（`.notifications-list-item > tool-tip`）、通知の理由（`subscribed`・`commented`・`assigned`・`author`）。通知の理由は、ほかの画面では「octocat commented on …」のような文の一部にも出るため、この場所だけで訳す（content.js の `NOTIFICATION_REASONS`）。通知の行（`.notifications-list-item`）のそれ以外の部分は対象にしない。サイドバーのユーザーが作ったフィルターは、リンク先の絞り込み条件と表示名の組み合わせがGitHubの既定のものと違うことで見分けて除外する（content.js の `DEFAULT_NOTIFICATION_FILTERS`）
 - ファイルの編集・新規作成画面（`/<owner>/<repo>/edit/…`・`/new/…`）の、右上のボタン（`BlobEditor-module` の `_Button`）、書き込み権限がないときの案内（`[class*="_Flash"][aria-live="polite"]`）、インデントと折り返しの選択肢（`BlobEditHeader-module` の `option`）、エディターの下の案内（`#focus-trap-help-panel`・`label.drag-and-drop span.default`）。編集中の内容・ファイル名・ブランチ名は対象にしない
-- ファイルの表示・編集画面（`/blob/…`・`/tree/…`・`/edit/…`・`/new/…`）の、ファイルツリーの見出し「Files」（`h2` で、クラス名が `CodeViewFileTreeLayout-module` の `heading` か `heading__` のもの）
+- ファイルの表示・編集画面（`/blob/…`・`/tree/…`・`/edit/…`・`/new/…`）の、ファイルツリーの見出し「Files」（`h2` で、クラス名が `CodeViewFileTreeLayout-module` の `heading` か `heading__` のもの）と、アウトラインの題名（`h3#outline-id`）、開閉ボタンのツールチップ
 - イシュー詳細（`/<owner>/<repo>/issues/<番号>`）の、アクティビティのボタン（時計のアイコン）のツールチップ
 - ディスカッション詳細（`/<owner>/<repo>/discussions/<番号>`）の、回答の状態（`.State`）、質問した人とカテゴリ、コメント・返信・参加者の件数、回答した人の表示、入力欄の案内とエラー、行動規範などへの案内、右サイドバー（空のときの表示・通知・イベント）、サイドバーから開く各ダイアログの説明文（カテゴリへのピン留めのダイアログは、説明がカテゴリ名を含むため除く）、ツールバー・メニューのツールチップ。本文・コメント・タイトル・ユーザー名・ラベル（`.js-discussion-sidebar-item .IssueLabel`）は対象にしない。表示中のディスカッション自身へのリンクのうち、コメントの並び順（`#discussion-comment-header` の `?sort=`）と回答へのリンク（`.js-discussions-goto-answer-button`）、「Return to top」（`#top`）は、リンクの保護から外す。空のプレビュー（「Nothing to preview」）は、ユーザーの本文のプレビューと違って `<p>` に `dir` が付かないことで見分けて訳す
 - ブランチの比較・PR作成画面（`/<owner>/<repo>/compare`、`/compare/<範囲>`）の、見出しの下の説明文（`.compare-show-header > .Subhead-description`・`.compare-pr-header > .Subhead-description`）、マージできるかどうかの案内（`.pre-mergability`）、ブランチの選択ボタンのラベル（`.range-editor summary.branch .Button-label > .fgColor-muted`）。ブランチ名とリポジトリ名は対象に入らない。既存のPRを開く「View pull request」ボタン（`.btn`）はPRへのリンクのため、`isUserContentLink` で例外として許可する
@@ -414,6 +417,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - リポジトリSettings > Rulesのルールセット作成・編集画面（`/settings/rules/new`・`/settings/rules/<id>`）の、各セクションの見出し直後の説明（`.d-flex:has(> h2) + span.fgColor-muted`）と、ルールセット名の横の状態バッジ（`[class*="RulesetLabel__"]`）。作成画面だけは、ページの見出し（`[class*="RulesetPageHeader__"] .h1-override-shared-component > span`）も対象にする。編集画面では同じ位置にルールセット名が入るため対象にしない
 - リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）の固定文言。ページ全体は許可せず、次の要素だけを対象にする。クラス名の形式がログイン中かどうかで変わる（`SidebarSection-module_<hash>_sectionHeading`、`sectionHeading__<hash>`）ため、`content.js` の `moduleClass` でどちらにも一致させる。`Box` や `Button` のような一般的な名前しか残らない要素は、リンク先などの構造でも指定する。ブランチ数・タグ数のリンク（`[class*="OverviewContent-module"] > a[href$="/branches"]`・`…[href$="/tags"]`、`a[class*="prc-Button-ButtonBase"]:is([href$="/branches"], [href$="/tags"])`）、コミット数のリンク（`a.d-lg-flex[href*="/commits/"]`）と狭い画面でのツールチップ、リリース欄の「+ N releases」（`[class*="moreLink"] > a[href$="/releases"]`）、最近pushしたブランチの案内にある「Compare & pull request」ボタン（`[class*="RecentlyTouchedBranches-module"] > [data-component="LinkButton"]`、`[class*="prc-Flash-Flash"] [data-component="LinkButton"][href*="/compare/"]`）、スクリーンリーダー用の見出し（`h2[class*="ScreenReaderHeading-module"]`、`h2.sr-only[class*="userSelectNone__"]`）、ファイル一覧の列見出し（`table[aria-labelledby="folders-and-files"] thead`）、最近pushしたブランチの案内の「had recent pushes 1 minute ago」（`[class*="prc-Flash-Flash"] > div:has(> a[href*="/tree/"])`。プルリクエスト一覧（`/pulls`）にも出る。ブランチ名はリンク先のURLで除外される）、アップロードの案内（`.repo-file-upload-slate h2`）、サイドバーの見出しとAboutの固定リンク（`SidebarSection-module`・`SidebarAbout-module`）、リリース・パッケージ・スポンサー欄の固定文言（`SidebarReleases-module`・`SidebarPackages-module`・`SidebarSponsors-module`）、「Code」メニューの説明（`[class*="CodeDropdownButton"][role="tabpanel"] p`、`[class*="prc-Overlay-Overlay"] > [class*="ActionList__"] p`）。ファイル名、コミットメッセージ、リポジトリの説明、リリース名、ユーザー名は対象に入らない
 - リポジトリトップの、右上のボタンのツールチップ（`ul.list-style-none.flex-shrink-0 > li [class*="TooltipV2-Tooltip"]`）、説明などがないときの案内（`SidebarAbout` の `noDescription`）、空のリポジトリに出るセットアップの案内（`[class*="OnboardingPrompts"]` の見出し・説明・ボタン、`QuickSetupBox` の `Title`・`Intro`・`OrSeparator`・ボタン・ツールチップ、`GitCommandsBlock` の `CommandRowHeading`・`ProTip`・ツールチップ）。コマンドとクローン用のURLは対象にしない。「or」は短い単語でほかの文の一部にも一致しうるため、`OrSeparator` の中だけで訳す（`lookupEntry`）
+- `[data-testid="branch-info-bar"] > span`（リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）。デフォルトブランチとの差の案内「This branch is 23 commits ahead of main.」と、同じ枠の「Contribute」を開いた中の見出し・説明・ボタン。文全体が辞書のキーに一致したときだけ訳し、ブランチ名は原文のまま残す）
 - `[class*="UseActionBanner-module"]` / `[class*="prc-Flash-Flash"]:has(a[href^="/marketplace/actions/"])`（リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）。Marketplaceに公開済みのActionの利用を案内するバナー。固定文言だけを表示する）
 - `[class*="miniHeaderInner__"] [class*="TooltipV2-Tooltip"]`（PR詳細画面のみ。上部のミニヘッダーのツールチップ。マージの状態の説明と、パネルを開くボタンの説明。ブランチ名などヘッダー外のツールチップは含めない）
 - `[class*="mergePartialContainer__"] p` / `[data-testid="mergebox-border-container"] > div > .d-flex > span.f6` / `[class*="mergePartialContainer__"] > [data-component="Stack"] > span`（PR詳細画面のマージの状態パネル。各セクションの説明（「Merging can be performed automatically.」等）、コマンドラインでのマージの案内、下部の「Still in progress?」「Not planning to merge?」。ベースブランチ名を含むマージ確認文の`<span>`は対象にしない）
