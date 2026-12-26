@@ -1435,7 +1435,6 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
   };
 
   it('ブランチの進み・遅れの案内を、すべての言語で、件数とブランチ名を残して訳す', async () => {
-    const plain = (text) => text.replace(/<[^>]*>/g, '').replace(/\s+/g, '');
     const ahead = (count) => [count === '1' ? '1 commit' : `${count} commits`, ' ahead of'];
     const behind = (count) => [count === '1' ? '1 commit' : `${count} commits`, ' behind'];
     const forms = [
@@ -1462,8 +1461,8 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
             <a data-component="LinkButton" data-testid="compare-button" href="/octo-org/demo/compare/main...Release">Compare</a><a data-component="LinkButton" data-testid="open-pr-button" href="/octo-org/demo/compare/main...Release?expand=1">Open pull request</a></div>`
       });
       const { document } = page;
-      const expected = (key, values) => plain(dict[key].replace(/\{(\w+)\}/g, (_, variable) => values[variable]));
-      const shown = (el) => plain(el.textContent);
+      const expected = (key, values) => flat(fill(dict[key], values));
+      const shown = (el) => flat(el.textContent);
       const bars = [...document.querySelectorAll('div.sentence > span')];
       names.forEach((branch, i) => forms.forEach(([key, , values], j) =>
         assert.equal(shown(bars[i * forms.length + j]), expected(key, { ...values, branch }), `${language}: ${key}`)));
@@ -1487,8 +1486,7 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     });
     const { document } = page;
     const text = (selector) => document.querySelector(selector).textContent.replace(/\s+/g, ' ').trim();
-    const both = (count, count2, branch) => dict['This branch is <a>{count} commits ahead of</a> and <a>{count2} commits behind</a> <span>{branch}</span>.']
-      .replace('{count}', count).replace('{count2}', count2).replace('{branch}', branch).replace(/<[^>]*>/g, '');
+    const both = (count, count2, branch) => stripTags(fill(dict['This branch is <a>{count} commits ahead of</a> and <a>{count2} commits behind</a> <span>{branch}</span>.'], { count, count2, branch }));
     assert.equal(text('#bar'), both('23', '4', 'Release'));
     assert.equal(text('#other'), 'This branch is somewhere near 1 commit Release.');
     assert.equal(text('#outside'), 'This branch is 2 commits ahead of Release.');
@@ -1517,7 +1515,7 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     });
     const sentences = [...page.document.querySelectorAll('[data-testid] > span, h2 > span')];
     const shown = () => sentences.map((el) => el.textContent.replace(/\s+/g, ' ').trim());
-    const expected = dict['This branch is <a>{count} commits ahead of</a> <span>{branch}</span>.'].replace('{count}', '23').replace('{branch}', 'Release').replace(/<[^>]*>/g, '');
+    const expected = stripTags(fill(dict['This branch is <a>{count} commits ahead of</a> <span>{branch}</span>.'], { count: '23', branch: 'Release' }));
     assert.deepEqual(shown().map((text) => text.replace(/\s/g, '')), sentences.map(() => expected.replace(/\s/g, '')));
     // 知らない文に変わったら、語の間の空白も元に戻す
     for (const el of sentences) el.lastChild.nodeValue = ' now.';
