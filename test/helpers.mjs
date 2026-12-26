@@ -22,12 +22,12 @@ export function readRepoFile(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), 'utf8');
 }
 
-// jsdomのセレクターエンジン（@asamuzakjp/dom-selector）は2048文字を超える
-// セレクターを例外にするが、実ブラウザにはこの制限がない。content.jsの除外
-// セレクターはこれを超えるため、長いセレクターリストだけトップレベルのカンマで
-// 分割して評価するようにDOM APIを包む（テスト環境専用の回避策）
-const JSDOM_SELECTOR_MAX_LENGTH = 2048;
+// jsdomは解析したセレクターをキャッシュするが、content.jsの対象・除外のセレクターは長すぎてキャッシュに入らず、
+// 要素を調べるたびに解析し直す。長いセレクターリストだけトップレベルのカンマで分け、短いセレクターとして
+// 評価するようにDOM APIを包む（テスト環境専用の回避策）
+const LONG_SELECTOR_LENGTH = 2048;
 
+// 前後の空白は、エスケープされた空白のこともあるので取り除かない
 function splitSelectorList(selector) {
   const parts = [];
   let depth = 0;
@@ -35,9 +35,11 @@ function splitSelectorList(selector) {
   let start = 0;
   for (let i = 0; i < selector.length; i++) {
     const ch = selector[i];
-    if (quote) {
-      if (ch === '\\') i++;
-      else if (ch === quote) quote = null;
+    if (ch === '\\') {
+      // エスケープされた文字は、カンマ・かっこ・引用符でも区切りとして扱わない
+      i++;
+    } else if (quote) {
+      if (ch === quote) quote = null;
     } else if (ch === '"' || ch === "'") {
       quote = ch;
     } else if (ch === '(' || ch === '[') {
@@ -45,37 +47,73 @@ function splitSelectorList(selector) {
     } else if (ch === ')' || ch === ']') {
       depth--;
     } else if (ch === ',' && depth === 0) {
-      parts.push(selector.slice(start, i).trim());
+      parts.push(selector.slice(start, i));
       start = i + 1;
     }
   }
-  parts.push(selector.slice(start).trim());
-  return parts.filter(Boolean);
+  parts.push(selector.slice(start));
+  return parts;
+}
+
+// セレクターに一致する要素が必ず持つ、タグ名・id・クラス・属性名の条件を取り出す。一番右の、要素そのものの条件だけを
+// 見る。:is()や:not()の中は見ないので、条件を満たしても一致するとは限らない（満たさなければ必ず一致しない）。
+// エスケープやASCII以外の文字を含む名前は正しく取り出せないので、条件なしにして必ずmatchesで調べる
+function requirementsOf(selector) {
+  if (selector.includes('\\')) return [];
+  const unquoted = selector.replace(/"[^"]*"|'[^']*'/g, '');
+  if (/[^\x00-\x7f]/.test(unquoted)) return [];
+  let rest = unquoted.replace(/\[\s*([\w-]+)[^\]]*\]/g, '[$1]');
+  for (let previous; previous !== rest;) {
+    previous = rest;
+    rest = rest.replace(/\([^()]*\)/g, '');
+  }
+  const target = rest.trim().split(/[\s>+~]+/).at(-1).replace(/::?[\w-]+/g, '');
+  const names = (pattern) => [...target.matchAll(pattern)].map(([, name]) => name);
+  return [
+    ...names(/^([a-z][\w-]*)/gi).map((name) => (el) => el.localName.toLowerCase() === name.toLowerCase()),
+    ...names(/#([\w-]+)/g).map((name) => (el) => el.id === name),
+    ...names(/\.([\w-]+)/g).map((name) => (el) => el.classList.contains(name)),
+    ...names(/\[([\w-]+)/g).map((name) => (el) => el.hasAttribute(name))
+  ];
+}
+
+// 分けたセレクターと、その条件。セレクターの文字列ごとに一度だけ作る。条件を満たさないとmatchesを呼ばず、構文の
+// 誤りに気づけないので、作るときにすべてcheckSyntaxで確かめる（誤りがあれば例外になり、記録も残らない）
+const selectorParts = new Map();
+function partsOf(selector, checkSyntax) {
+  if (!selectorParts.has(selector)) {
+    const parts = splitSelectorList(selector);
+    parts.forEach(checkSyntax);
+    selectorParts.set(selector, parts.map((part) => ({ part, requirements: requirementsOf(part) })));
+  }
+  return selectorParts.get(selector);
 }
 
 function patchLongSelectors(window) {
-  const isLong = (selector) => typeof selector === 'string' && selector.length > JSDOM_SELECTOR_MAX_LENGTH;
+  const isLong = (selector) => typeof selector === 'string' && selector.length > LONG_SELECTOR_LENGTH;
   const { Element, Document } = window;
   const { matches, closest, querySelectorAll: elementQsa } = Element.prototype;
   const documentQsa = Document.prototype.querySelectorAll;
+  // ほとんどのセレクターは条件を満たさないので、時間のかかるmatchesを呼ばずに済む
+  const matchesLong = (el, selector) => partsOf(selector, (part) => matches.call(el, part)).some(({ part, requirements }) =>
+    requirements.every((isMet) => isMet(el)) && matches.call(el, part));
 
   Element.prototype.matches = function (selector) {
-    if (!isLong(selector)) return matches.call(this, selector);
-    return splitSelectorList(selector).some((part) => matches.call(this, part));
+    return isLong(selector) ? matchesLong(this, selector) : matches.call(this, selector);
   };
   Element.prototype.closest = function (selector) {
     if (!isLong(selector)) return closest.call(this, selector);
-    const parts = splitSelectorList(selector);
     for (let el = this; el; el = el.parentElement) {
-      if (parts.some((part) => matches.call(el, part))) return el;
+      if (matchesLong(el, selector)) return el;
     }
     return null;
   };
   // 戻り値はNodeListではなく配列だが、content.jsはforEachしか使わない
   const patchQsa = (original) => function (selector) {
     if (!isLong(selector)) return original.call(this, selector);
-    const parts = splitSelectorList(selector);
-    return [...original.call(this, '*')].filter((el) => parts.some((part) => matches.call(el, part)));
+    // 調べる要素がなくても、構文の誤りはエラーにする
+    partsOf(selector, (part) => original.call(this, part));
+    return [...original.call(this, '*')].filter((el) => matchesLong(el, selector));
   };
   Element.prototype.querySelectorAll = patchQsa(elementQsa);
   Document.prototype.querySelectorAll = patchQsa(documentQsa);
