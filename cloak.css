@@ -7,3 +7,8 @@
 html[data-github-ui-translator-cloak] > body {
   animation: github-ui-translator-cloak 800ms linear 1 !important;
 }
+
+/* チェックの一覧の「Details」。英語は1語なので折り返さないが、日本語などでは狭いと1文字ずつ縦に並ぶ */
+[data-testid="check-run-item"] > a {
+  white-space: nowrap;
+}

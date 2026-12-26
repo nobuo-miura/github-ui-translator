@@ -202,6 +202,18 @@
     '— No new alerts in code changed by this pull request'
   ]);
   const PULL_CHECK_DESCRIPTION_SELECTOR = `${PULL_CHECK_ROW_SELECTOR} [class*="titleDescription__"]`;
+  // コミットの横の状態（○・✓・×）のボタンと、押すと開くチェックの一覧。コミットの一覧など、いろいろな画面に出る。
+  // 行の中は「<チェック名> <状態> - <説明>」で、チェック名は除外リスト側で保護する。クラス名は画面によって
+  // 「CheckStatusDialog-module_…_Dialog」と「Dialog__…」の2通りあるので、共通の部分だけで見分ける
+  const CHECK_BADGE_SELECTOR = '[data-testid^="checks-status-badge"]';
+  const CHECK_BADGE_TOOLTIP_SELECTOR = `${CHECK_BADGE_SELECTOR} + [class*="TooltipV2-Tooltip"]`;
+  const CHECK_DIALOG_SUMMARY_SELECTOR = '[role="dialog"] h2[class*="Dialog-Subtitle"]';
+  const CHECK_DIALOG_ERROR_SELECTOR = '[role="dialog"] [class*="ErrorBox"] > p[class*="ErrorMessage"]';
+  const CHECK_RUN_SELECTOR = '[data-testid="check-run-item"]';
+  const CHECK_RUN_TEXT_SELECTOR = `${CHECK_RUN_SELECTOR} > span`;
+  const CHECK_RUN_NAME_SELECTOR = `${CHECK_RUN_TEXT_SELECTOR} > span:first-child`;
+  // 説明のうち、GitHubが出す固定の文。ほかはアプリが自由に書くので、辞書の語と同じでも訳さない
+  const CHECK_RUN_DESCRIPTIONS = new Set(['This check has started...', 'Waiting to run this check...', 'Waiting for status to be reported']);
   // PRのタイトルの下の「<ユーザー名> opened … and merged …」と、説明欄の「Created by <ユーザー名>」
   const PULL_HEADER_SELECTOR = '[class*="actorGroup__"] [class*="attribution__"]';
   const PULL_DESCRIPTION_AUTHOR_SELECTOR = '[class*="identity__"] > [class*="attribution__"]';
@@ -1053,6 +1065,8 @@
       pattern: /^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/,
       selectors: ['[class*="automatedComment__body"] > .flex-justify-between > .text-small']
     },
+    // コミットの横のチェックの状態のツールチップ（「3 successful checks」「pending」）と、一覧を読み込めなかったときの案内
+    { pattern: /^\//, selectors: [CHECK_BADGE_TOOLTIP_SELECTOR, CHECK_DIALOG_ERROR_SELECTOR] },
     // 別のタブでのサインイン・サインアウト・アカウント切り替えを知らせる、全ページ共通の警告バナー。
     // 文言は3種類の固定文で、ヘッダーの外（header-wrapper直下）に出るため個別に許可する
     { pattern: /^\//, selectors: ['.js-stale-session-flash'] },
@@ -1881,6 +1895,8 @@
       pattern: /^\/[^/]+\/[^/]+\/issues\/new\/choose$/,
       selectors: [`a:is([href*="/issues/new?template="], [href*="/issues/new/?template="]):not(${BLANK_ISSUE_LINK_SELECTOR})`]
     },
+    // コミットの横の状態を押すと開く一覧の、チェック名
+    { pattern: /^\//, selectors: [CHECK_RUN_NAME_SELECTOR] },
     // PRの状態のカードを開いたときの、チェック名（リンクのない「Expected」のチェックを含む）
     { pattern: PULL_REQUEST_PATH, selectors: [`${PULL_CHECK_ROW_SELECTOR} h4`, '[class*="ScrollRegion"] li a', '[class*="actorLogin__"]', '[class*="reviewerName__"]'] },
     // PR作成画面で選んだラベル・レビュアー・担当者
@@ -2104,6 +2120,9 @@
     // 表示中のディスカッションへのリンクとして除外されてしまう。スクロール時の追従ヘッダーに出る
     // タイトル（.js-issue-title）も同じ #top へのリンクなので、そちらは保護したままにする
     if (link.matches('.color-fg-muted[href="#top"]:not(.js-issue-title)')) return false;
+    // チェックの一覧の「Details」とアイコン。リンク先がActionsの実行のため、実行名と同じ扱いになってしまう。
+    // チェック名はリンクの外にある
+    if (link.matches(`${CHECK_RUN_SELECTOR} > a, ${CHECK_RUN_SELECTOR} > div > a`)) return false;
     // 新しいPR画面のコメント欄の「Skip comments」。表示中のPR自身のページ内リンクだが、表示は固定文言
     if (link.matches('[class*="skipLink__"]')) return false;
     // PR作成画面の右の欄の「Helpful resources」。行動規範などのファイルへのリンクだが、表示は固定文言
@@ -3191,7 +3210,7 @@
     // 大半の要素は辞書に載らないため、重い除外判定より先に辞書を引く
     // 変数入りのキーで一致したときは、dictKeyは "{user}" を含むキー、translatedは名前を入れた訳文になる
     const source = normalizeText(key);
-    const found = findEntry(source, nameKey, el, dict) ?? (inlines.length === 0 ? lookupPullCounts(source, el, dict) : null);
+    const found = findEntry(source, nameKey, el, dict) ?? (inlines.length === 0 ? lookupStatusCounts(source, el, dict) : null);
     if (!found || isExcludedElement(el) || isCheckDescription([...mixedTextNodes(el)], source)) return;
     if (inlines.length === 0 && isUserNameText(source, el)) return;
     // 「オーナー名」「/」「リポジトリ名」に分かれた名前が、「Import/Export」のような固定の文言と偶然一致した場合。
@@ -3408,6 +3427,10 @@
   const DATE_PICKER_TITLE_SELECTOR = '[role="dialog"] > [class*="title"]';
   const DATE_PICKER_TITLE_KEYS = CALENDAR_WORDS.slice(0, 12).map((month) => `${month} {count}`);
   const PLACED_WORDS = [
+    // チェックの状態。一覧を開くまでは、件数ではなく状態だけがボタンの説明になる。行の「Pending」はレビューの「Pending」と
+    // 訳が違う言語がある
+    { pattern: /^/, selector: `${CHECK_BADGE_SELECTOR}, ${CHECK_BADGE_TOOLTIP_SELECTOR}`, words: sameWords('success', 'pending', 'failure') },
+    { pattern: /^/, selector: CHECK_RUN_SELECTOR, words: { ...sameWords('Queued', 'Expected', 'Avatar'), Pending: 'pending' } },
     // リポジトリSettings > Collaborators and teams。ロールの「Write」は、編集欄のタブの「Write」と訳が違う
     { pattern: ACCESS_PATH, selector: '#role-filter-menu-button', words: sameWords('Role') },
     { pattern: ACCESS_PATH, selector: `#role-filter-menu-list, dialog[id^="permission-select"], ${ACCESS_BASE_ROLE_SELECTOR}`, words: { Write: 'Write role' } },
@@ -3451,7 +3474,7 @@
     { pattern: PROFILE_PATH, selector: '.ContributionCalendar-label, .contribution-activity h3', words: sameWords(...CALENDAR_WORDS) }
   ];
   const PLACED_ONLY_KEYS = new Set([
-    'Role', 'Write role',
+    'Role', 'Write role', 'success', 'pending', 'failure', 'Avatar',
     'Commit', 'authored', 'authored and', 'Notes', 'Downloads', 'Immutable', 'If you have a bug or an idea, read the', 'contributing guidelines',
     'before opening an issue.', 'announced in', 'and others', 'Scheduled', 'Manually run', 'labeled', 'synchronize', 'Opened', 'Run by', 'published', 'for commit', 'Present', 'Passive', 'Active user interaction',
     'followers', 'Pinned', 'Less', 'More', 'Contributed to', ...CALENDAR_WORDS,
@@ -3479,7 +3502,23 @@
     return rule ? translateAs(key, rule.words[key], dict) : null;
   }
 
+  // チェックの一覧の「<状態> - <説明>」の説明の全体（「- Queued」）。説明でなければ空文字。状態と説明は同じ<span>の
+  // 並びなので、「-」で始まる方を説明とみなす。先に訳した部分があっても判定できるように、訳す前の文字を使う
+  function checkRunDescription(el) {
+    const box = el.closest(`${CHECK_RUN_TEXT_SELECTOR} > span:not(:first-child)`);
+    const text = box ? normalizeText([...mixedTextNodes(box)].map(originalText).join('')) : '';
+    return text.startsWith('-') ? text : '';
+  }
+
   function findEntry(key, raw, el, dict) {
+    const description = checkRunDescription(el);
+    if (description) {
+      // 全体がGitHubの固定の文のときだけ訳す。一部だけが同じ文は、アプリが書いたもの
+      const fixed = description.replace(/^- /, '');
+      if (!CHECK_RUN_DESCRIPTIONS.has(fixed) || !dict[fixed]) return null;
+      if (key === description) return { dictKey: fixed, translation: `- ${dict[fixed]}`, exact: true };
+      if (key !== fixed) return null;
+    }
     if (ACCESS_PATH.test(currentPath())) {
       // ユーザー名だけの行は、辞書の語と同じ名前でも訳さない（「{user} • Collaborator」の行だけを訳す）
       if (el.matches(ACCESS_MEMBER_SELECTOR) && !key.includes(' • ')) return null;
@@ -3646,12 +3685,12 @@
     return { dictKey, translation, exact: true };
   }
 
-  // マージ欄の "3 in progress, 1 queued, 1 successful checks." の訳を引く。「checks」は最後だけに付くので、
-  // 種類ごとに「{count} … checks」（1件なら「1 … check」）で引いてつなぐ
+  // マージ欄の "3 in progress, 1 queued, 1 successful checks." と、チェックの一覧の "1 failing, 2 pending, and 3 successful
+  // checks" の訳を引く。「checks」は最後だけに付くので、種類ごとに「{count} … checks」（1件なら「1 … check」）で引いてつなぐ
   function lookupCheckCounts(key, el, dict) {
-    const match = key.match(/^([0-9][0-9,]* [a-z ]+(?:, [0-9][0-9,]* [a-z ]+)*) checks?(\.?)$/);
+    const match = key.match(/^([0-9][0-9,]* [a-z ]+(?:(?:, and |, | and )[0-9][0-9,]* [a-z ]+)*) checks?(\.?)$/);
     if (!match) return null;
-    const parts = match[1].split(', ').map((part) => `${part} ${part.startsWith('1 ') ? 'check' : 'checks'}`);
+    const parts = match[1].split(/, and |, | and /).map((part) => `${part} ${part.startsWith('1 ') ? 'check' : 'checks'}`);
     const found = parts.map((part) => findEntry(part, part, el, dict));
     if (found.some((entry) => !entry?.translation)) return null;
     const dictKey = found.map((entry) => entry.dictKey);
@@ -3660,8 +3699,11 @@
     return { dictKey, translation: found.map((entry) => entry.translation).join(comma) + (match[2] && period), exact: true };
   }
 
-  // PRの画面の、複数の状態や件数をつないだ文の訳を引く。1つのテキストノードにも、分かれたテキストノードにも使う
-  function lookupPullCounts(key, el, dict) {
+  // 複数の状態や件数をつないだ文の訳を引く。1つのテキストノードにも、分かれたテキストノードにも使う
+  function lookupStatusCounts(key, el, dict) {
+    if (/ checks?$/.test(key) && el.closest(`${CHECK_DIALOG_SUMMARY_SELECTOR}, ${CHECK_BADGE_SELECTOR}, ${CHECK_BADGE_TOOLTIP_SELECTOR}`)) {
+      return lookupCheckCounts(key, el, dict);
+    }
     if (!PULL_REQUEST_PATH.test(currentPath())) return null;
     if (/ checks?\.?$/.test(key) && el.closest('[data-testid="for-you-item-subtext"]')) return lookupCheckCounts(key, el, dict);
     if (/, |\. /.test(key) && el.closest('[data-testid="mini-status"]')) return lookupPullStatus(key, el, dict);
@@ -3673,7 +3715,7 @@
     const key = normalizeText(text);
     const found = findEntry(key, text, el, dict);
     if (found) return found;
-    const counts = lookupPullCounts(key, el, dict);
+    const counts = lookupStatusCounts(key, el, dict);
     if (counts) return counts;
     // ファイル表示の「122 lines (77 loc) · 6.15 KB」。サイズは小数と単位を含むので、行数の部分だけを訳す
     const size = el.closest(BLOB_SIZE_SELECTOR) && key.match(/^(.+ loc\)) · (.+)$/);
@@ -4383,7 +4425,9 @@
         if (mutation.type === 'attributes') continue;
         // チェックの説明は「—」より後ろかどうかで訳すかどうかが決まる。「—」が後から追加されたり消えたりすると、
         // 変わっていない隣の文言も変わるので、説明の欄を原文に戻して引き直す
-        const description = PULL_REQUEST_PATH.test(currentPath()) && element?.closest(PULL_CHECK_DESCRIPTION_SELECTOR);
+        // コミットの横の状態から開く一覧も、「-」の有無とチェック名の位置（先頭）で決まるので、行の文字全体を引き直す
+        const description = element?.closest(CHECK_RUN_TEXT_SELECTOR) ??
+          (PULL_REQUEST_PATH.test(currentPath()) && element?.closest(PULL_CHECK_DESCRIPTION_SELECTOR));
         if (description) {
           queueRestore(description);
           addPendingRoot(description);

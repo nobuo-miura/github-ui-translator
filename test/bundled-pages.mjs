@@ -331,6 +331,10 @@ const METRICS_CARDS = [
 ];
 const METRICS_COLUMNS = ['Job', 'Has job failures', 'Avg run time', 'Avg queue time', 'Failure rate', 'Runner labels'];
 const CODE_SCANNING_TIPS = Object.keys(bundled('ja')).filter((key) => key.startsWith('<strong>ProTip!</strong>') && /CodeQL|code scanning/.test(key));
+// チェックの一覧の1行。Reactは、チェック名の後ろの空白や「-」を別々のテキストノードにする
+const checkRun = (id, name, state, description = '') => `<li id="${id}" data-testid="check-run-item"><div><a class="avatar" href="/apps/github-actions" aria-label="Avatar"></a><span class="tip prc-TooltipV2-Tooltip-x">@github-actions generated this status.</span></div>
+  <span class="run"><span class="name">${name}<!-- --> </span>${state}${description && `<span> <!-- -->- <!-- -->${description}</span>`}</span><a class="details" href="/octo-org/demo/actions/runs/1/job/2">Details</a></li>`;
+
 export const PAGES = [
   {
     name: 'Actionsの使用状況メトリクス', url: 'https://github.com/octocat/Star/actions/metrics/usage',
@@ -1924,6 +1928,42 @@ export const PAGES = [
       assert.equal(page.text('#pending'), t('{count} workflow approvals pending', 2) + comma + t('{count} required pending', 3));
       assert.equal(aria('#total'), t('{count} of {count2} checks successful or skipped', 15, 16) + period +
         [t('{count} successful checks', 8), t('{count} skipped checks', 7), dict['1 optional failing check']].join(comma));
+    }
+  },
+  {
+    name: 'コミットの横の状態と、押すと開くチェックの一覧', url: `${REPO}/commits/main/`,
+    body: `<main><button id="badge" data-testid="checks-status-badge-icon" aria-labelledby="tip"></button><span id="tip" class="prc-TooltipV2-Tooltip-x">1 in progress and 2 successful checks</span>
+        <button data-testid="checks-status-badge-icon"></button><span id="tip2" class="prc-TooltipV2-Tooltip-x">pending</span>
+        <button id="badge2" data-testid="checks-status-badge-button" aria-label="Status checks: failure">1 / 3</button><button id="badge3" data-testid="checks-status-badge-button" aria-label="2 / 3 checks OK">2 / 3</button><button id="badge4" data-testid="checks-status-badge-button" aria-label="4/13 checks passing">4/13</button>
+        <button><span id="word">success</span></button><button><span id="word2">pending</span></button><p id="outside">1 in progress and 2 successful checks</p></main>
+      <div role="dialog" class="CheckStatusDialog-module_x_Dialog"><h1><span id="title">Some checks haven’t completed yet</span></h1><h2 id="summary" class="prc-Dialog-Subtitle-x">1 errored, 2 failing, 1 pending, and 1,234 successful checks</h2><ul>
+        ${checkRun('r1', 'Release', '<span class="CheckRunItem-module_x_Text_2">In progress</span>', '<span class="CheckRunItem-module_x_Text_2">This check has started...</span>')}
+        ${checkRun('r2', 'Details', 'Successful in 32s')}
+        ${checkRun('r3', 'success', 'Failing after 1m', 'Release')}
+        ${checkRun('r4', 'build', '<span class="CheckRunItem-module_x_Text_2">Pending</span>', '<span class="CheckRunItem-module_x_Text_2">Queued</span>')}
+        ${checkRun('r5', 'lint', '<span class="CheckRunItem-module_x_Text_2">Queued</span>', '<span class="CheckRunItem-module_x_Text_2">Waiting to run this check...</span>')}
+        ${checkRun('r6', 'ci', '', 'Success')}</ul></div>
+      <div role="dialog" class="Dialog__x"><h1 id="error">Checks unavailable</h1><div class="ErrorBox__x"><p id="message" class="ErrorMessage__x">Couldn't load checks. Try again.</p></div><div id="approval">2 workflows awaiting approval</div><h2 id="summary2" class="prc-Dialog-Subtitle-x">2 failing and 17 successful checks</h2><h2 id="unknown" class="prc-Dialog-Subtitle-x">1 failing and 2 frobnicated checks</h2></div>`,
+    checks: [['#tip2', 'pending'], ['#title', 'Some checks haven’t completed yet'], ['#r1 .details', 'Details'], ['#r2 .details', 'Details'], ['#r1 .tip', '@{user} generated this status.', { user: 'github-actions' }],
+      ['#error', 'Checks unavailable'], ['#message', "Couldn't load checks. Try again."], ['#approval', '{count} workflows awaiting approval', { count: 2 }]],
+    aria: [['#badge2', 'Status checks: failure'], ['#r1 .avatar', 'Avatar']],
+    keeps: [['#word', 'success'], ['#word2', 'pending'], ['#outside', '1 in progress and 2 successful checks'], ['#unknown', '1 failing and 2 frobnicated checks'], ['#badge2', '1 / 3'],
+      ['#r1 .name', 'Release'], ['#r2 .name', 'Details'], ['#r3 .name', 'success']],
+    extra: (dict, code) => {
+      const comma = { ja: '、', 'zh-CN': '，', 'zh-TW': '，' }[code] || ', ';
+      const t = (key, count, count2) => dict[key].replaceAll('{count}', count).replaceAll('{count2}', count2);
+      assert.equal(page.text('#tip'), [dict['1 in progress check'], t('{count} successful checks', 2)].join(comma));
+      assert.equal(page.text('#summary'), [dict['1 errored check'], t('{count} failing checks', 2), dict['1 pending check'], t('{count} successful checks', '1,234')].join(comma));
+      assert.equal(page.text('#summary2'), [t('{count} failing checks', 2), t('{count} successful checks', 17)].join(comma));
+      assert.equal(page.document.querySelector('#badge4').getAttribute('aria-label'), t('{count}/{count2} checks passing', 4, 13));
+      assert.equal(page.document.querySelector('#badge3').getAttribute('aria-label'), t('{count} / {count2} checks OK', 2, 3));
+      assert.equal(page.text('#r1 .run'), `Release ${dict['In progress']} - ${dict['This check has started...']}`);
+      assert.equal(page.text('#r2 .run'), `Details ${t('Successful in {count}s', 32)}`);
+      // アプリが書いた説明は、辞書の語と同じでも訳さない
+      assert.equal(page.text('#r3 .run'), `success ${t('Failing after {count}m', 1)} - Release`);
+      assert.equal(page.text('#r6 .run').replace(/\s+/g, ' '), 'ci - Success');
+      assert.equal(page.text('#r4 .run'), `build ${dict.pending} - Queued`);
+      assert.equal(page.text('#r5 .run'), `lint ${dict.Queued} - ${dict['Waiting to run this check...']}`);
     }
   },
   {
