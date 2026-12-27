@@ -2,6 +2,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPage, readRepoFile } from './helpers.mjs';
+import { toModuleClasses } from './bundled-pages.mjs';
 
 const DICT = {
   Code: 'コード',
@@ -1579,14 +1580,15 @@ describe('ページごとの翻訳スコープ', () => {
     ['https://github.com/organizations/acme/settings/code-quality', 'CodeQualitySettingsFaq-module__answer__a1b2c', 'FAQContent__pfa5Bu']
   ]) {
     it(`${new URL(url).pathname} の説明文は新旧どちらのクラス名でも翻訳する`, async () => {
-      page = await loadPage({
-        url,
-        dict: DICT,
-        body: `<span id="old" class="${oldClass}">Name</span><span id="new" class="${newClass}">Name</span><span id="plain">Name</span>`
-      });
-      assert.equal(page.text('#old'), '名前');
-      assert.equal(page.text('#new'), '名前');
-      assert.equal(page.text('#plain'), 'Name');
+      const body = `<span id="old" class="${oldClass}">Name</span><span id="new" class="${newClass}">Name</span><span id="plain">Name</span>`;
+      // リポジトリのトップなどから画面を移ると、「Name-module_<hash>_Local」になることもある
+      for (const html of [body, toModuleClasses(body)]) {
+        page = await loadPage({ url, dict: DICT, body: html });
+        assert.equal(page.text('#old'), '名前', html);
+        assert.equal(page.text('#new'), '名前', html);
+        assert.equal(page.text('#plain'), 'Name');
+        page.close();
+      }
     });
   }
 
@@ -1819,6 +1821,26 @@ describe('動的なDOM変更への追従', () => {
     page.document.querySelector('#d').innerHTML = '<h1 id="after">Code</h1>';
     await page.settle();
     assert.equal(page.text('#after'), 'コード');
+  });
+
+  it('URLが変わる前に次の画面の中身が入っても、URLが変わったら訳し直し、ユーザーが付けた名前は原文に戻す', async () => {
+    const dict = { Open: 'オープン', Closed: 'クローズ', Settings: '設定' };
+    page = await loadPage({ url: `${REPO_URL}/milestones/new`, dict, body: '<div id="app"><h1>Settings</h1></div>' });
+    const { document, window } = page;
+    const show = async (path, html) => {
+      document.querySelector('#app').innerHTML = html;
+      await page.settle();
+      window.history.pushState({}, '', path);
+      // DOMを変えずにURLだけが変わったときは、一定間隔の確認で気付く
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await page.settle();
+    };
+    await show('/octo/repo/milestone/2', '<h1 id="name">Closed</h1><div data-testid="milestone-status"><span class="StateLabel" id="state">Open</span></div>');
+    assert.equal(page.text('#state'), 'オープン');
+    assert.equal(page.text('#name'), 'Closed');
+    // 名前を守る画面から、固定の見出しの画面へ移ったとき
+    await show('/octo/repo/milestones/new', '<h1 id="heading">Settings</h1>');
+    assert.equal(page.text('#heading'), '設定');
   });
 
   it('hydration前のreact-partialは翻訳せず、loaded付与後に翻訳する', async () => {

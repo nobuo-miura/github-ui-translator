@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { afterEach, describe, it } from 'node:test';
 import { variableErrors } from '../scripts/variables.mjs';
-import { GH, PAGES, PAGE_TEST_PARTS, REPO, bundled, checkPages, closePage, fill, flat } from './bundled-pages.mjs';
+import { GH, PAGES, PAGE_TEST_PARTS, REPO, bundled, checkPages, toModuleClasses, closePage, fill, flat } from './bundled-pages.mjs';
 import { loadPage, readRepoFile, stripTags } from './helpers.mjs';
 
 const ADMIN_URL = 'https://github.com/settings/admin';
@@ -945,6 +945,8 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
 
   it('URLの末尾にスラッシュがあっても、すべての画面で同じものを訳し、同じ名前を残す', () => checkPages('ja', true));
 
+  it('クラス名の書き方が変わっても、すべての画面で同じものを訳し、同じ名前を残す', () => checkPages('ja', false, toModuleClasses));
+
   // 訳し分けのために別のキーの訳を使う語（「Write」→「Write role」）や、区切りごとにつなぐ文でも、「英語のまま表示する」に
   // した項目は、辞書のキーではなく画面の元の文字のまま表示する
   it('すべての項目を英語のまま表示にすると、どの画面の文字も変わらない', async () => {
@@ -1682,5 +1684,170 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
       body: ['open', 'closed', 'followers', 'following', 'viewed'].map((word) => `<h3 id="${word}"><span>3</span> ${word}</h3>`).join('')
     });
     for (const word of ['open', 'closed', 'followers', 'following', 'viewed']) assert.equal(page.text(`#${word}`), `3 ${word}`);
+  });
+
+  describe('以前の形のPR画面の「added 2 commits」', () => {
+    const row = (count, word) => `<div class="TimelineItem-body" id="row"><a class="author" href="/Release" data-hovercard-type="user">Release</a> added <span id="count">${count}</span> ${word} <a href="#e">now</a></div>`;
+    const load = (code, body, dict = bundled(code)) => loadPage({ url: `${REPO}/pull/1`, dict, settings: { language: code }, body });
+    // 件数の前後の空白も訳文のとおりになることを確かめるので、空白は取り除かずに比べる
+    const expected = (dict, count) => `Release ${stripTags(fill(dict[count === '1' ? 'added <span>1</span> commit' : 'added {count} commits'], { count }))} now`;
+
+    it('件数や単位があとから変わっても、行全体を訳し直す', async () => {
+      for (const code of ['ja', 'zh-CN', 'zh-TW', 'ko', 'es', 'de', 'fr', 'pt-BR', 'ru', 'uk']) {
+        const dict = bundled(code);
+        page = await load(code, row('', 'commits'));
+        const count = page.document.querySelector('#count');
+        count.textContent = '2';
+        await page.settle();
+        assert.equal(page.text('#row'), expected(dict, '2'), code);
+        // 件数の文字だけが書き換わる場合と、単位も一緒に変わる場合
+        count.firstChild.nodeValue = '15';
+        await page.settle();
+        assert.equal(page.text('#row'), expected(dict, '15'), code);
+        count.firstChild.nodeValue = '1';
+        count.nextSibling.nodeValue = ' commit ';
+        await page.settle();
+        assert.equal(page.text('#row'), expected(dict, '1'), code);
+        page.close();
+      }
+    });
+
+    it('1件の訳文から件数のタグを取り除くと、保存できない', async () => {
+      page = await load('ja', row('1', 'commit'));
+      const { validateTranslation } = page.window.GitHubUITranslator;
+      assert.equal(validateTranslation('added <span>1</span> commit', 'がコミットを一つ追加しました'), 'userDictErrorTags');
+      assert.equal(validateTranslation('added <span>1</span> commit', 'がコミットを <span>1</span> つ追加しました'), null);
+    });
+
+    it('ユーザー辞書に保存できる訳文は、書いたとおりに表示する', async () => {
+      const ONE = 'added <span>1</span> commit';
+      const MANY = 'added {count} commits';
+      for (const [source, translation, shown] of [
+        [MANY, 'が{count}件を追加（計{count}件）', 'が2件を追加（計2件）'],
+        [MANY, 'がコミットを追加（件数: {{count}}）', 'がコミットを追加（件数: {2}）'],
+        [ONE, 'が<span>1件のコミット</span>を追加しました', 'が1件のコミットを追加しました'],
+        [ONE, 'がコミットを<span>一つ</span>追加しました', 'がコミットを一つ追加しました'],
+        [ONE, 'がコミットを一つ<span></span>追加しました', 'がコミットを一つ追加しました']
+      ]) {
+        const isOne = source === ONE;
+        page = await load('ja', isOne ? row('1', 'commit') : row('2', 'commits'), { ...bundled('ja'), [source]: translation });
+        assert.equal(page.window.GitHubUITranslator.validateTranslation(source, translation), null);
+        assert.equal(page.text('#row'), `Release ${shown} now`);
+        // 件数の部分も書き換えたあとで、ページが件数を変えた場合と、元に戻した場合
+        const count = page.document.querySelector('#count');
+        const unit = count.nextSibling;
+        for (const number of ['3', isOne ? '1' : '2']) {
+          count.textContent = number;
+          unit.nodeValue = number === '1' ? ' commit ' : ' commits ';
+          await page.settle();
+          const expectedText = number === '3' ? (isOne ? 'が3件のコミットを追加しました' : shown.replaceAll('2', '3')) : shown;
+          assert.equal(page.text('#row'), `Release ${expectedText} now`, `${translation} ${number}`);
+        }
+        page.close();
+      }
+    });
+
+    it('数字だけのユーザー名や、ほかの場所の数字を件数と取り違えない', async () => {
+      for (const code of ['ja', 'ru']) {
+        for (const [name, count, word] of [['22', '3', 'commits'], ['1', '3', 'commits'], ['22', '1', 'commit']]) {
+          const dict = { ...bundled(code), 'added {count} commits': 'A {count} B {count}', 'added <span>1</span> commit': 'C <span>one</span> D' };
+          page = await load(code, `<div class="TimelineItem-body" id="row"><span class="author">${name}</span> <span>7</span> added <!-- --><span>${count}</span> ${word} <span>8</span></div>`, dict);
+          assert.equal(flat(page.text('#row')), flat(`${name} 7 ${count === '1' ? 'C one D' : `A ${count} B ${count}`} 8`), `${code} ${name} ${count}`);
+          page.close();
+        }
+      }
+    });
+
+    it('作成者のリンクがなくなった行は、全体を原文に戻す', async () => {
+      const inStrong = row('2', 'commits').replace(/(<a class="author".*?<\/a>)/, '<strong>$1</strong>');
+      for (const [code, body] of [['ja', row('2', 'commits')], ['ru', row('2', 'commits')], ['ja', inStrong]]) {
+        page = await load(code, body);
+        assert.equal(page.text('#row'), expected(bundled(code), '2'));
+        page.document.querySelector('.author').replaceWith('ghost');
+        await page.settle();
+        assert.equal(page.text('#row'), 'ghost added 2 commits now');
+        const count = page.document.querySelector('#count');
+        count.textContent = '1';
+        count.nextSibling.nodeValue = ' commit ';
+        await page.settle();
+        assert.equal(page.text('#row'), 'ghost added 1 commit now');
+        page.close();
+      }
+    });
+
+    it('作成者のリンクのクラスだけが変わっても、行全体を原文に戻し、付け直すと訳す', async () => {
+      const inStrong = row('2', 'commits').replace(/(<a class="author".*?<\/a>)/, '<strong>$1</strong>');
+      for (const body of [row('2', 'commits'), inStrong]) {
+        const dict = bundled('ja');
+        page = await load('ja', body);
+        const author = page.document.querySelector('.author');
+        const count = page.document.querySelector('#count');
+        author.classList.remove('author');
+        await page.settle();
+        assert.equal(page.text('#row'), 'Release added 2 commits now');
+        count.textContent = '1';
+        count.nextSibling.nodeValue = ' commit ';
+        await page.settle();
+        assert.equal(page.text('#row'), 'Release added 1 commit now');
+        author.classList.add('author');
+        await page.settle();
+        assert.equal(page.text('#row'), expected(dict, '1'));
+        page.close();
+      }
+    });
+
+    it('件数の前後の空白が別のテキストノードでも、訳文のとおりに表示する', async () => {
+      const withoutComments = (html) => html.split('<!-- -->').join('');
+      for (const code of ['ja', 'de', 'ru']) {
+        const dict = bundled(code);
+        for (const [before, after] of [['<!-- --> ', ' <!-- -->'], [' <!-- --> ', ' <!-- --> '], ['<!-- --> <!-- --> ', '']]) {
+          page = await load(code, row('2', 'commits').replace(' added <span', ` <!-- -->added${before}<span`).replace('</span> commits ', `</span>${after}commits<!-- --> `));
+          assert.equal(page.text('#row'), expected(dict, '2'), `${code} ${before}`);
+          // 単位が変わって訳し直しても、空白は増えない
+          page.document.querySelector('#count').textContent = '15';
+          await page.settle();
+          assert.equal(page.text('#row'), expected(dict, '15'), `${code} ${before}`);
+          // 行の対象から外れたら、空白も原文に戻す
+          page.document.querySelector('.author').classList.remove('author');
+          await page.settle();
+          assert.equal(page.text('#row'), `Release added${withoutComments(before)}15${withoutComments(after)}commits now`, `${code} ${before}`);
+          page.close();
+        }
+      }
+    });
+
+    it('「added」と「commit」がない行の数字には、件数の訳を使わない', async () => {
+      page = await load('ja', '<div class="TimelineItem-body" id="row"><a class="author" href="/x">Release</a> Pinned <span>1</span> commit</div>',
+        { ...bundled('ja'), 'added <span>1</span> commit': 'がコミットを<span>一つ</span>追加' });
+      assert.equal(page.text('#row'), 'Release Pinned 1 commit');
+    });
+  });
+
+  it('SVGの中のリンクや、URLとして正しくないリンクがあっても、翻訳が止まらない', async () => {
+    const dict = bundled('ja');
+    page = await loadPage({
+      url: `${REPO}/pull/1`, dict, settings: { language: 'ja' },
+      body: '<nav><svg><a href="/foo"><text>Release</text></a></svg><a href="https://[">Release</a></nav><button id="button">Settings</button>'
+    });
+    assert.equal(page.text('#button'), dict.Settings);
+  });
+
+  it('アーティファクトの一覧は、リンク先の末尾に「/」やクエリ、フラグメントが付いていても訳す', async () => {
+    const dict = bundled('ja');
+    for (const suffix of ['', '/', '?foo=1', '#fragment', '/?foo=1#fragment']) {
+      page = await loadPage({
+        url: `${REPO}/pull/1`, dict, settings: { language: 'ja' },
+        body: `<a href="/octo-org/demo/pull/1/artifacts/2${suffix}"><span id="name">Outdated</span><span class="prc-Label-Label-x" id="state">Current commit</span>
+          <span class="Attribution__MrgXEr" id="by"><span>Added by <span class="Login__a14Ncl">updated</span><span>,</span></span> <span>updated <time>Dec 18, 2026</time></span></span></a>
+          <a class="footerLink__x" id="all" href="/octo-org/demo/pull/1/artifacts${suffix}">View all artifacts</a>
+          <a class="footerLink__x" href="/octo-org/demo/pull/2${suffix}"><span class="prc-Label-Label-x" id="other">Outdated</span></a>`
+      });
+      assert.equal(page.text('#state'), dict['Current commit'], suffix);
+      assert.equal(page.text('#by'), `${dict['Added by']} updated, ${dict['artifact updated']} Dec 18, 2026`, suffix);
+      assert.equal(page.text('#all'), dict['View all artifacts'], suffix);
+      assert.equal(page.text('#name'), 'Outdated', suffix);
+      assert.equal(page.text('#other'), 'Outdated', suffix);
+      page.close();
+    }
   });
 });
