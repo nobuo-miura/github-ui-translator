@@ -1297,6 +1297,17 @@ describe('*.ghe.com のページでの移動と権限の確認（content.js）',
     assert.equal(accessChecks(), 2);
     assert.equal(page.text('#a'), 'コード');
   });
+
+  it('中身が入れ替わったあとでパスだけが変わったら、ユーザーが付けた名前を原文に戻す', async () => {
+    await open();
+    page.navigate('/octo/repo/issues', '<h1 id="name">Code</h1>');
+    await waitForNavigation();
+    assert.equal(page.text('#name'), 'コード');
+    page.window.history.pushState({}, '', '/octo/repo/milestone/2');
+    await waitForNavigation();
+    await page.settle();
+    assert.equal(page.text('#name'), 'Code');
+  });
 });
 
 describe('*.ghe.com のページの除外（ポップアップ）', () => {

@@ -1464,6 +1464,23 @@ export const PAGES = [
     }
   },
   {
+    name: 'マイルストーンの一覧の「…」のメニューと、サイドバーを開くボタン', url: `${REPO}/milestones`,
+    body: `<div class="prc-PageHeader-LeadingAction-x"><button></button><span class="prc-TooltipV2-Tooltip-x" id="sidebar">Open Issues sidebar navigation</span></div>
+      <ul role="menu"><li role="menuitem"><span id="close">Close</span></li></ul><button id="dismiss">Close</button>`,
+    checks: [['#sidebar', 'Open Issues sidebar navigation'], ['#close', 'Close milestone'], ['#dismiss', 'Close']]
+  },
+  {
+    name: 'マイルストーンの詳細で開いたチェックの一覧', url: `${REPO}/milestone/2`,
+    body: `<h1 class="prc-PageHeader-Title-x" id="name">All checks have passed</h1><span class="HiddenAboveNarrow__x"><button></button><span class="prc-TooltipV2-Tooltip-x" id="more">More milestone actions</span></span>
+      <div role="dialog"><h1 class="prc-Dialog-Title-x" id="title"><span>Some checks haven’t completed yet</span></h1></div>`,
+    checks: [['#more', 'More milestone actions'], ['#title', 'Some checks haven’t completed yet']], keeps: [['#name', 'All checks have passed']]
+  },
+  {
+    name: '保存済みのビューの詳細で開いたチェックの一覧', url: `${REPO}/issues/views/1`,
+    body: `<h1 id="name">All checks have passed</h1><div role="dialog"><h1 class="prc-Dialog-Title-x" id="title"><span>All checks have passed</span></h1></div>`,
+    checks: [['#title', 'All checks have passed']], keeps: [['#name', 'All checks have passed']]
+  },
+  {
     name: 'マイルストーンの詳細', url: `${REPO}/milestone/2`,
     body: `<h1 id="name">Closed</h1><button id="reopen"><span>Reopen Milestone</span></button>
       <div class="status__x" data-testid="milestone-status"><span class="prc-StateLabel-StateLabel-x milestoneStatus__x" id="state">Closed </span><div class="milestoneDataContainer__x"><div class="milestoneData__x"><span id="due">Due by<!-- --> <!-- -->December 24, 2026</span></div>
@@ -2192,6 +2209,162 @@ export const PAGES = [
       ['#change3', 'This may change the permission that the organization’s 1 member has on its 1 repository.']]
   },
   {
+    name: 'OrganizationのCode quality', url: `${GH}/organizations/octo-org/settings/code-quality`,
+    body: `<div class="Subhead"><p class="color-fg-muted" id="about">Find and fix code quality issues like code coverage, maintainability risks, reliability problems, and more. Get quality insights directly in your development workflow with Copilot-powered autofix.</p></div>
+      <div class="content__3V6eAr"><h2 class="heading__naHypZ" id="banner">Build resilient code, at scale</h2><button aria-haspopup="true"><span id="enable">Enable Code Quality</span></button></div>
+      <ul role="menu"><li role="menuitem"><span class="prc-ActionList-ItemLabel-x" id="none">No repositories</span><span class="prc-ActionList-Description-x" id="disabled">Code Quality will be disabled on all current and future repositories.</span></li>
+        <li role="menuitem"><span class="prc-ActionList-Description-x" id="keep">Maintains access for currently enabled repositories and allows future changes.</span></li></ul>
+      <h2 class="h3" id="faq">Frequently asked questions</h2><div class="accordion__eg-_1M"><h3><button><span class="triggerText__x"><span class="f4" id="q1">What happens once I turn on code quality scanning?</span></span></button></h3>
+        <h3><button><span class="triggerText__x"><span class="f4" id="q2">Does Code Quality use AI?</span></span></button></h3><div role="region"><div class="color-fg-muted FAQContent__pfa5Bu" id="a2">Along with standard findings that are detected using the default CodeQL query suite, Code Quality also uses AI to detect additional findings, labeled as AI findings.</div></div>
+        <h3><button><span class="triggerText__x"><span class="f4" id="q3">What quality rules and languages are supported?</span></span></button></h3></div>`,
+    checks: [
+      ['#about', 'Find and fix code quality issues like code coverage, maintainability risks, reliability problems, and more. Get quality insights directly in your development workflow with Copilot-powered autofix.'],
+      ['#banner', 'Build resilient code, at scale'],
+      ['#enable', 'Enable Code Quality'],
+      ['#none', 'No repositories'],
+      ['#disabled', 'Code Quality will be disabled on all current and future repositories.'],
+      ['#keep', 'Maintains access for currently enabled repositories and allows future changes.'],
+      ['#faq', 'Frequently asked questions'],
+      ['#q1', 'What happens once I turn on code quality scanning?'],
+      ['#q2', 'Does Code Quality use AI?'],
+      ['#a2', 'Along with standard findings that are detected using the default CodeQL query suite, Code Quality also uses AI to detect additional findings, labeled as AI findings.'],
+      ['#q3', 'What quality rules and languages are supported?']
+    ]
+  },
+  {
+    // ユーザー名・ラベル・ブランチ名・マイルストーン名は、固定の語と同じ文字にして、訳されないことを確かめる
+    name: '以前の形のPR画面の履歴と見出し', url: `${REPO}/pull/1`,
+    body: `<main><div class="fgColor-muted summaryContainer__6Iz7T9" id="open"><a class="prc-Link-Link-x" href="/label">label</a> <!-- -->wants to merge 1 commit into<div class="branches__3hqMzX"><a class="branchName__a prc-BranchName-BranchName-x" href="/octo-org/demo/tree/main">branch</a><span class="prc-TooltipV2-Tooltip-x">octo-org/demo:branch</span><span>from </span><div><a class="branchName__a prc-BranchName-BranchName-x" href="/octo-org/demo/tree/from">from</a></div></div></div>
+      <div class="fgColor-muted summaryContainer__6Iz7T9" id="merged"><a href="/octocat">octocat</a> <!-- -->merged 5 commits into<div class="branches__3hqMzX"><a class="prc-BranchName-BranchName-x" href="/octo-org/demo/tree/main">main</a></div></div>
+      ${[
+        ['draft', 'marked this pull request as draft'], ['ready', 'marked this pull request as ready for review'], ['self', 'self-requested a review'],
+        ['ask', 'requested a review from <a href="/x"><span class="Link--primary text-bold">reviewed</span></a>'],
+        ['commit', 'merged commit <a href="/octo-org/demo/commit/abc1234"><code class="Link--primary">abc1234</code></a> into <span class="commit-ref"><span class="base-ref"><span class="css-truncate-target">branch</span></span></span>'],
+        ['delete', 'deleted the <span class="commit-ref"><span class="css-truncate">label</span></span> branch'],
+        ['unknown', 'Release'], ['pinned', 'Pinned']
+      ].map(([id, html]) => `<div class="TimelineItem-body"><div class="d-flex"><div class="flex-auto"><div class="flex-auto" id="${id}"><a class="author" href="/reviewed" data-hovercard-type="user">reviewed</a> ${html} <a href="#e"><relative-time>now</relative-time></a></div></div></div></div>`).join('')}
+      ${[
+        ['commits', 'added <span class="">2</span> commits'], ['commit1', 'added <span class="">1</span> commit'], ['close', 'closed this'], ['closeIn', 'closed this in <code><a href="/octo-org/demo/commit/abc1234">abc1234</a></code>'], ['reopen', 'reopened this'],
+        ['assign', 'self-assigned this'], ['label1', 'added the <a class="IssueLabel" href="/octo-org/demo/labels/label">label</a> label'],
+        ['label2', 'added <a class="IssueLabel" href="/octo-org/demo/labels/added">added</a> <a class="IssueLabel" href="/octo-org/demo/labels/into">into</a> labels'],
+        ['milestone', 'added this to the <a class="Link--primary" href="/octo-org/demo/milestone/2">milestone</a> milestone'],
+        ['title', 'changed the title <del class="markdown-title">label</del> <ins class="markdown-title">branch</ins>']
+      ].map(([id, html]) => `<div class="TimelineItem-body" id="${id}"><a class="author" href="/label" data-hovercard-type="user">label</a> ${html} <a href="#e"><relative-time>now</relative-time></a></div>`).join('')}
+      <div class="TimelineItem-body"><div id="mention"><strong class="author">label</strong> mentioned this pull request <a href="#e">now</a></div><div class="mt-2"><div class="flex-auto"><a class="Link--primary" id="other" href="/octo-org/demo/issues/2">Release</a></div></div></div>
+      ${[['approve', 'approved these changes'], ['request', 'requested changes'], ['suggest', 'suggested changes'], ['review', 'reviewed']]
+        .map(([id, text]) => `<div class="TimelineItem-body d-flex"><div class="flex-auto" id="${id}"><strong><a class="author" href="/label" data-hovercard-type="user">label</a></strong> ${text} <span class="color-fg-muted"><a href="#e">now</a></span></div><div><a class="Button" href="/octo-org/demo/pull/1/files/abc1234"><span class="Button-label" id="view-${id}">View reviewed changes</span></a></div></div>`).join('')}
+      <div class="timeline-comment-header"><h3><div id="comment"><strong><a class="author" href="/label" data-hovercard-type="user">label</a></strong> commented <a href="#e">now</a></div></h3></div><div class="markdown-body" id="text"><p>Release</p></div></main>`,
+    checks: ['approve', 'request', 'suggest', 'review'].map((id) => [`#view-${id}`, 'View reviewed changes']),
+    keeps: [['#other', 'Release'], ['#text', 'Release'], ['#unknown', 'reviewed Release now'], ['#pinned', 'reviewed Pinned now']],
+    extra: (dict) => {
+      const same = (id, expected) => assert.equal(flat(page.text(`#${id}`)), flat(expected), id);
+      same('open', `label${dict['wants to merge 1 commit into']}branchocto-org/demo:branch${dict.from}from`);
+      same('merged', `octocat${fill(dict['merged {count} commits into'], { count: 5 })}main`);
+      same('draft', `reviewed${dict['marked this pull request as draft']}now`);
+      same('ready', `reviewed${dict['marked this pull request as ready for review']}now`);
+      same('self', `reviewed${dict['self-requested a review']}now`);
+      same('ask', `reviewed${dict['requested a review from']}reviewednow`);
+      same('commit', `reviewed${dict['merged commit']}abc1234${dict.into}branchnow`);
+      same('delete', `reviewed${dict['deleted the']}label${dict.branch}now`);
+      same('commits', `label${fill(dict['added {count} commits'], { count: 2 })}now`);
+      same('commit1', `label${dict['added <span>1</span> commit']}now`);
+      same('close', `label${dict['closed this pull request']}now`);
+      same('closeIn', `label${dict['closed this pull request in']}abc1234now`);
+      same('reopen', `label${dict['reopened this pull request']}now`);
+      same('assign', `label${dict['self-assigned this pull request']}now`);
+      same('label1', `label${dict['added the']}label${dict.label}now`);
+      same('label2', `label${dict.added}addedinto${dict.labels}now`);
+      same('milestone', `label${dict['added this pull request to the']}milestone${dict.milestone}now`);
+      same('title', `label${dict['changed the title']}labelbranchnow`);
+      same('mention', `label${dict['mentioned this pull request']}now`);
+      same('approve', `label${dict.approved}now`);
+      same('request', `label${dict['requested changes']}now`);
+      same('suggest', `label${dict['suggested changes']}now`);
+      same('review', `label${dict.reviewed}now`);
+      same('comment', `label${dict['left a comment']}now`);
+    }
+  },
+  {
+    name: '以前の形のPR画面のコメント欄と右の欄', url: `${REPO}/pull/1`,
+    body: `<main><button id="try"><span>Try the Overview page</span></button>
+      <review-thread-collapsible><a class="text-mono Link--primary" id="file" href="/octo-org/demo/pull/1/files">Release</a><span class="Label Label--secondary" id="resolved">Resolved</span><button id="reply">Reply...</button><button id="resolve"><span>Resolve conversation</span></button><button id="unresolve"><span>Unresolve conversation</span></button></review-thread-collapsible>
+      <div class="mergePartialContainer__x"><div class="contentLayout__x"><p class="fgColor-muted" id="changes">2 changes requested by reviewers with write access.</p><p id="change">1 change requested by reviewers with write access.</p></div><button id="requested"><span>1 requested change</span></button></div>
+      <div id="issue-comment-box"><p class="CommentBox-placeholder" id="placeholder">Add your comment here...</p><action-bar><div class="ActionBar-item"><tool-tip id="bold">Bold</tool-tip></div></action-bar>
+        <div class="text-small color-fg-muted mt-3"><span id="remember">Remember, contributions to this repository should follow its <a href="/octo-org/demo/blob/main/x.md">code of conduct</a>.</span></div>
+        <div class="protip" id="patch"><strong>ProTip!</strong> Add <a href="/octo-org/demo/pull/1.patch">.patch</a> or <a href="/octo-org/demo/pull/1.diff">.diff</a> to the end of URLs for Git’s plaintext views.</div>
+        <div class="protip" id="files"><strong>ProTip!</strong> Add comments to specific lines under <a href="/octo-org/demo/pull/1/files">Files changed</a>.</div></div>
+      <div class="discussion-sidebar-item sidebar-assignee js-discussion-sidebar-item"><span id="reviewer"><a class="assignee" href="/x" data-hovercard-type="user">Release</a></span><span id="reviewer2"><a class="assignee" href="/x"><span>None yet</span></a></span><tool-tip id="again">Re-request review</tool-tip>
+        <div class="py-2 d-flex"><span class="mr-1" id="progress">Still in progress?</span><details open><details-dialog><h3 class="Box-title" id="convert">Convert this pull request to draft?</h3><div class="flash" id="subscribed">People who are already subscribed will not be unsubscribed.</div></details-dialog></details></div></div>
+      <div class="discussion-sidebar-item js-discussion-sidebar-item"><div class="js-issue-labels d-flex flex-wrap" id="nolabels">None yet</div></div>
+      <div class="discussion-sidebar-item js-discussion-sidebar-item"><div class="js-issue-labels d-flex flex-wrap"><a class="IssueLabel" id="label" href="/octo-org/demo/labels/x">None yet</a></div></div>
+      <development-menu><form class="js-issue-sidebar-form"><p id="close">Successfully merging this pull request may close these issues.</p><div class="js-updatable-content"><p id="none">None yet</p><a id="issue" href="/octo-org/demo/issues/2">Release</a></div></form></development-menu>
+      <div class="thread-subscription-status"><p class="reason" id="reason">You’re receiving notifications because your review was requested.</p></div></main>`,
+    checks: [['#try', 'Try the Overview page'], ['#resolved', 'Resolved'], ['#reply', 'Reply...'], ['#resolve', 'Resolve conversation'], ['#unresolve', 'Unresolve conversation'],
+      ['#changes', '{count} changes requested by reviewers with write access.', { count: 2 }], ['#change', '1 change requested by reviewers with write access.'], ['#requested', '1 requested change'],
+      ['#placeholder', 'Add your comment here...'], ['#bold', 'Bold'], ['#remember', 'Remember, contributions to this repository should follow its <a>code of conduct</a>.'],
+      ['#patch', '<strong>ProTip!</strong> Add <a>.patch</a> or <a>.diff</a> to the end of URLs for Git’s plaintext views.'],
+      ['#files', '<strong>ProTip!</strong> Add comments to specific lines under <a>Files changed</a>.'], ['#again', 'Re-request review'], ['#progress', 'Still in progress?'],
+      ['#convert', 'Convert this pull request to draft?'], ['#subscribed', 'People who are already subscribed will not be unsubscribed.'], ['#nolabels', 'None yet'],
+      ['#close', 'Successfully merging this pull request may close these issues.'], ['#none', 'None yet'], ['#reason', 'You’re receiving notifications because your review was requested.']],
+    keeps: [['#file', 'Release'], ['#reviewer', 'Release'], ['#reviewer2', 'None yet'], ['#label', 'None yet'], ['#issue', 'Release']]
+  },
+  {
+    // アーティファクト名とユーザー名は、固定の語と同じ文字にして、訳されないことを確かめる
+    name: 'PRの概要のアーティファクト', url: `${REPO}/pull/1`,
+    body: `<section><div class="body__vE2hGh listBody__MUwGE4"><ul>${[['1', 'Current commit', 'updated'], ['2', 'Outdated', 'octocat'], ['3', 'No associated commit', 'bot']].map(([n, state, login]) => `<li class="row__uvksAs"><a class="prc-Link-Link-x" href="/octo-org/demo/pull/1/artifacts/${n}"><span class="heading__fe1aIM"><span class="name__BXsyuy" id="name${n}">Current commit</span><span class="prc-Label-Label-qG-Zu" id="state${n}">${state}</span></span>
+      <span class="description__kJ9zbg"><span class="Attribution__MrgXEr Compact__Ev_sLA" id="by${n}"><span>Added by <span class="Login__a14Ncl">${login}</span>${n === '3' ? '' : '<span>,</span>'}</span>${n === '3' ? '<span><span class="prc-Label-Label-x">bot</span></span><span>on behalf of octocat,</span>' : ''}<span>updated<!-- --> <time>Dec 18, 2026</time></span></span></span></a></li>`).join('')}</ul></div>
+      <div class="footer__8dneun"><a class="footerLink__aI7_Mm" id="all" href="/octo-org/demo/pull/1/artifacts">View all artifacts</a></div></section>
+      <div class="body__vE2hGh"><div class="status__BYeWk7"><span id="loading">Loading artifacts…</span></div></div><div class="body__vE2hGh"><div class="status__BYeWk7"><span id="failed">Artifacts could not be loaded.</span></div></div>
+      <a href="/octo-org/demo/pull/1"><span class="prc-Label-Label-x" id="other">Outdated</span></a>`,
+    checks: [['#state1', 'Current commit'], ['#state2', 'Outdated'], ['#state3', 'No associated commit'], ['#all', 'View all artifacts'], ['#loading', 'Loading artifacts…'], ['#failed', 'Artifacts could not be loaded.']],
+    keeps: [['#name1', 'Current commit'], ['#name2', 'Current commit'], ['#name3', 'Current commit'], ['#other', 'Outdated']],
+    extra: (dict) => {
+      for (const [n, login] of [['1', 'updated'], ['2', 'octocat']]) assert.equal(flat(page.text(`#by${n}`)), flat(`${dict['Added by']}${login},${dict['artifact updated']}Dec 18, 2026`));
+      assert.equal(flat(page.text('#by3')), flat(`${dict['Added by']}bot${dict.Bot === 'Bot' ? 'bot' : dict.Bot}${fill(dict['on behalf of {user},'], { user: 'octocat' })}${dict['artifact updated']}Dec 18, 2026`));
+    }
+  },
+  {
+    name: 'PRのアーティファクトのタブ', url: `${REPO}/pull/1/artifacts/2`,
+    body: `<nav><input type="text" id="filter" placeholder="Filter artifacts" aria-label="Filter artifacts"><a href="/octo-org/demo/pull/1/artifacts/2"><span class="SidebarArtifactName__I8wQy9" id="side">Outdated</span><span class="prc-Label-Label-x" id="old">Outdated</span></a><div class="emptySearchResultsItem__0JPUos" id="nomatch">No artifacts match your search</div></nav>
+      <div id="artifacts-content" role="region"><section class="Artifact__A5ShNf"><h2 id="selected-artifact-heading">Outdated</h2><p class="Attribution__MrgXEr" id="by"><span>Added by <span class="Login__a14Ncl">updated</span><span>,</span></span><span>updated <time>Dec 18, 2026</time></span></p>
+        <div class="FileHeader__sacVza"><div class="FileHeaderActions__FSY_ll"><span class="Commit__jPwsTi"><span id="on">Generated on</span><a class="Sha__CO32P6" href="/octo-org/demo/commit/abc1234">abc1234</a><span id="behind">(3 commits behind)</span></span><span class="prc-TooltipV2-Tooltip-x" id="actions">Artifact actions</span></div></div>
+        <div class="FileHeaderActions__FSY_ll"><span class="Commit__jPwsTi"><span id="behind1">(1 commit behind)</span></span></div><div class="FileHeaderActions__FSY_ll"><span class="Commit__jPwsTi"><span id="notcurrent">(not the current commit)</span></span></div><div class="FileHeaderActions__FSY_ll"><span id="nocommit">No associated commit</span></div>
+        <span class="Warning__MTpyAU" id="warning">Previewing runs this code, which may send its contents to external sites.</span><span class="Unavailable__L4HHP3"><span id="unavailable">Preview unavailable</span></span>
+        <div class="FileBody__L39M4C"><div class="markdown-body" id="content"><h1>Outdated</h1><p>Current commit</p></div></div><pre class="Source__5XvExU" id="source">Outdated</pre></section></div>
+      <div class="prc-Blankslate-Blankslate-x"><h2 id="context">Add context to your code review</h2><p class="prc-Blankslate-Description-x" id="reports">Reports, diagrams, and other supporting material help reviewers understand your changes.</p><p class="prc-Blankslate-Description-x" id="publish">Publish an artifact to this pull request from your tools or workflows to see it here.</p><a href="https://gh.io/x"><span class="Link--inTextBlock" id="learn">Learn more about artifacts</span></a></div>
+      <div class="prc-Blankslate-Blankslate-x"><h2 id="missing">404 - Artifact not found</h2><p class="prc-Blankslate-Description-x" id="requested">The requested artifact could not be found.</p></div><h2 id="unable">Unable to load artifacts</h2>
+      <button><span id="shownav">Show artifact navigation</span></button><ul role="menu"><li role="menuitem" id="delete">Delete artifact</li></ul>
+      <div role="dialog"><span id="default">Show preview by default</span><p class="SettingsDescription__dpK7F7" id="auto">Automatically run HTML artifacts when you open them.</p></div><button aria-label="HTML preview settings" id="settings"></button>
+      <div role="alertdialog"><h1 id="title">Delete artifact</h1><h2 class="prc-Dialog-Subtitle-x" id="confirm">Delete <strong>Delete</strong> and all its versions? This action cannot be undone.</h2><section class="prc-Banner-Banner-x"><div id="gone">This artifact is no longer available, or you no longer have permission to delete it.</div></section><button id="button"><span>Delete</span></button></div>`,
+    checks: [['#old', 'Outdated'], ['#nomatch', 'No artifacts match your search'], ['#on', 'Generated on'], ['#behind', '({count} commits behind)', { count: 3 }], ['#behind1', '(1 commit behind)'],
+      ['#notcurrent', '(not the current commit)'], ['#nocommit', 'No associated commit'], ['#actions', 'Artifact actions'], ['#warning', 'Previewing runs this code, which may send its contents to external sites.'],
+      ['#unavailable', 'Preview unavailable'], ['#context', 'Add context to your code review'], ['#reports', 'Reports, diagrams, and other supporting material help reviewers understand your changes.'],
+      ['#publish', 'Publish an artifact to this pull request from your tools or workflows to see it here.'], ['#learn', 'Learn more about artifacts'], ['#missing', '404 - Artifact not found'],
+      ['#requested', 'The requested artifact could not be found.'], ['#unable', 'Unable to load artifacts'], ['#shownav', 'Show artifact navigation'], ['#delete', 'Delete artifact'], ['#title', 'Delete artifact'],
+      ['#default', 'Show preview by default'], ['#auto', 'Automatically run HTML artifacts when you open them.'], ['#gone', 'This artifact is no longer available, or you no longer have permission to delete it.'], ['#button', 'Delete']],
+    keeps: [['#side', 'Outdated'], ['#selected-artifact-heading', 'Outdated'], ['#content', 'OutdatedCurrent commit'], ['#source', 'Outdated'], ['#confirm strong', 'Delete']],
+    extra: (dict) => {
+      assert.equal(page.document.querySelector('#filter').placeholder, dict['Filter artifacts']);
+      assert.equal(page.document.querySelector('#settings').getAttribute('aria-label'), dict['HTML preview settings']);
+      assert.equal(flat(page.text('#by')), flat(`${dict['Added by']}updated,${dict['artifact updated']}Dec 18, 2026`));
+      assert.equal(flat(page.text('#confirm')), flat(`${dict['Delete the artifact']}Delete${dict['and all its versions? This action cannot be undone.']}`));
+    }
+  },
+  {
+    name: 'PRのマージ方法のメニュー', url: `${REPO}/pull/1`,
+    body: `<div class="prc-ButtonGroup-Item-x"><button aria-haspopup="true" aria-labelledby="tip"></button><span class="prc-TooltipV2-Tooltip-x" id="tip">Select merge method</span></div>
+      <ul role="menu"><li role="menuitemradio"><span class="prc-ActionList-Description-x" id="merge">All commits from this branch will be added to the base branch via a merge commit.</span></li>
+        <li role="menuitemradio"><span class="prc-ActionList-Description-x" id="squash">The 2 commits from this branch will be combined into one commit in the base branch.</span></li>
+        <li role="menuitemradio"><span class="prc-ActionList-Description-x" id="squash1">The 1 commit from this branch will be added to the base branch.</span></li>
+        <li role="menuitemradio"><span class="prc-ActionList-Description-x" id="rebase">The 2 commits from this branch will be rebased and added to the base branch.</span></li>
+        <li role="menuitemradio"><span class="prc-ActionList-Description-x" id="rebase1">The 1 commit from this branch will be rebased and added to the base branch.</span></li></ul>`,
+    checks: [['#tip', 'Select merge method'], ['#merge', 'All commits from this branch will be added to the base branch via a merge commit.'],
+      ['#squash', 'The {count} commits from this branch will be combined into one commit in the base branch.', { count: 2 }],
+      ['#squash1', 'The 1 commit from this branch will be added to the base branch.'],
+      ['#rebase', 'The {count} commits from this branch will be rebased and added to the base branch.', { count: 2 }],
+      ['#rebase1', 'The 1 commit from this branch will be rebased and added to the base branch.']]
+  },
+  {
     name: 'リポジトリの設定', url: `${REPO}/settings`,
     body: `<dialog id="visibility-menu-dialog-private"><div class="text-center"><p class="text-bold f3 mt-2" id="name">Releases</p><div id="counts" class="mt-2"><svg></svg> 34 stars <svg></svg> 1 watcher </div></div></dialog>
       <dialog id="repo-delete-menu-dialog"><h1 id="delete"> Delete octo-org/demo </h1><div class="text-center"><p class="text-bold f3 mt-2" id="name2">Tool</p><div id="counts2" class="mt-2"><svg></svg> 1 star <svg></svg> 2 watchers </div></div></dialog>
@@ -2206,8 +2379,23 @@ export const PAGES = [
   }
 ];
 
-// 1つの言語の同梱の辞書で、すべての画面を確かめる。addSlashなら、URLの末尾に「/」を付ける
-export async function checkPages(code, addSlash) {
+// クラス名を「name__<hash>」「Module-module__name__<hash>」から「Module-module_<hash>_name」に書き換える。GitHubでは同じ画面でも、直接開いたか、
+// リポジトリのトップから画面を移ったかで、どちらの書き方になるかが変わる。content.jsが部品の名前（Module）まで
+// 指定しているものは、その名前にする
+const CLASS_MODULES = Object.fromEntries([...readRepoFile('content.js').matchAll(/moduleClass\('(\w+)', '(\w+)'\)/g)].map(([, module, name]) => [name, module]));
+function toModuleClass(name) {
+  // <hash>には「_」が1つずつ入ることがある（「snippet__3_zHjl」）。「__」は区切りとみなす
+  const [, module, local, hash] = name.match(/^(?:(\w+)-module__)?([\w-]+?)__([A-Za-z0-9-](?:(?!__)[\w-])*)$/) ?? [];
+  if (!local || local.includes('-module')) return name;
+  return `${module ?? CLASS_MODULES[local] ?? 'Module'}-module_${hash}_${local}`;
+}
+export function toModuleClasses(html) {
+  return html.replace(/class="([^"]*)"/g, (_, names) => `class="${names.split(' ').map(toModuleClass).join(' ')}"`);
+}
+
+// 1つの言語の同梱の辞書で、すべての画面を確かめる。addSlashなら、URLの末尾に「/」を付ける。
+// convertは、画面のHTMLを読み込む前に書き換える関数
+export async function checkPages(code, addSlash, convert = (html) => html) {
   const dict = bundled(code);
   const expected = (key, values = {}) => {
     assert.ok(Object.hasOwn(dict, key), key);
@@ -2216,7 +2404,7 @@ export async function checkPages(code, addSlash) {
   for (const { name, url, body, checks = [], aria = [], keeps = [], extra, prepare } of PAGES) {
     const pageUrl = new URL(url);
     if (addSlash && !pageUrl.pathname.endsWith('/')) pageUrl.pathname += '/';
-    page = await loadPage({ url: pageUrl.href, dict, settings: { language: code }, body });
+    page = await loadPage({ url: pageUrl.href, dict, settings: { language: code }, body: convert(body) });
     // HTMLでは作れない、隣り合った別々のテキストノードを足す
     if (prepare) {
       prepare(page.document);

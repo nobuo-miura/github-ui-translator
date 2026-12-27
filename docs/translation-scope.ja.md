@@ -264,6 +264,8 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 
 原則としてCSSクラス名や`data-testid`には依存しないが、以下の用途ではGitHub固有の目印へ限定的に依存している。
 
+このドキュメントで `[class*="milestoneData__"]` のように書いているクラス名は、`content.js` では `localClass('milestoneData')` と書き、`RepositoryMilestone-module_<hash>_milestoneData` の形にも一致させる。GitHubでは同じ画面でも、直接開いたか、リポジトリのトップから画面を移ったかで、どちらの形になるかが変わる。
+
 #### ユーザー作成コンテンツや一時的な要素の除外
 
 - `.gh-header-title`（Wikiページ見出し）
@@ -301,6 +303,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - `[class*="listMetadata__"] > :is(span, a):has(> [class*="progressPercentage__"])` / `[class*="milestoneIssueCount__"] > span` / `[class*="overDue__"] > span`（マイルストーンの一覧。進み具合、クローズ済みのイシューの数、期限を過ぎた日数。「0 open」「2 closed」はマイルストーンへのリンクなので、`isUserContentLink` でもこの2つだけを許可する。マイルストーンの名前と説明は対象外）
 - `[class*="milestoneData__"] > span`（マイルストーンの一覧と詳細の「Due by …」）
 - `[data-testid="milestone-status"] > [class*="StateLabel"]` / `[class*="milestoneDataContainer__"] > span` / `[class*="progressSection__"] > span` / `[class*="stateFilters__"] [class*="title__"]` / `p.Blankslate-Description`（マイルストーンの詳細（`/milestone/<番号>`）。状態、日時、進み具合、オープン・クローズの切り替え、一覧が空のときの説明。切り替えのリンク先はマイルストーンだが、表示は固定なので翻訳する。マイルストーンの名前と説明は翻訳しない）
+- `[class*="PageHeader-LeadingAction"]` の直下のツールチップ（イシュー・マイルストーン・ラベルの各画面。狭い画面でサイドバーを開くボタン）と、`[class*="HiddenAboveNarrow"]` の直下のツールチップ（マイルストーンの詳細。狭い画面の「…」）。マイルストーンの詳細と保存済みのビューの詳細では、`h1` はユーザーが付けた名前なので除外するが、ダイアログの題名（`[class*="Dialog-Title"]`）は翻訳する
 - `[data-testid="sticky-sidebar"]` の中の `[class*="emptyText"]`・`p.f6.fgColor-muted` と、`MilestoneDescription`・`DevelopmentSection` の案内（イシュー詳細の右の欄。「None yet」「No type」などの空のときの表示、マイルストーンの期日と進み具合、リンクしたPRのリリースの「Latest」、通知の案内。マイルストーンとリリースの名前と同じリンクの中にあるが、固定の文言だけを翻訳する）。フィールドの値（`ISSUE_FIELD_VALUE_SELECTOR`）には選んだ値も入るので、値がないときの文言（「Choose an option」「Enter text…」など）だけを翻訳する
 - `ISSUE_BODY_OPENED_SELECTOR`（イシュー詳細の本文の上の「opened」）。本文の操作とコメントの並べ替えのツールチップも翻訳する
 - `ISSUE_TIMELINE_ROW_SELECTOR`（イシューの履歴の各行。コメントの間の行と、右上の時計のボタンで開くアクティビティの一覧）。「added」「to」のような短い語に分かれているので、`ISSUE_TIMELINE_KEYS` のキーはこの行の中でだけ使う。ラベル・マイルストーン・プロジェクト・フィールドの名前と値、変更前後のタイトル、ステータスの名前は翻訳しない
@@ -420,7 +423,15 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - `[data-testid="branch-info-bar"] > span`（リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）。デフォルトブランチとの差の案内「This branch is 23 commits ahead of main.」と、同じ枠の「Contribute」を開いた中の見出し・説明・ボタン。文全体が辞書のキーに一致したときだけ訳し、ブランチ名は原文のまま残す）
 - `[class*="UseActionBanner-module"]` / `[class*="prc-Flash-Flash"]:has(a[href^="/marketplace/actions/"])`（リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）。Marketplaceに公開済みのActionの利用を案内するバナー。固定文言だけを表示する）
 - `[class*="miniHeaderInner__"] [class*="TooltipV2-Tooltip"]`（PR詳細画面のみ。上部のミニヘッダーのツールチップ。マージの状態の説明と、パネルを開くボタンの説明。ブランチ名などヘッダー外のツールチップは含めない）
-- `[class*="mergePartialContainer__"] p` / `[data-testid="mergebox-border-container"] > div > .d-flex > span.f6` / `[class*="mergePartialContainer__"] > [data-component="Stack"] > span`（PR詳細画面のマージの状態パネル。各セクションの説明（「Merging can be performed automatically.」等）、コマンドラインでのマージの案内、下部の「Still in progress?」「Not planning to merge?」。ベースブランチ名を含むマージ確認文の`<span>`は対象にしない）
+- `[class*="mergePartialContainer__"] p` / `[data-testid="mergebox-border-container"] > div > .d-flex > span.f6` / `[class*="mergePartialContainer__"] > [data-component="Stack"] > span`（PR詳細画面のマージの状態パネル。各セクションの説明（「Merging can be performed automatically.」等）、コマンドラインでのマージの案内、下部の「Still in progress?」「Not planning to merge?」。ベースブランチ名を含むマージ確認文の`<span>`は対象にしない）と、`[class*="ButtonGroup-Item"]` の直下のツールチップ（マージボタンの横の「▼」）
+- PRのアーティファクト。アーティファクト名（一覧、見出し、削除の確認の `strong`）と、追加した人のユーザー名（`[class*="Login__"]`）は除外する
+  - 概要の一覧の状態（「Current commit」「Outdated」など）と、「Added by …, updated …」（`[class*="Attribution__"]`）、「View all artifacts」。名前と同じリンクに入っているため、固定の語の要素だけをリンクの保護から外す。日付は英語のまま残る
+  - 「アーティファクト」タブの、生成元のコミットの説明（`[class*="FileHeaderActions__"]`）、HTMLのプレビューの注意書きと設定、絞り込みで見つからないときの表示、空のときの説明、削除の確認
+- 以前の形のPR画面（会話タブ）の固定の語。次の要素を対象にし、ユーザー名・チーム名（`.author`・`.assignee`・`.Link--primary`）、ラベル（`.IssueLabel`）、ブランチ名（`.commit-ref`・`[class*="BranchName"]`）は除外する
+  - 履歴の行とコメントの見出し（`.TimelineItem-body`・`.timeline-comment-header` の中で、ユーザー名と同じ段の直下の文字）。`content.js` の `PULL_EVENT_WORDS` にある語と「added 2 commits」だけを訳し、それ以外は辞書にあっても原文のまま残す。force-pushの行など、一覧にない行は英語のまま表示される
+  - 見出しの「wants to merge 1 commit into … from …」（`[class*="summaryContainer__"]`）と、レビューの行の「View reviewed changes」
+  - コメント欄の案内とヒント（`.CommentBox-placeholder`・`.protip`・行動規範などへの案内）、書式ツールバーのツールチップ（`action-bar tool-tip`）、レビューのスレッドの状態（`review-thread-collapsible .Label`）
+  - 右の欄の案内（「None yet」「Still in progress?」、開発・通知の説明）
 
 ### ページ単位でスコープを広げている箇所
 
