@@ -122,11 +122,11 @@
   // ==== 変数入りのキー ====
   //
   // "Export … for <strong>@{user}</strong>." のように、人やリポジトリごとに変わる名前、
-  // メールアドレス、電話番号、キーの名前、カテゴリ名、アプリ名、ブランチ名、日付、件数を含む文のキーに使う。使える文字だけに一致させ、訳文にはページの値をそのまま入れる。
+  // メールアドレス、電話番号、キーの名前、カテゴリ名、アプリ名、チーム名、トークン名、ブランチ名、日付、件数を含む文のキーに使う。使える文字だけに一致させ、訳文にはページの値をそのまま入れる。
   // 何にでも一致する変数は、ユーザーが書いた文章まで訳してしまうので用意しない。
   // 1つの文に同じ種類の別の名前が出るときは {user2} のように番号を付ける（同じ変数は同じ名前にだけ一致する）
   // scripts/variables.mjsと揃える
-  const VARIABLE_PATTERN = /\{(user|owner|repo|email|phone|key|category|app|branch|date|count)([2-9]?)\}/g;
+  const VARIABLE_PATTERN = /\{(user|owner|repo|email|phone|key|category|app|team|token|branch|date|count)([2-9]?)\}/g;
   // Enterprise Managed Usersのユーザー名は「名前_短縮コード」の形で、アンダースコアを含む
   const ACCOUNT_NAME = '[A-Za-z0-9][A-Za-z0-9_-]{0,38}';
   // キーの名前（"⌘"・"Ctrl"・"k"）。OSによって変わる。長い名前から順に並べ、先頭が大文字の表記も含める
@@ -156,6 +156,10 @@
     category: FREE_NAME,
     // GitHub Appの名前。「Install {app}」はほかの文にも一致するので、content.jsがアプリの設定画面だけで使う
     app: FREE_NAME,
+    // Organizationのチーム名。「Add member to {team}」はほかの文にも一致するので、content.jsがチームの画面だけで使う
+    team: FREE_NAME,
+    // 個人アクセストークンに付けた名前（トークンの値ではない）。content.jsがOrganizationのトークンの画面だけで使う
+    token: FREE_NAME,
     // ブランチ名。Gitで使えない空白と記号を除く。「feature/<id>」「feature/{id}」は使えるが、文の中のタグ（<a>など）と
     // 同じ文字列だけは区別できないので除く。「to {branch} and」はほかの文にも一致するので、
     // content.jsがパルスとコントリビューターの画面と、リポジトリトップのブランチの案内だけで使う。

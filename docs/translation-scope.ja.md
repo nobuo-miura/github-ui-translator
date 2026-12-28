@@ -122,6 +122,10 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | 比較画面（`/compare`）の「Example comparisons」等に並ぶ比較範囲（ブランチ名・タグ名） | `/<owner>/<repo>/compare/<範囲>` へのリンクをURLパターンで除外。`?expand=1` 付きのリンク（「Compare & pull request」等）は翻訳する |
 | Actionsの実行一覧のワークフロー名（全ワークフロー・ワークフロー別） | `/actions` と `/actions/workflows/<file>` に限り各行の `li strong` を、ワークフロー別の画面では見出し（`h1[data-component="PH_Title"]`）も除外 |
 | Organizationのチーム画面のサイドバーのチーム名・説明 | チーム画面（`/orgs/<org>/teams/<slug>` 以下）に限り `.Layout-sidebar .border-bottom > h2`、`.Layout-sidebar p.description` を除外 |
+| Organizationのチームのメンバー画面のダイアログに並ぶユーザー名（追加の候補、削除の一覧） | `/orgs/<org>/teams/<slug>` と `/members` に限り、`#team-invite-complete-results`・`.confirm-removal-list-item` を除外 |
+| Organizationのチームのほかのタブ（子チーム・リポジトリ・プロジェクト）のダイアログの、チーム名と追加の候補。一覧のリポジトリ名 | `/orgs/<org>/teams/<slug>/` の `teams`・`repositories`・`projects`・`copilot` に限り、`details-dialog strong`・`#child-team-results`・`#repo-popup`・`#projects-select-menu li`・`#org-team-repositories li a:not(.btn, [role])` を除外。「Add a team to <チーム名>」は `{team}` を含むキーで訳し、名前は残す |
+| Organizationの個人アクセストークンの画面のトークン名・ユーザー名と、絞り込みの候補のユーザー名・リポジトリ名 | `li.js-bulk-actions-item a`・`.confirm-removal-list-item`・`.Subhead-heading .css-truncate`・`.tmp-mb-4 a.text-bold` と、`name` が `owner`・`repository` の候補（先頭の「Clear」を除く）を除外 |
+| インストール済みのGitHub Appの設定画面のアプリ名・開発者名 | `/settings/installations/<id>`（個人・Organization）に限り、`h2.f2` と `.text-small > span.tmp-mr-3 > a` を除外 |
 | Organization Settings > カスタムプロパティの「Set values」タブのリポジトリの行（名前・説明文・プロパティ値） | `[data-testid="targets-properties-list"] li` を除外（「No properties」等の固定文言も訳されない） |
 | Organization Settings > カスタムプロパティのプロパティ名・説明・選択肢（「Properties」タブの一覧、値を設定するフォーム、プロパティ詳細画面） | `[data-testid="repos-definitions-list"] li`、`[data-testid="property-row"]` を除外。詳細画面へのリンク（`/settings/custom-property/<名前>`）はURLパターンで、詳細画面の見出し（`h1[data-component="PH_Title"]`）とパンくず末尾はこの画面に限って除外 |
 | Organization Settings > カスタムプロパティの作成・編集フォームの選択肢と既定値 | 作成・編集画面に限り `[data-testid="property-definition-form"] li`（選択肢一覧）、`button[aria-labelledby="property-default-value-label"]`（既定値の選択ボタン）、`[data-testid="filtered-action-list"] [role="option"]`（既定値の候補）を除外。値設定画面（`/settings/custom-properties`）でもPortalに描画される選択肢の候補（`[data-testid="filtered-action-list"] [role="option"]`）を除外 |
@@ -140,6 +144,9 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | ルールセット・Actionsポリシーで対象リポジトリを選ぶダイアログの候補行（リポジトリ名） | `[data-testid="repos-picker-dialog-body"] [role="option"]` を除外 |
 | ルールセット名・Actionsポリシー名（一覧の各行のリンク） | `/settings/rules/<id>` と `/settings/actions/rules/<id>`（リポジトリ・Organization）へのリンクをURLパターンで除外 |
 | Organizationのリポジトリポリシー名・ランナーグループ名（一覧の各行のリンク） | `/organizations/<org>/settings/policies/repositories/<id>` と `/organizations/<org>/settings/actions/runner-groups/<id>` へのリンクをURLパターンで除外 |
+| セルフホストランナー名（一覧の各行のリンク） | `/settings/actions/runners/<id>`（リポジトリ・Organization）へのリンクをURLパターンで除外 |
+| ランナーグループの詳細の見出しのグループ名 | `/organizations/<org>/settings/actions/runner-groups/<id>` に限り、`h2.Subhead-heading > .css-truncate-target` を除外（作成画面の同じ場所は見出しなので訳す） |
+| OIDCに含めるカスタムプロパティを選ぶダイアログのプロパティ名 | `/organizations/<org>/settings/actions/oidc-configuration` に限り、`[role="dialog"] li[class*="item__"]` を除外 |
 | 保存済みIssueビューの一覧の各ビューの説明 | `/issues/views` で `viewDescription`（クラス名の両方の形）を除外 |
 | 登録済みの返信テンプレートのタイトルと本文 | `/settings/replies` で `.js-saved-reply-list` 内の `strong`・`p`・リンク・`span` を除外（操作ボタンは翻訳する） |
 | ユーザー設定のOrganization一覧の名前 | `/settings/organizations` で `.Box-row .py-1 > strong` を除外 |
@@ -160,7 +167,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | セキュリティアドバイザリーのCVSS計算機にある指標の説明ダイアログ（CVSS仕様書の定義文） | `/security/advisories` 配下で `severity-selection-next .Overlay-body li` を除外。定義文中の値の名前（`<strong>Network</strong>` 等）だけが訳されて英語の文と混ざるのを防ぐ |
 | Organizationの支払い情報画面で、紐づけた請求先の氏名・ユーザー名・住所 | `/organizations/<org>/settings/billing/payment_information` で `.js-billing-information-linking-summary ul` を除外 |
 | Organizationのディスカッション設定で、ソースリポジトリの候補（リポジトリ名と説明）と選択後の表示 | `/organizations/<org>/settings/discussions` で `#org-level-repository-menu-list` を除外。選択ボタン内の表示欄（`#js-selected-repository-name`）は、未選択時の固定ラベル「Choose a repository」のときだけ翻訳する |
-| リポジトリを選ぶ欄（トークンの作成、アプリのインストールなど）の候補の名前・説明と、選んだリポジトリの一覧 | `.integrations-repository-picker-select-panel [role="option"]` と `.integrations-repository-picker .mini-repo-list-item` を除外する。ボタンや見出し、選んだ件数は翻訳する |
+| リポジトリを選ぶ欄（トークンの作成、アプリのインストールなど）の候補の名前・説明と、選んだリポジトリの一覧 | `.integrations-repository-picker-select-panel [role="option"]` と `.integrations-repository-picker .mini-repo-list-item`・`.integrations-repository-picker .select-menu-list .select-menu-item` を除外する。ボタンや見出し、選んだ件数は翻訳する |
 | 個人アクセストークンの名前、GitHub Appの一覧のアプリ名 | `/settings/personal-access-tokens` で `.js-revoke-item h3:not(.Box-title)`、`/settings/tokens` でトークンへのリンク、`/settings/apps` で `.Box-row a.text-bold` を除外する |
 | 自動化名（詳細画面の見出し、実行履歴の「Automation」メニューの候補） | 詳細画面（`/agents/automations/<ID>`）で `header[class*="TitleRow__"] > h2` を除外。実行履歴（`/agents/automation-runs`）では、絞り込みボタンの並び（`[class*="filters__"]`）の先頭のボタンが開くメニューの候補を、`isAutomationRunsAutomationFilterOption` で除外 |
 | PRのアーティファクト名（見出し、切り替えボタン、サイドバーのツールチップ） | `#selected-artifact-heading`、`[class*="Switcher__"] [data-component="text"]`（アーティファクト画面 `/pull/<番号>/artifacts` に限る）、`[class*="actionRow__"]:has([class*="ArtifactName__"]) > [class*="TooltipV2-Tooltip-"]` を除外。サイドバーと切り替えメニューの名前は、PRへのリンクとして保護される |
@@ -186,7 +193,9 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | `{phone}` | 国番号付きの電話番号（`+81 9012345678`。`+81 XXXXXX5678` のように途中を伏せたものも含む） |
 | `{key}` | キーボードのキーと、その組み合わせ（`⌘`、`Ctrl`、`command + shift + k` など。OSによって変わる） |
 | `{category}` | ディスカッションのカテゴリ名（1〜60文字。`<`・`>`・`{`・`}` は不可。前後の空白は全角スペースだけを名前に含める） |
-| `{app}` | GitHub Appの名前（使える文字は `{category}` と同じ）。登録済みのアプリの設定画面（`/settings/apps/<app>`）でだけ使う |
+| `{app}` | GitHub Appの名前（使える文字は `{category}` と同じ）。登録済みのアプリの設定画面（`/settings/apps/<app>`）と、インストール済みのアプリの設定画面（`/settings/installations/<id>`）でだけ使う |
+| `{team}` | Organizationのチーム名（使える文字は `{category}` と同じ）。チームの画面（`/orgs/<org>/teams/<team>` 以下）でだけ使う |
+| `{token}` | 個人アクセストークンに付けた名前（使える文字は `{category}` と同じ。トークンの値ではない）。Organizationのトークンの画面（`/organizations/<org>/settings/personal-access-tokens`、`…/personal-access-token-requests`）でだけ使う |
 | `{branch}` | ブランチ名。空白と、Gitで使えない記号を除く文字に一致する（`feature/{id}` や `feature/<id>` を含む）。`<a>` のように文の中のタグと同じ文字列を含む名前には一致せず、その文は原文のまま残る。パルスとコントリビューターの画面（`/pulse`・`/graphs/contributors`）と、リポジトリトップのブランチの案内でだけ使う。フォークでは `octocat/hello:main` のように前に付くリポジトリ名も含む |
 | `{date}` | 年月日。英語の表記（`Jan 23, 2027`、`Tue, Sep 28 2027`）と、GitHubがブラウザーの言語で表示するもの（`2026年9月19日`、`2026/12/1`など）。訳文にも元の表記のまま入る |
 | `{count}` | 件数（`2`、`1,234` のような0以上の整数） |
@@ -286,9 +295,16 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - `[class*="Description-module__Box__"]` / `.descriptionBox`（リポジトリSettings > Copilot（`/settings/copilot/…`）。各機能設定の説明文がこのコンテナに入っている。CSS Modulesのクラス名の形式が変わり、現在はハッシュの付かない`descriptionBox`で一致させている）
 - `[data-component="Banner.Content"]` / `[class*="ToggleSwitch-StatusText"]`（リポジトリSettings > Copilot（`/settings/copilot/…`）。コードレビュー設定で、Copilotを使えないアカウント向けのバナーの本文がBanner.Descriptionではなく直接Banner.Contentに入り、各設定のトグルの状態表示（On・Off）がToggleSwitchの中に入るため）
 - `[class*="topBox__"]` / `[data-component="Banner.Description"]`（Settings > Copilot（`/settings/copilot/…`）。Organizationのクラウドエージェント設定（`/copilot/coding_agent`）の冒頭の紹介文と、設定の移動を知らせるバナーの本文）
+- `h3[id^="toggle-"] > span`（Settings > Copilot > Cloud（`/settings/copilot/coding_agent`）。「Allow Claude <span>coding agent</span>」を1つの文として訳す）、`p > span`（ランナーの種類（`/settings/copilot/runner_type`）の説明は、途中の`<span>`も含めて1つの文として訳す）
+- `p` / `p > span`（Copilotのカスタム許可リスト（`/settings/copilot/internet_access/allowlist`）。追加したルールの行は対象にしない）
 - `p`（`/settings/suggestions`、`/settings/copilot/…`）／`span` / `#settings-frame .Box-row div.color-fg-muted` / `#settings-frame div.mt-1`（`/settings/copilot/features` のみ。機能名・バッジ・説明文が素の`<span>`、課金の説明と反映時間の案内が素の`<div>`のため、この1画面に限定して許可）
 - `[data-component="FormControl.Caption"]`（ユーザー設定 > Copilotの`/settings/copilot/coding_agent`・`/settings/copilot/agent-secrets`。入力欄の説明）／`[class*="ToggleSwitch-StatusText"]`（`/settings/copilot/coding_agent`。トグルの状態表示）
 - `.FormControl-caption` / `[class*="FormControl-Caption"]`（リポジトリ・OrganizationのSettings > Actions（`/settings/actions`）。Actions permissions等のラジオボタン・チェックボックスの説明文と、Enterpriseが決めた上限の説明）
+- `.SelectMenu-item .color-fg-muted` / `.SelectMenu-item .text-bold` / `.SelectMenu-item > span` / `summary .Button-label > span` / `[class*="inputRow__"] > span` / `p > span`（OrganizationのSettings > Actions（`/organizations/<org>/settings/actions`）。選択メニューの項目と、カスタムイメージの入力欄の単位）
+- `.Subhead-description` / `[id^="runner-creation-menu"]` の `.ActionListItem-label`・`.ActionListItem-description` / `#runner-list > .Box-header > span` / `#github-hosted-runners > a` / `#github-hosted-runners + .color-fg-muted` / `#runner-list li:has(#github-hosted-runners) > .col-1 > span`（Actions > Runners（`/settings/actions/runners`、リポジトリ・Organization）。セルフホストランナーの行には名前とラベルが入るので、行全体は対象にしない）
+- `p` / `.Box-header > .flex-1` / `.Box-header > .col-2` / `.Box-row .Label` / `.Box-row .text-small.color-fg-muted` / `.Box-row summary.dropdown-item`（Organizationのランナーグループの一覧（`/organizations/<org>/settings/actions/runner-groups`）。グループ名はリンク先のURLで除外する）
+- `p` / `form.flex-column` の中の見出し・説明・選択メニューの項目・ダイアログのラベル / `.js-runner-group-targets-count .color-fg-muted > span` / `.js-runner-group-targets-count [class*="TooltipV2-Tooltip"]` / `.Box-footer .text-small.color-fg-muted` / `:is(selected-item-count, .Box-footer) div:has(> span + span)`（ランナーグループの作成と詳細（`/organizations/<org>/settings/actions/runner-groups/new`・`/<id>`））
+- `.table-list-header-toggle > strong`（OrganizationのActions > Caches）、`span.text-small.color-fg-muted > span`（Actionsポリシーの一覧の件数）、`.blankslate p` / `.FormControl-label`（ルールとActionsポリシーのインサイト）、`#custom-property-inclusions`（Actions > OIDC）
 - `p` / `.Layout-main .Box-header.text-bold` / `.Box-row .pr-2 > .d-flex > span` / `.Subhead-description` / `.pr-cap-toggler .sr-only` / `.org-pr-cap-toggler .sr-only` / `.pr-cap-select-all-text` / `.pr-cap-bypass-list > .Box-row.text-center`（リポジトリ・OrganizationのSettings > インタラクション制限（`/settings/interaction_limits`）。説明文、制限の対象になるユーザーの種類、除外ルールと除外リストの案内。除外リストに追加したユーザーの行は除外する）
 - `.Box-body.text-center`（Organization Settings > モデレーター（`/organizations/<org>/settings/moderators`）。モデレーターがいないときの案内）
 - `#actions-survey .BannerDescription` / `[class*="prc-PageHeader-Description"] > span`（Actionsの実行一覧（`/<owner>/<repo>/actions`）。アンケートの案内と見出しの下の説明。各行の「Commit … pushed by …」は単語ごとに要素が分かれているため訳さない）
@@ -320,6 +336,15 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - `.js-reactions-container > .color-fg-muted`（リリースの一覧と詳細。リアクションした人数）
 - `[class*="LabelsContainer__"] > [class*="TooltipV2-Tooltip"]`（Organizationのリポジトリ一覧（`/orgs/<org>/repositories`）。フォーク・スター・イシュー・PRの件数のツールチップ）
 - `.js-team-row .team-buttons span.mr-2` / `.js-team-row .d-sm-none`（Organizationのチーム一覧（`/orgs/<org>/teams`）。子チームの数。チーム名は対象外）
+- `.table-list-header-toggle summary` / `.select-menu-title` / `#team-members > .sr-only` / `#add-team-member strong` / `#search-instructions` / `.auto-search-group > span > .sr-only` / `.js-add-members-loading-state .sr-only` / `#change-role-dialog`・`#remove-member-dialog` の `p`・`.note`・`.flash`（Organizationのチームのメンバー画面。ロールの絞り込みと、メンバーの追加・ロールの変更・削除のダイアログ）
+- `.orgs-help-shelf p` / `summary.btn-primary` / `details-dialog .blankslate > p` / `details-dialog > .text-center` / `details-dialog > .text-center > p` / `.auto-search-group > span > .sr-only` / `.FormControl-input-leadingVisualWrap .sr-only` / `scrollable-region > .Overlay-body` / `#projects-search-results-text` / `p.blankslate-description` / `.Subhead-description`（Organizationのチームの、子チーム・リポジトリ・プロジェクト・Copilotのカスタマイズのタブ）
+- `p` / `.flash` / `summary.btn` / `.js-restore-status`（削除済みリポジトリの一覧（`/settings/deleted_repositories`、`/organizations/<org>/settings/deleted_repositories`）。リポジトリ名は対象外。「Deleted」と「by <ユーザー名>」は、`.js-restore-status` の中だけで訳す）
+- `.Subhead-heading` / `.form-checkbox > label` / `.form-checkbox > .note`（Organizationの監査ログの設定（`/orgs/<org>/audit-log/event_settings`））
+- `p`（Organizationのインストール済みGitHub Appの一覧（`/organizations/<org>/settings/installations`））
+- `.text-small > span.tmp-mr-3` / `.FormControl-caption` / `.js-min-repository-error` / `.js-max-repository-warning` / `.Box--danger > .Box-row > div`（インストール済みのGitHub Appの設定（`/settings/installations/<id>`、個人・Organization））
+- `li.Box-row`（アプリの設定と個人アクセストークンの詳細の、権限の行。「**Read** access to code and metadata」を「**読み取り**: コード、メタデータ」のように、権限の種類と対象を並べて訳す。辞書にない対象は英語のまま）
+- `summary.btn` / `details-dialog > .flash`（OrganizationのOAuthアプリのポリシー（`/organizations/<org>/settings/oauth_application_policy`））
+- `p` / `.Subhead-heading` / `.form-checkbox-details small` / `.form-checkbox-details .flex-self-center` / `.auto-search-group > span > .sr-only` / `.select-all-dropdown span` / `.SelectMenu-title` / `.SelectMenu-divider` / `.last-used` / `#revoke-token-form > div` / `.tmp-mb-4 span.color-fg-muted` / `.tmp-mb-4 span.ml-1`（Organizationの個人アクセストークンの設定・一覧・詳細・リクエスト。「Save」は送信値として送られるボタンなので訳さない）
 - `a:is([href$="?tab=followers"], [href$="?tab=following"])`（プロフィール（`/<user>`）。フォロワー数・フォロー数のリンクだけで、名前・自己紹介・ステータスは対象外）
 - `:is([id^="visibility-menu-dialog"], #repo-delete-menu-dialog) .text-center > div.mt-2`（リポジトリSettings > General。公開範囲の変更と削除の確認ダイアログの、スターとウォッチしている人の数）
 - `:is(.repository-visibility-change-warning, .repository-delete-warning) > .TimelineItem-body` / `#repo-delete-warning-container > .flash`（リポジトリSettings > General。公開範囲の変更と削除の確認ダイアログで、次の段階に出る影響の一覧と警告）

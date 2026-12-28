@@ -335,6 +335,9 @@ const CODE_SCANNING_TIPS = Object.keys(bundled('ja')).filter((key) => key.starts
 const checkRun = (id, name, state, description = '') => `<li id="${id}" data-testid="check-run-item"><div><a class="avatar" href="/apps/github-actions" aria-label="Avatar"></a><span class="tip prc-TooltipV2-Tooltip-x">@github-actions generated this status.</span></div>
   <span class="run"><span class="name">${name}<!-- --> </span>${state}${description && `<span> <!-- -->- <!-- -->${description}</span>`}</span><a class="details" href="/octo-org/demo/actions/runs/1/job/2">Details</a></li>`;
 
+// CopilotのSettingsの選択メニューの項目（説明の文）
+const copilotMenu = (texts) => `<ul role="menu">${texts.map((text, i) => `<li role="menuitemradio" class="prc-ActionList-ActionListItem-So4vC"><div class="prc-ActionList-ActionListContent-KBb8-"><span class="prc-ActionList-ActionListSubContent-gKsFp"><span class="prc-ActionList-Description-Z-EZJ" id="menu${i}">${text}</span></span></div></li>`).join('')}</ul>`;
+
 export const PAGES = [
   {
     name: 'Actionsの使用状況メトリクス', url: 'https://github.com/octocat/Star/actions/metrics/usage',
@@ -2191,6 +2194,164 @@ export const PAGES = [
       ['#set', 'You can set a maximum limit of <strong>{count}</strong> days.', { count: 400 }], ['#less', 'Duration must be {count} or less', { count: 400 }], ['#more', 'Duration must be {count} or more.', { count: 1 }]]
   },
   {
+    name: 'OrganizationのCopilotコードレビュー', url: `${GH}/organizations/octo-org/settings/copilot/code_review`,
+    body: `<section data-component="Banner"><div data-component="Banner.Content" class="prc-Banner-BannerContent-LraS2" id="banner"><span class="prc-VisuallyHidden-VisuallyHidden-Q0qSB"><h2 data-component="Banner.Title">No Copilot code review access</h2></span>Copilot isn't enabled for this organization, but these settings still apply to members who have access to Copilot code review.</div></section>
+      <h4 class="Heading__toON9Z"><span id="level">Default review effort level</span></h4><div class="description__-nN65w descriptionBox"><div class="Box__brJthC" id="controls">Controls the depth of analysis when Copilot reviews pull requests. <span id="override">Repositories can override this default.</span> <a href="https://docs.github.com/x">Learn more about review effort level pricing.</a><span class="d-block mt-1" id="starting">Starting January 14, 2027, Default uses Adaptive instead of Balanced.</span></div></div>
+      <div class="description__-nN65w descriptionBox"><div class="Box__brJthC"><span id="limits">Limits the review effort Copilot can use in this organization. Repositories can only set a stricter limit.</span></div></div>
+      <button><span class="prc-Button-Label-FWkx3" id="enableAll">Enable all<span class="prc-VisuallyHidden-VisuallyHidden-Q0qSB"> security scans</span></span></button><p class="Description__6nBmoy" id="defaults">These are the defaults for this organization's repositories. Repository admins can override them.</p>
+      <div class="description__-nN65w descriptionBox"><p class="Text__9H1KOo" id="choose">Choose where Copilot can approve pull requests and where those approvals can count toward merge requirements.</p></div><button data-component="ActionMenu.Button"><span class="prc-Button-Label-FWkx3"><span id="disabled">Disabled everywhere</span></span></button>
+      ${copilotMenu(["Enabled everywhere", "Enable for selected repositories", "Inherit the GitHub default review effort level", "Copilot approvals are enabled for every repository in this organization.", "Repository admins can decide this in repository settings.", "Copilot approvals are enabled only in the repositories you select.", "Copilot approvals are disabled for every repository in this organization."])}`,
+    checks: [['#level', 'Default review effort level'], ['#override', 'Repositories can override this default.'], ['#starting', 'Starting {date}, Default uses Adaptive instead of Balanced.', { date: 'January 14, 2027' }],
+      ['#limits', "Limits the review effort Copilot can use in this organization. Repositories can only set a stricter limit."], ['#defaults', "These are the defaults for this organization's repositories. Repository admins can override them."],
+      ['#choose', "Choose where Copilot can approve pull requests and where those approvals can count toward merge requirements."], ['#disabled', 'Disabled everywhere'],
+      ...["Enabled everywhere", "Enable for selected repositories", "Inherit the GitHub default review effort level", "Copilot approvals are enabled for every repository in this organization.", "Repository admins can decide this in repository settings.", "Copilot approvals are enabled only in the repositories you select.", "Copilot approvals are disabled for every repository in this organization."].map((key, i) => [`#menu${i}`, key])],
+    extra: (dict) => {
+      assert.ok(flat(page.text('#banner')).endsWith(flat(dict["Copilot isn't enabled for this organization, but these settings still apply to members who have access to Copilot code review."])));
+      assert.equal(flat(page.text('#enableAll')), flat(dict['Enable all'] + dict['security scans']));
+    }
+  },
+  {
+    name: 'OrganizationのCopilotの有効化', url: `${GH}/organizations/octo-org/settings/copilot/enable`,
+    body: `<p class="mt-2 text-normal" id="about"> AI coding agent for tasks, projects, and automated work. Once you complete onboarding, you’ll have the ability to manage policies and control which users or teams will have access to <a class="Link--inTextBlock" href="https://github.com/features/copilot">GitHub Copilot</a> inside your organization. </p><a class="Button--primary Button" href="/x"><span class="Button-content"><span class="Button-label" id="enable">Enable GitHub Copilot</span></span></a>`,
+    checks: [['#about', "AI coding agent for tasks, projects, and automated work. Once you complete onboarding, you’ll have the ability to manage policies and control which users or teams will have access to <a>GitHub Copilot</a> inside your organization."], ['#enable', 'Enable GitHub Copilot']]
+  },
+  {
+    name: 'OrganizationのクラウドのCopilot', url: `${GH}/organizations/octo-org/settings/copilot/coding_agent`,
+    body: `<h3 id="toggle-anthropic-code-agent" class="Heading__toON9Z"><span id="claude">Allow <!-- -->Claude<!-- --> <span>coding agent</span></span></h3><h3 id="toggle-openai-code-agent" class="Heading__toON9Z"><span id="codex">Allow <!-- -->Codex<!-- --> <span>coding agent</span></span></h3>
+      ${copilotMenu(["Repository admins decide where to enable automations", "Disabled across this organization", "Shared automations run as the organization and are billed to it.", "Only personal automations, billed to their creator.", "Only users with write access can trigger automations across all repositories.", "Repository administrators control whether automations can be triggered by users without write access.", "Every automation in every repository limits its writes to the triggering resource.", "Repository administrators control whether automations must limit their writes.", "Enabled in all repositories", "Disabled in all repositories"])}`,
+    checks: [['#claude', 'Allow Claude <span>coding agent</span>'], ['#codex', 'Allow Codex <span>coding agent</span>'],
+      ...["Repository admins decide where to enable automations", "Disabled across this organization", "Shared automations run as the organization and are billed to it.", "Only personal automations, billed to their creator.", "Only users with write access can trigger automations across all repositories.", "Repository administrators control whether automations can be triggered by users without write access.", "Every automation in every repository limits its writes to the triggering resource.", "Repository administrators control whether automations must limit their writes.", "Enabled in all repositories", "Disabled in all repositories"].map((key, i) => [`#menu${i}`, key])]
+  },
+  {
+    name: 'OrganizationのCopilotのインターネットアクセス', url: `${GH}/organizations/octo-org/settings/copilot/internet_access`,
+    body: `${['Copilot in the cloud', 'Copilot code review'].map((name, i) => `<p class="mt-1 mb-0"><span id="configure${i}">Configure firewall rules for ${name} across all repositories in this organization.</span> <a href="https://docs.github.com/x">Learn more about customizing network access.</a></p>
+        <div class="description__-nN65w descriptionBox"><div class="Box__brJthC" id="limit${i}">Limit Internet access for ${name} to only allow access to allowlisted locations.</div></div>`).join('')}
+      <h3 class="Heading__toON9Z" id="custom">Allow repository custom rules</h3><div class="descriptionBox"><p class="Text__9H1KOo" id="add">Allow repository administrators to add their own custom allowlist rules in addition to the organization allowlist.</p></div>
+      <a class="title__SMQnPj linkOverlay__HlpFwW" href="/organizations/octo-org/settings/copilot/internet_access/allowlist"><h3 class="Heading__toON9Z" id="list">Organization custom allowlist</h3></a><div class="descriptionBox"><p class="Text__9H1KOo" id="access">Allow access to specific domains, IP addresses, or URLs for all repositories in this organization.</p></div>${copilotMenu(["Let repository admins decide whether to enable the firewall", "Require the firewall to be enabled across all repositories", "Disable the firewall across all repositories", "Let repository admins decide whether to use the recommended allowlist", "Enable the recommended allowlist across all repositories", "Disable the recommended allowlist across all repositories", "Allow repository administrators to add custom allowlist rules in all repositories", "Prevent repository administrators from adding custom allowlist rules"])}`,
+    checks: [...['Copilot in the cloud', 'Copilot code review'].flatMap((name, i) => [[`#configure${i}`, `Configure firewall rules for ${name} across all repositories in this organization.`], [`#limit${i}`, `Limit Internet access for ${name} to only allow access to allowlisted locations.`]]),
+      ['#custom', 'Allow repository custom rules'], ['#add', "Allow repository administrators to add their own custom allowlist rules in addition to the organization allowlist."],
+      ['#list', 'Organization custom allowlist'], ['#access', "Allow access to specific domains, IP addresses, or URLs for all repositories in this organization."],
+      ...["Let repository admins decide whether to enable the firewall", "Require the firewall to be enabled across all repositories", "Disable the firewall across all repositories", "Let repository admins decide whether to use the recommended allowlist", "Enable the recommended allowlist across all repositories", "Disable the recommended allowlist across all repositories", "Allow repository administrators to add custom allowlist rules in all repositories", "Prevent repository administrators from adding custom allowlist rules"].map((key, i) => [`#menu${i}`, key])]
+  },
+  ...['Copilot in the cloud', 'Copilot code review'].map((name) => ({
+    name: `OrganizationのCopilotのカスタム許可リスト（${name}）`, url: `${GH}/organizations/octo-org/settings/copilot/internet_access/allowlist`,
+    body: `<nav><ol><li><a class="prc-Breadcrumbs-Item-jcraJ selected" id="crumb" href="/organizations/octo-org/settings/copilot/internet_access/allowlist">Custom allowlist for ${name}</a></li></ol></nav><h2 class="Subhead-heading" id="title">Custom allowlist for ${name}</h2>
+      <p class="mb-0"><span id="add">Add items to the allowlist to enable ${name} to access specific domains, IP addresses, or URLs.</span> <a id="docs" href="https://docs.github.com/x">See the GitHub Docs for syntax and examples.</a></p>
+      <form><label id="rule">Rule to add</label><input id="input" placeholder="e.g. https://example.com/a/path or example.com"><button><span class="prc-Button-Label-FWkx3" id="addRule">Add rule</span></button></form><h2 class="Blankslate-Heading" id="none">No rules yet</h2><p class="Blankslate-Description" id="tip">Tip: Paste a list of rules into the input to add them all at once.</p>`,
+    checks: [['#crumb', `Custom allowlist for ${name}`], ['#title', `Custom allowlist for ${name}`], ['#add', `Add items to the allowlist to enable ${name} to access specific domains, IP addresses, or URLs.`],
+      ['#docs', 'See the GitHub Docs for syntax and examples.'], ['#rule', 'Rule to add'], ['#addRule', 'Add rule'], ['#none', 'No rules yet'], ['#tip', "Tip: Paste a list of rules into the input to add them all at once."]],
+    extra: (dict) => assert.equal(page.document.querySelector('#input').placeholder, dict['e.g. https://example.com/a/path or example.com'])
+  })),
+  {
+    // 製品名は、Reactが別のテキストノードに分ける
+    name: 'OrganizationのCopilotのランナーの種類', url: `${GH}/organizations/octo-org/settings/copilot/runner_type`,
+    body: `${['Copilot cloud agent', 'Copilot code review'].map((name, i) => `<p class="mb-0" id="select${i}">Select the default runner type for <!-- -->${name}<!-- --> sessions.<!-- --> <span>Repositories in this organization will use the selected runner type unless overridden at the repository level.</span> <a href="https://docs.github.com/x">Learn about GitHub Actions runners.</a></p>
+        <div class="description__-nN65w descriptionBox"><div class="Box__brJthC" id="type${i}">Select the runner type for <!-- -->${name}<!-- --> sessions.</div></div><div role="dialog"><h1 class="prc-Dialog-Title-M-iPn" id="edit${i}">Edit runner type for ${name}</h1></div>
+        <div class="descriptionBox"><p class="Text__9H1KOo" id="when${i}">When enabled, repositories can specify their own runner via their ${['copilot-setup-steps', 'copilot-code-review'][i]}.yml file.</p></div>`).join('')}
+      <h3 class="Heading__toON9Z" id="configuration">Runner type configuration</h3><h3 class="Heading__toON9Z" id="customize">Allow repositories to customize the runner type</h3>`,
+    checks: [...['Copilot cloud agent', 'Copilot code review'].flatMap((name, i) => [
+      [`#select${i}`, `Select the default runner type for ${name} sessions. <span>Repositories in this organization will use the selected runner type unless overridden at the repository level.</span> <a>Learn about GitHub Actions runners.</a>`],
+      [`#type${i}`, `Select the runner type for ${name} sessions.`], [`#edit${i}`, `Edit runner type for ${name}`],
+      [`#when${i}`, `When enabled, repositories can specify their own runner via their ${['copilot-setup-steps', 'copilot-code-review'][i]}.yml file.`]]),
+      ['#configuration', 'Runner type configuration'], ['#customize', 'Allow repositories to customize the runner type']]
+  },
+  {
+    name: 'OrganizationのActionsの一般設定', url: `${GH}/organizations/octo-org/settings/actions`,
+    body: `<h2 id="h0"> General actions permissions </h2><h2 id="h1"> Repository self-hosted runners </h2><h2 id="h2"> Custom images </h2><h2 id="h3"> Standard hosted runners </h2><h2 id="h4"> Fork pull request workflows in private and internal repositories </h2><p id="p0"> Choose which repositories are permitted to use GitHub Actions. </p><p id="p1"> Choose which repositories are allowed to create repository-level self-hosted runners. </p><p id="p2"> Choose the default settings for custom image retention in this enterprise. </p><p id="p3"> Choose if repositories are allowed to use standard hosted runner labels. If disabled, hosted runners can only be accessed via a runner group. </p><p id="p4"> Allow live debugging on self-hosted runners. Repositories must individually opt in. </p><p id="p5"> These settings apply to private and internal repositories. Repository administrators will only be able to change the settings that are enabled here. </p><p id="p6"> Repository administrators will only be able to change the default permissions to a more restrictive setting. </p><p><span id="choose">Choose the default repository settings for checks, workflow runs, statuses, artifacts, and logs.</span></p>
+      <details open><summary role="button"><span class="Button-label"><span id="current">Not allowed</span></span></summary><details-menu class="SelectMenu" role="menu"><div class="SelectMenu-list">
+        <button class="SelectMenu-item flex-items-start" role="menuitemradio"><div><div class="f5 text-bold">Allowed</div><div class="color-fg-muted" id="m0"> Actions can be run by any repository in the organization </div></div></button><button class="SelectMenu-item flex-items-start" role="menuitemradio"><div><div class="f5 text-bold">Allowed</div><div class="color-fg-muted" id="m1"> Actions can only be run by specifically selected repositories </div></div></button><button class="SelectMenu-item flex-items-start" role="menuitemradio"><div><div class="f5 text-bold">Allowed</div><div class="color-fg-muted" id="m2"> GitHub Actions is disabled for all repositories in the organization </div></div></button><button class="SelectMenu-item flex-items-start" role="menuitemradio"><div><div class="f5 text-bold">Allowed</div><div class="color-fg-muted" id="m3"> Repo-level self-hosted runners can be used by any repository in the organization </div></div></button><button class="SelectMenu-item flex-items-start" role="menuitemradio"><div><div class="f5 text-bold">Allowed</div><div class="color-fg-muted" id="m4"> Repo-level self-hosted runners can be used by specifically selected repositories </div></div></button><button class="SelectMenu-item flex-items-start" role="menuitemradio"><div><div class="f5 text-bold">Allowed</div><div class="color-fg-muted" id="m5"> Repo-level self-hosted runners are disabled for all repositories in the organization </div></div></button><button class="SelectMenu-item flex-items-start" role="menuitemradio"><div><div class="f5 text-bold">Allowed</div><div class="color-fg-muted" id="m6"> Allow live debugging on self-hosted runners </div></div></button><button class="SelectMenu-item flex-items-start" role="menuitemradio"><div><div class="f5 text-bold">Allowed</div><div class="color-fg-muted" id="m7"> Do not allow live debugging on self-hosted runners </div></div></button>
+        <button class="SelectMenu-item" role="menuitemradio"><div><div class="f5 text-bold" id="not"> Not allowed </div></div><span id="notButton"> Not allowed </span></button></div></details-menu></details>
+      <label id="l0"> Maximum versions per image </label><label id="l1"> Unused version retention </label><label id="l2"> Maximum version age </label><label id="l3"> Disable for all repositories </label><div class="inputRow__ymSMsY"><span class="TextInput-wrapper"></span><span id="versions">versions</span></div><div class="inputRow__ymSMsY"><span id="days">days</span></div>`,
+    checks: [
+      ...["General actions permissions", "Repository self-hosted runners", "Custom images", "Standard hosted runners", "Fork pull request workflows in private and internal repositories"].map((key, i) => [`#h${i}`, key]),
+      ...["Choose which repositories are permitted to use GitHub Actions.", "Choose which repositories are allowed to create repository-level self-hosted runners.", "Choose the default settings for custom image retention in this enterprise.", "Choose if repositories are allowed to use standard hosted runner labels. If disabled, hosted runners can only be accessed via a runner group.", "Allow live debugging on self-hosted runners. Repositories must individually opt in.", "These settings apply to private and internal repositories. Repository administrators will only be able to change the settings that are enabled here.", "Repository administrators will only be able to change the default permissions to a more restrictive setting."].map((key, i) => [`#p${i}`, key]),
+      ...["Actions can be run by any repository in the organization", "Actions can only be run by specifically selected repositories", "GitHub Actions is disabled for all repositories in the organization", "Repo-level self-hosted runners can be used by any repository in the organization", "Repo-level self-hosted runners can be used by specifically selected repositories", "Repo-level self-hosted runners are disabled for all repositories in the organization", "Allow live debugging on self-hosted runners", "Do not allow live debugging on self-hosted runners"].map((key, i) => [`#m${i}`, key]),
+      ...["Maximum versions per image", "Unused version retention", "Maximum version age", "Disable for all repositories"].map((key, i) => [`#l${i}`, key]),
+      ['#choose', "Choose the default repository settings for checks, workflow runs, statuses, artifacts, and logs."], ['#current', 'Not allowed'], ['#not', 'Not allowed'], ['#notButton', 'Not allowed'], ['#versions', 'versions'], ['#days', 'days']]
+  },
+  {
+    // セルフホストランナーの名前は、辞書の語と同じ文字にして、訳されないことを確かめる
+    name: 'OrganizationのRunners', url: `${GH}/organizations/octo-org/settings/actions/runners`,
+    body: `<div class="Subhead"><h2 class="Subhead-heading">Runners</h2><div class="Subhead-description" id="includes">Includes all runners across self-hosted and GitHub-hosted runners.</div></div><p class="mb-2" id="host"> Host your own runners and customize the environment used to run jobs in your GitHub Actions workflows. Runners added to this organization can be used to process jobs in multiple repositories in your organization. <a href="https://docs.github.com/x">Learn more about self-hosted runners</a>. </p>
+      <input id="search" placeholder="Search runners" aria-label="Search runners"><experimental-action-menu><button id="runner-creation-menu-button"><span class="Button-content"><span class="Button-label" id="new">New runner</span></span></button>
+        <ul id="runner-creation-menu-list" class="ActionListWrap"><li class="ActionListItem"><a class="ActionListContent" href="/x"><span class="ActionListItem-label" id="self"> New self-hosted runner </span><span class="ActionListItem-description" id="bring"> Bring your own infrastructure </span></a></li>
+        <li class="ActionListItem"><button class="ActionListContent"><span class="ActionListItem-label" id="hosted"> New GitHub-hosted runner </span><span class="ActionListItem-description" id="pay"> Pay-as-you-go, customizable, secure, scaled &amp;<br> managed by GitHub </span><span class="ActionListItem-description color-fg-severe" id="only"> Only available on paid Team or Enterprise plans </span></button></li></ul></experimental-action-menu>
+      <div id="runner-list" class="Box"><div class="Box-header d-flex"><span class="flex-1" id="runners">Runners</span><span class="col-1" id="status">Status</span></div><ul>
+        <li class="Box-row d-flex"><span class="flex-1 d-flex"><div><div id="github-hosted-runners" class="h4"><a class="Link--primary Link" id="standard" href="/organizations/octo-org/settings/actions/github-hosted-runners">Standard GitHub-hosted runners</a></div><div class="color-fg-muted text-small" id="ready"> Ready-to-use runners managed by GitHub. <a href="https://docs.github.com/x">Learn more about GitHub-hosted runners</a>. </div></div></span><span class="col-1 d-flex"><svg></svg><span id="jobs">0 active jobs</span></span></li>
+        <li class="Box-row d-flex"><span class="flex-1 d-flex"><div><div class="h4"><a class="Link--primary Link" id="runner" href="/organizations/octo-org/settings/actions/runners/5">Star</a></div><span class="Label" id="runnerLabel">Projects</span></div></span></li></ul></div>`,
+    checks: [['#includes', "Includes all runners across self-hosted and GitHub-hosted runners."], ['#host', "Host your own runners and customize the environment used to run jobs in your GitHub Actions workflows. Runners added to this organization can be used to process jobs in multiple repositories in your organization. <a>Learn more about self-hosted runners</a>."],
+      ['#new', 'New runner'], ['#self', 'New self-hosted runner'], ['#bring', 'Bring your own infrastructure'], ['#hosted', 'New GitHub-hosted runner'], ['#only', 'Only available on paid Team or Enterprise plans'],
+      ['#runners', 'Runners'], ['#status', 'Status'], ['#standard', 'Standard GitHub-hosted runners'], ['#ready', "Ready-to-use runners managed by GitHub. <a>Learn more about GitHub-hosted runners</a>."], ['#jobs', '{count} active jobs', { count: 0 }]],
+    aria: [['#search', 'Search runners']], keeps: [['#runner', 'Star'], ['#runnerLabel', 'Projects']],
+    extra: (dict) => assert.equal(flat(page.text('#pay')), flat(dict['Pay-as-you-go, customizable, secure, scaled &'] + dict['managed by GitHub']))
+  },
+  {
+    name: 'OrganizationのRunner groups', url: `${GH}/organizations/octo-org/settings/actions/runner-groups`,
+    body: `<p class="mb-0 px-2" id="control"> Control access to your runners by specifying the repositories that are able to use your shared organization runners. New runners will be automatically assigned to the default group if no other group is specified. </p><a class="btn btn-primary" id="new" href="/x"> New runner group </a><input id="search" aria-label="Search runner groups">
+      <div class="Box"><div class="Box-header d-flex"><div class="flex-1" id="group"> Group </div><div class="col-2" id="runners"> Runners </div></div><ul><li class="Box-row d-flex"><div class="d-flex flex-1"><div class="d-flex">
+        <a id="runner-group-1" class="Link--primary Link" href="/organizations/octo-org/settings/actions/runner-groups/1">Default</a><span class="Label Label--secondary" id="default">Default</span></div><span class="text-small color-fg-muted" id="selected"> Selected repositories (0), excluding public repositories </span></div>
+        <details open><summary role="button"></summary><details-menu class="dropdown-menu" aria-label="Show More" id="more"><details open><summary class="dropdown-item btn-link" id="remove"> Remove group </summary><details-dialog class="Box" aria-label="Remove group"><h1 class="Box-title" id="title">Remove group</h1>
+        <div class="Box-body"><p id="removing"> Removing a runner group permanently removes it from your organization. </p></div><button class="Button--danger"><span class="Button-content"><span class="Button-label" id="confirm">Remove this runner group</span></span></button></details-dialog></details></details-menu></details></li>
+        <li class="Box-row d-flex"><a id="runner-group-3" class="Link--primary Link" href="/organizations/octo-org/settings/actions/runner-groups/3">Star</a></li></ul></div>`,
+    checks: [['#control', "Control access to your runners by specifying the repositories that are able to use your shared organization runners. New runners will be automatically assigned to the default group if no other group is specified."],
+      ['#new', 'New runner group'], ['#group', 'Group'], ['#runners', 'Runners'], ['#default', 'Default'], ['#selected', 'Selected repositories ({count}), excluding public repositories', { count: 0 }],
+      ['#remove', 'Remove group'], ['#title', 'Remove group'], ['#removing', "Removing a runner group permanently removes it from your organization."], ['#confirm', 'Remove this runner group']],
+    aria: [['#search', 'Search runner groups'], ['#more', 'Show More']], keeps: [['#runner-group-1', 'Default'], ['#runner-group-3', 'Star']]
+  },
+  ...['new', '3'].map((id) => ({
+    // 詳細の見出しのグループ名は、辞書の語と同じ文字にして、訳されないことを確かめる
+    name: `OrganizationのRunner groupの${id === 'new' ? '作成' : '詳細'}`, url: `${GH}/organizations/octo-org/settings/actions/runner-groups/${id}`,
+    body: `<div class="Subhead"><h2 class="Subhead-heading"><a href="/organizations/octo-org/settings/actions/runner-groups">Runner groups</a> / <span class="css-truncate css-truncate-target" id="heading">${id === 'new' ? 'New Runner Group' : 'Star'}</span></h2></div>
+      <form class="d-flex flex-column js-runner-group-form"><label class="f3 text-normal" id="name">Group name</label><div class="f3 text-normal" id="repositoryAccess">Repository access</div>
+        <label><div class="select-menu-item" role="menuitemradio"><div class="select-menu-item-text"><span class="select-menu-item-heading">Selected repositories</span><span class="text-normal description" id="r1"> Runners can be used by specifically selected repositories. </span></div></div></label>
+        <label><div class="select-menu-item" role="menuitemradio"><div class="select-menu-item-text"><span class="select-menu-item-heading">All repositories</span><span class="text-normal description" id="r2"> Runners can be used by public and private repositories. </span></div></div></label>
+        <div class="js-runner-group-targets-count"><span class="mr-1 color-fg-muted"><span id="noneSelected">No repositories selected</span></span><button aria-labelledby="pick"></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="pick">Select repositories</span></div>
+        <div class="Box-row"><span class="text-bold"><label id="allow">Allow public repositories</label></span><div class="color-fg-muted pt-1" id="public"> Runners can be used by public repositories. Allowing self-hosted or image-generation runners on public repositories and allowing workflows on public forks introduces a significant security risk. <a href="https://docs.github.com/x">Learn more about self-hosted runners.</a> </div></div>
+        <div class="f3 text-normal" id="workflowAccess">Workflow access</div><span class="color-fg-muted mb-2" id="control"> Control how these runners are used by restricting them to specific workflows. <a href="https://docs.github.com/x">Learn more about managing runner groups.</a> </span>
+        <label><div class="select-menu-item" role="menuitemradio"><div class="select-menu-item-text"><span class="select-menu-item-heading" id="w0">Selected workflows</span><span class="text-normal description" id="w1"> Restrict these runners to specific workflow files. </span></div></div></label>
+        <label><div class="select-menu-item" role="menuitemradio"><div class="select-menu-item-text"><span class="select-menu-item-heading">All workflows</span><span class="text-normal description" id="w2"> Any workflow can use these runners. </span></div></div></label>
+        <selected-item-count><div id="count"><span> 2 </span> selected <span hidden> workflow </span><span id="workflows"> workflows </span></div></selected-item-count>
+        <details open><summary role="button" aria-label="Configure workflows" id="configure"></summary><details-dialog role="dialog"><label class="text-normal" id="enter"> Enter the workflow files allowed to use this runner group: </label><p class="text-small color-fg-muted" id="references"> References are mandatory: branches, tags, and SHAs are allowed. </p>
+          <div class="Box-footer"><div class="text-small color-fg-muted" id="managing"> Learn more about <a href="https://docs.github.com/x">managing access to runner groups</a></div></div></details-dialog></details>
+        <p class="color-fg-danger text-small" id="you">You have selected a public repository, please check the "Allow public repositories" checkbox.</p><p class="color-fg-danger text-small" id="vnet">It is not safe to use Larger Runners with VNET injection enabled in public repositories. Public repositories can potentially run dangerous code on runners with access to your internal network via a vNet by creating a pull request that executes the code in a workflow.</p></form>
+      <div class="Box"><div class="blankslate"><h3>There are no runners configured</h3><p id="using"><a href="https://docs.github.com/x">Learn more about using runners</a> to run actions on your own servers.</p></div></div>`,
+    checks: [...(id === 'new' ? [['#heading', 'New Runner Group']] : []), ['#name', 'Group name'], ['#repositoryAccess', 'Repository access'], ['#r1', 'Runners can be used by specifically selected repositories.'], ['#r2', 'Runners can be used by public and private repositories.'],
+      ['#noneSelected', 'No repositories selected'], ['#pick', 'Select repositories'], ['#allow', 'Allow public repositories'], ['#public', "Runners can be used by public repositories. Allowing self-hosted or image-generation runners on public repositories and allowing workflows on public forks introduces a significant security risk. <a>Learn more about self-hosted runners.</a>"],
+      ['#workflowAccess', 'Workflow access'], ['#control', "Control how these runners are used by restricting them to specific workflows. <a>Learn more about managing runner groups.</a>"], ['#w0', 'Selected workflows'],
+      ['#w1', 'Restrict these runners to specific workflow files.'], ['#w2', 'Any workflow can use these runners.'], ['#workflows', 'selected workflows'], ['#enter', 'Enter the workflow files allowed to use this runner group:'],
+      ['#references', 'References are mandatory: branches, tags, and SHAs are allowed.'], ['#managing', 'Learn more about <a>managing access to runner groups</a>'],
+      ['#you', 'You have selected a public repository, please check the "Allow public repositories" checkbox.'], ['#vnet', "It is not safe to use Larger Runners with VNET injection enabled in public repositories. Public repositories can potentially run dangerous code on runners with access to your internal network via a vNet by creating a pull request that executes the code in a workflow."],
+      ['#using', '<a>Learn more about using runners</a> to run actions on your own servers.']],
+    aria: [['#configure', 'Configure workflows']], keeps: id === 'new' ? [] : [['#heading', 'Star']],
+    extra: (dict) => assert.equal(flat(page.text('#count')), flat(`2${dict['selected workflow']}${dict['selected workflows']}`))
+  })),
+  {
+    name: 'OrganizationのActions caches', url: `${GH}/organizations/octo-org/settings/actions/caches`,
+    body: `<div class="table-list-header-toggle states"><strong id="count">0 caches</strong></div><button><span class="Button-label"><span id="sort">Largest size</span></span></button><ul><li><a class="ActionListContent" href="?sort=x"><span class="ActionListItem-label" id="small"> Smallest size </span></a></li></ul>
+      <div class="blankslate"><h2 class="blankslate-heading" id="none">No repository uses caches</h2><p id="nothing">Nothing has been cached by workflows running in any repositories of this organization.</p></div>`,
+    checks: [['#count', '{count} caches', { count: 0 }], ['#sort', 'Largest size'], ['#small', 'Smallest size'], ['#none', 'No repository uses caches'], ['#nothing', "Nothing has been cached by workflows running in any repositories of this organization."]]
+  },
+  {
+    name: 'OrganizationのOIDCのカスタムプロパティ', url: `${GH}/organizations/octo-org/settings/actions/oidc-configuration`,
+    body: `<label id="template">Subject claim template</label><div class="sectionContainer__pNZVij"><h3 class="sectionTitle__psdiaG" id="claims">Custom property claims</h3><p class="subtitleText__mvylBC" id="specify">Specify which custom properties should be included as claims in the OIDC token.</p></div>
+      <h3 id="select">Select custom properties for inclusion</h3><p id="custom-property-inclusions" class="Text__9H1KOo">Manage the included custom properties.</p><button><span class="prc-Button-Label-FWkx3" id="open">Select custom properties</span></button><button><span class="prc-Button-Label-FWkx3" id="save">Save custom property claims</span></button>
+      <div role="dialog"><label id="picker-filter-label" class="FormControl-label sr-only">Filter custom properties</label><ul role="listbox" aria-label="Custom properties list" id="list"><li class="prc-ActionList-ActionListItem-So4vC item__R8wLih" role="option"><span class="prc-ActionList-ItemLabel-81ohH" id="property">Star</span></li></ul><button><span class="prc-Button-Label-FWkx3" id="choose">Select</span></button></div>`,
+    checks: [['#template', 'Subject claim template'], ['#claims', 'Custom property claims'], ['#specify', "Specify which custom properties should be included as claims in the OIDC token."],
+      ['#select', 'Select custom properties for inclusion'], ['#custom-property-inclusions', 'Manage the included custom properties.'], ['#open', 'Select custom properties'], ['#save', 'Save custom property claims'],
+      ['#picker-filter-label', 'Filter custom properties'], ['#choose', 'Select']],
+    aria: [['#list', 'Custom properties list']], keeps: [['#property', 'Star']]
+  },
+  {
+    name: 'OrganizationのActionsポリシーの一覧', url: `${GH}/organizations/octo-org/settings/actions/rules`,
+    body: `<div class="f5 text-bold"><a class="color-fg-default" id="policy" href="/organizations/octo-org/settings/actions/rules/1">Star</a></div><span class="text-small color-fg-muted mr-1"><span id="count">3 actions policies</span></span><span class="text-small color-fg-muted mr-1"><span id="one">1 actions policy</span></span>`,
+    checks: [['#count', '{count} actions policies', { count: 3 }], ['#one', '1 actions policy']], keeps: [['#policy', 'Star']]
+  },
+  ...['rules', 'actions/rules'].map((path) => ({
+    name: `OrganizationのSettings > ${path} > insightsで一致がないとき`, url: `${GH}/organizations/octo-org/settings/${path}/insights`,
+    body: `<label class="FormControl-label sr-only" id="filter">Filter rules insights</label><div class="blankslate"><h2 class="blankslate-heading" id="none">No rule evaluations matched your search</h2><p id="try">Try expanding your search or creating a new ruleset in evaluate mode</p></div>`,
+    checks: [['#filter', 'Filter rules insights'], ['#none', 'No rule evaluations matched your search'], ['#try', "Try expanding your search or creating a new ruleset in evaluate mode"]]
+  })),
+  {
     name: 'Organizationのプロフィール', url: `${GH}/organizations/octo-org/settings/profile`,
     body: `<p id="type" class="tmp-mt-4">Please type <strong>octo-org</strong> to confirm.</p><p id="delete" class="Banner-title"> Deleting the <strong>octo-org</strong> organization will delete all of its repositories. The <strong>octo-org</strong> username will be unavailable for 90 days. </p>
       <span class="form-checkbox-details"><span id="business" class="note">This business — not <strong>octocat</strong> (your user account), will own and/or control any content posted to the organization</span></span>`,
@@ -2349,6 +2510,265 @@ export const PAGES = [
       assert.equal(flat(page.text('#by')), flat(`${dict['Added by']}updated,${dict['artifact updated']}Dec 18, 2026`));
       assert.equal(flat(page.text('#confirm')), flat(`${dict['Delete the artifact']}Delete${dict['and all its versions? This action cannot be undone.']}`));
     }
+  },
+  ...['', '/members'].map((tab) => ({
+    // チーム名とユーザー名は、辞書の語や、文の一部と同じ文字にして、訳されないことを確かめる
+    name: `Organizationのチームのメンバー（${tab || 'タブなし'}）`, url: `${GH}/orgs/octo-org/teams/star${tab}`,
+    body: `<div class="Layout"><div class="Layout-sidebar"><div class="border-bottom"><h2 id="name">Invite</h2></div><p class="description" id="description">Change role</p></div>
+      <div id="team-members"><span class="sr-only" id="shown">1 member shown.</span><button id="add"><span class="Button-label">Add a member</span></button>
+      <button class="js-membership-tab" id="child"><span class="Button-label">0 child team members</span></button><button id="child1"><span class="Button-label">1 child team member</span></button>
+      <input type="checkbox" id="all" aria-label="Select all team members"><button id="selected"><span>1 member selected</span></button><button id="selected2"><span>12 members selected</span></button>
+      <div class="table-list-header-toggle"><details open><summary id="role"> Role </summary><details-menu role="menu"><div class="select-menu-header"><span class="select-menu-title" id="filter">Filter by role</span></div>
+        <a class="select-menu-item" role="menuitem" href="/orgs/octo-org/teams/star?query="><div class="select-menu-item-text" id="everyone">Everyone</div></a></details-menu></details></div>
+      <ul><li><button><span id="change">Change role</span></button></li><li><button><span id="remove">Remove from team</span></button></li></ul>
+      <ul><li class="member-list-item"><a class="f4" href="/Invite" id="member">Invite</a><span class="f5 color-fg-muted" id="login">Invite</span></li></ul></div></div>
+      <dialog open id="add-team-member"><h1 id="addTitle">Add a member</h1><strong id="addTo">Add member to Star & Fork</strong><div id="search-instructions">Search by username, full name or email address</div>
+        <ul id="team-invite-complete-results"><li role="option" id="candidate"><span>Invite</span></li></ul><button id="invite"><span>Invite</span></button><div class="js-add-members-loading-state"><span><span class="sr-only" id="loading2">Loading</span></span></div></dialog>
+      <div class="auto-search-group"><span><span class="sr-only" id="loading">Loading</span></span></div>
+      <dialog open id="change-role-dialog"><h1 id="roleTitle"> Change the team role of octocat? </h1><div class="flash flash-warn" id="owners"> This action has no effect on Organization owners. </div><form><p id="new">Select a new role:</p>
+        <label>Maintainer</label><p class="note" id="maintainer"> Can add and remove team members and create child teams. </p><p class="note" id="none"> Has no administrative permissions on the team. </p></form></dialog>
+      <dialog open id="remove-member-dialog"><h1 id="removeTitle"> Removing 1 member from Star & Fork </h1><h1 id="removeTitle2"> Removing 3 members from Star & Fork </h1>
+        <div class="flash flash-warn" id="forks"> Removing members from the Star & Fork team will also delete their forks of any private Star & Fork-owned repositories. This may take up to 24 hours to occur. </div>
+        <div><p id="following">The following members will be removed:</p><ul><li class="confirm-removal-list-item" id="target"> Invite </li></ul></div><button id="removeAll"><span>Remove members</span></button></dialog>`,
+    checks: [['#loading', 'Loading'], ['#loading2', 'Loading'], ['#shown', '1 member shown.'], ['#add', 'Add a member'], ['#child', '{count} child team members', { count: 0 }], ['#child1', '1 child team member'], ['#selected', '1 member selected'],
+      ['#selected2', '{count} members selected', { count: 12 }], ['#role', 'Role'], ['#filter', 'Filter by role'], ['#everyone', 'Everyone in the team'], ['#change', 'Change role'], ['#remove', 'Remove from team'],
+      ['#addTitle', 'Add a member'], ['#addTo', 'Add member to {team}', { team: 'Star & Fork' }], ['#search-instructions', 'Search by username, full name or email address'], ['#invite', 'Invite'],
+      ['#roleTitle', 'Change the team role of {user}?', { user: 'octocat' }], ['#owners', 'This action has no effect on Organization owners.'], ['#new', 'Select a new role:'],
+      ['#maintainer', 'Can add and remove team members and create child teams.'], ['#none', 'Has no administrative permissions on the team.'], ['#removeTitle', 'Removing 1 member from {team}', { team: 'Star & Fork' }],
+      ['#removeTitle2', 'Removing {count} members from {team}', { count: 3, team: 'Star & Fork' }],
+      ['#forks', 'Removing members from the {team} team will also delete their forks of any private {team}-owned repositories. This may take up to 24 hours to occur.', { team: 'Star & Fork' }],
+      ['#following', 'The following members will be removed:'], ['#removeAll', 'Remove members']],
+    aria: [['#all', 'Select all team members']],
+    keeps: [['#name', 'Invite'], ['#description', 'Change role'], ['#member', 'Invite'], ['#login', 'Invite'], ['#candidate', 'Invite'], ['#target', 'Invite']]
+  })),
+  {
+    name: 'Organizationのチームの子チーム', url: `${GH}/orgs/octo-org/teams/star/teams`,
+    body: `<div class="orgs-help-shelf"><h1 id="title">Seamless communication with teams</h1><p class="orgs-help-lead" id="lead">Teams are a great way for groups of people to communicate and work on code together. Take a look at why they’re great.</p>
+      <h2 id="access">Flexible repository access</h2><p id="access2">You can add repositories to your teams with more flexible levels of access (Admin, Write, Read).</p>
+      <h2 id="join">Request to join teams</h2><p id="join2"> Members can quickly request to join any team. An owner or team maintainer can approve the request. </p>
+      <h2 id="mentions">Team mentions</h2><p id="mentions2">Use team @mentions (ex. <strong>@github/design</strong> for the entire team) in any comment, issue, or pull request.</p>
+      <details open><summary class="btn btn-primary" id="add"> Add a team </summary><details-dialog id="dialog" role="dialog" aria-label="Add a team"><div class="blankslate"><h3 id="addTo">Add a team to <strong>Star</strong></h3>
+        <p id="child">Teams will become a child of Star & Fork.</p><p><a href="https://docs.github.com/articles/about-teams" id="more">Learn more</a></p></div><h3>Unknown text <strong id="team">Star</strong></h3>
+        <ul id="child-team-results"><li role="option" id="candidate"><span>Star</span></li></ul></details-dialog></details><a class="btn" href="https://docs.github.com/articles/about-teams" id="learn"> Learn more about teams </a></div>
+      <input id="search" placeholder="Search by team name or create a new team">`,
+    checks: [['#title', 'Seamless communication with teams'], ['#lead', 'Teams are a great way for groups of people to communicate and work on code together. Take a look at why they’re great.'], ['#access', 'Flexible repository access'], ['#access2', 'You can add repositories to your teams with more flexible levels of access (Admin, Write, Read).'], ['#join', 'Request to join teams'], ['#join2', 'Members can quickly request to join any team. An owner or team maintainer can approve the request.'], ['#mentions', 'Team mentions'], ['#mentions2', 'Use team @mentions (ex. <strong>@github/design</strong> for the entire team) in any comment, issue, or pull request.'], ['#add', 'Add a team'], ['#addTo', 'Add a team to <strong>{team}</strong>', { team: 'Star' }], ['#child', 'Teams will become a child of {team}.', { team: 'Star & Fork' }], ['#more', 'Learn more'], ['#learn', 'Learn more about teams']],
+    aria: [['#dialog', 'Add a team']],
+    keeps: [['#team', 'Star'], ['#candidate', 'Star']]
+  },
+  {
+    name: 'Organizationのチームのリポジトリ', url: `${GH}/orgs/octo-org/teams/star/repositories`,
+    body: `<h3 id="title">Repositories with access</h3><div class="auto-search-group"><input id="find" aria-label="Find a repository"><span><span class="sr-only" id="loading">Loading</span></span></div>
+      <details open><summary class="btn btn-primary" id="add"> Add repository </summary><details-dialog id="dialog" role="dialog" aria-label="Add repository to Star & Fork"><div class="Box-header"><h3 class="Box-title" id="boxTitle">Add repository to Star & Fork</h3></div>
+        <div class="f3 text-center" id="addTo"> Add repository to <strong id="team">Star</strong><p id="only">Only repositories that you have admin privileges for can be added.</p></div>
+        <ul id="repo-popup"><li role="option" id="candidate"><span>Star</span></li></ul><button id="submit"> Add repository to team </button></details-dialog></details>
+      <div id="org-team-repositories"><div class="blankslate"><h3 id="none">This team doesn’t have any repositories.</h3></div><ul><li><a href="/octo-org/Star" id="repo">Star</a><p id="about">Add repository</p></li></ul></div>`,
+    checks: [['#title', 'Repositories with access'], ['#loading', 'Loading'], ['#add', 'Add repository'], ['#boxTitle', 'Add repository to {team}', { team: 'Star & Fork' }], ['#only', 'Only repositories that you have admin privileges for can be added.'], ['#submit', 'Add repository to team'], ['#none', 'This team doesn’t have any repositories.']],
+    aria: [['#dialog', 'Add repository to {team}', { team: 'Star & Fork' }], ['#find', 'Find a repository']],
+    keeps: [['#team', 'Star'], ['#candidate', 'Star'], ['#repo', 'Star'], ['#about', 'Add repository']],
+    extra: (dict) => assert.ok(page.text('#addTo').trim().startsWith(`${dict['Add repository to']} Star`), page.text('#addTo'))
+  },
+  {
+    name: 'Organizationのチームのプロジェクト', url: `${GH}/orgs/octo-org/teams/star/projects`,
+    body: `<h1 class="sr-only" id="title">Star & Fork projects</h1><nav id="views" aria-label="Projects views"></nav><label class="sr-only" id="searchLabel"> Search all projects </label>
+      <dialog open><h1 id="update"> Update team collaborator permissions </h1><scrollable-region><div class="Overlay-body" id="willAdd"> This team currently has no access permissions on this project. To provide access to the project, the team "Star & Fork" will be added as a collaborator with read permissions. </div></scrollable-region><button><span id="addTeam">Add team as collaborator</span></button></dialog>
+      <dialog open><scrollable-region><div class="Overlay-body" id="willRemove"> This team currently has access permissions to this project. If this project is removed, "Star & Fork" access will be revoked and the team will no longer be able to access the project. </div></scrollable-region><button><span id="removeTeam">Remove team as collaborator</span></button></dialog>
+      <select-panel id="projects-select-menu"><button><span id="link">Link a project</span></button><dialog open><h1 id="linkTitle"> Link projects </h1><h2 id="linkAbout"> Link a project from the organization to this team </h2>
+        <span class="FormControl-input-leadingVisualWrap"><span><span class="sr-only" id="loading">Loading</span></span></span><div class="Overlay-body"><ul role="listbox"><li role="none"><button role="option" id="candidate"><span>Star</span></button></li></ul><div class="SelectPanel-emptyPanel"><h2 id="empty">No projects found</h2></div></div></dialog></select-panel>
+      <div id="memexes-results"><span class="sr-only" id="projects-search-results-text"> 3 open and 1 closed projects found. </span><ul><li><a href="/orgs/octo-org/projects/1" id="project">Star</a><a href="/orgs/octo-org/projects/2" id="project2">Fork projects</a></li></ul>
+        <div class="blankslate"><h2 class="blankslate-heading" id="quick"> Provide quick access to relevant projects. </h2><p class="blankslate-description" id="view">Add projects from your organization to view them here.</p></div></div>`,
+    checks: [['#title', '{team} projects', { team: 'Star & Fork' }], ['#searchLabel', 'Search all projects'], ['#update', 'Update team collaborator permissions'], ['#willAdd', 'This team currently has no access permissions on this project. To provide access to the project, the team "{team}" will be added as a collaborator with read permissions.', { team: 'Star & Fork' }], ['#addTeam', 'Add team as collaborator'], ['#willRemove', 'This team currently has access permissions to this project. If this project is removed, "{team}" access will be revoked and the team will no longer be able to access the project.', { team: 'Star & Fork' }], ['#removeTeam', 'Remove team as collaborator'], ['#link', 'Link a project'], ['#linkTitle', 'Link projects'], ['#linkAbout', 'Link a project from the organization to this team'], ['#empty', 'No projects found'], ['#loading', 'Loading'], ['#projects-search-results-text', '{count} open and {count2} closed projects found.', { count: 3, count2: 1 }], ['#quick', 'Provide quick access to relevant projects.'], ['#view', 'Add projects from your organization to view them here.']],
+    aria: [['#views', 'Projects views']],
+    keeps: [['#candidate', 'Star'], ['#project', 'Star'], ['#project2', 'Fork projects']]
+  },
+  {
+    name: 'OrganizationのチームのCopilotのカスタマイズ', url: `${GH}/orgs/octo-org/teams/star/copilot`,
+    body: `<div class="Layout-sidebar"><div class="border-bottom"><h2 id="name">Star</h2></div><p class="description" id="description">Star</p></div><h1 class="Subhead-heading" id="title">Customize Copilot for your team</h1>
+      <div class="Subhead-description" id="about">The Copilot plugins this team's direct members get from day one. Doesn't apply to members of child teams.</div><div class="blankslate"><h2 id="need">Team customizations need Copilot</h2>
+      <p class="blankslate-description" id="members">Members of octo-org need Copilot Business or Copilot Enterprise to get this team's customizations.</p><a href="/organizations/octo-org/settings/copilot" id="settings">Organization Copilot settings</a></div>`,
+    checks: [['#title', 'Customize Copilot for your team'], ['#about', "The Copilot plugins this team's direct members get from day one. Doesn't apply to members of child teams."], ['#need', 'Team customizations need Copilot'], ['#members', "Members of {owner} need Copilot Business or Copilot Enterprise to get this team's customizations.", { owner: 'octo-org' }], ['#settings', 'Organization Copilot settings']],
+    keeps: [['#name', 'Star'], ['#description', 'Star']]
+  },
+  ...['/settings', '/organizations/octo-org/settings'].map((base) => ({
+    // 削除済みリポジトリの一覧と、復元の確認ダイアログ
+    name: `削除済みリポジトリ（${base}）`, url: `${GH}${base}/deleted_repositories`,
+    body: `<h2 id="title">Deleted Repositories</h2><div class="Box"><div class="Box-body text-center"><strong id="none">No recoverable repositories were found for octo-org.</strong><p id="hour">It may take up to an hour for repositories to be displayed here. You can only restore repositories that are not forks, or have not been forked. <a href="https://docs.github.com/x">Learn more about restoring deleted repositories</a></p></div></div>
+      <div class="flash" id="flash"> It may take up to an hour for repositories to be displayed here. You can only restore repositories that are not forks, or have not been forked. <a href="https://docs.github.com/x">Learn more about restoring deleted repositories</a></div>
+      <div class="Box-row"><span class="flex-auto" id="repo">Restore</span><span class="js-restore-status" id="status"> Deleted <relative-time datetime="2026-12-15T00:00:00Z"></relative-time> by octocat </span>
+        <details open><summary class="btn btn-sm" id="restore"> Restore </summary><details-dialog id="dialog" aria-label="Are you sure you want to restore octocat/Star?"><h3 class="Box-title" id="sure">Are you sure you want to restore octocat/Star?</h3>
+          <div class="Box-body"><p id="private">This repository will be in a private state when it is restored. To change this state, go to settings once the repo is restored.</p><p id="permissions">Any team or collaborator permissions that previously existed for this repository will not be restored. If you require specific team or collaborator permissions, you will need to configure them in settings.</p><button id="submit"> I understand, restore this repository </button></div></details-dialog></details></div>`,
+    checks: [['#title', 'Deleted Repositories'], ['#none', 'No recoverable repositories were found for {user}.', { user: 'octo-org' }], ['#hour', "It may take up to an hour for repositories to be displayed here. You can only restore repositories that are not forks, or have not been forked. <a>Learn more about restoring deleted repositories</a>"],
+      ['#flash', "It may take up to an hour for repositories to be displayed here. You can only restore repositories that are not forks, or have not been forked. <a>Learn more about restoring deleted repositories</a>"],
+      ['#restore', 'Restore'], ['#sure', 'Are you sure you want to restore {owner}/{repo}?', { owner: 'octocat', repo: 'Star' }], ['#private', "This repository will be in a private state when it is restored. To change this state, go to settings once the repo is restored."],
+      ['#permissions', "Any team or collaborator permissions that previously existed for this repository will not be restored. If you require specific team or collaborator permissions, you will need to configure them in settings."],
+      ['#submit', 'I understand, restore this repository']],
+    aria: [['#dialog', 'Are you sure you want to restore {owner}/{repo}?', { owner: 'octocat', repo: 'Star' }]],
+    keeps: [['#repo', 'Restore']],
+    extra: (dict) => assert.equal(flat(page.text('#status')), flat(dict.Deleted + dict['by {user}'].replace('{user}', 'octocat')))
+  })),
+  {
+    name: 'Organizationの監査ログの設定', url: `${GH}/orgs/octo-org/audit-log/event_settings`,
+    body: `<nav id="nav" aria-label="Audit Log"></nav><div class="Subhead"><h2 class="Subhead-heading" id="title">Disclose actor IP addresses in audit logs</h2></div>
+      <form><div class="form-checkbox"><input type="checkbox" id="ip"><label for="ip" id="enable">Enable source IP disclosure</label><p class="note" id="note"> Enabling will allow you to view IP addresses of current members for organization audit log events. As this feature makes your users' IP addresses automatically available, you should review this change with your legal team to determine whether any user notification is required. When enabled at the enterprise level it will be automatically enabled for all organizations owned by the enterprise, the reverse is not true. </p></div></form>`,
+    checks: [['#title', 'Disclose actor IP addresses in audit logs'], ['#enable', 'Enable source IP disclosure'],
+      ['#note', "Enabling will allow you to view IP addresses of current members for organization audit log events. As this feature makes your users' IP addresses automatically available, you should review this change with your legal team to determine whether any user notification is required. When enabled at the enterprise level it will be automatically enabled for all organizations owned by the enterprise, the reverse is not true."]],
+    aria: [['#nav', 'Audit Log']]
+  },
+  {
+    name: 'Organizationの個人アクセストークンの設定（きめ細かい）', url: `${GH}/organizations/octo-org/settings/personal-access-tokens`,
+    body: `<div class="Subhead"><div class="Subhead-heading" id="title"> Personal access tokens </div></div><nav id="nav" aria-label="Personal Access tokens categories navigation"></nav>
+      <p id="default"> By default, fine-grained personal access tokens cannot access content owned by your organization via the Public API or Git. This includes both public and private resources such as repositories. </p>
+      <p id="api"> API and Git access will be allowed using approved organization member's fine-grained personal access tokens </p>
+      <h3 id="approval">Require approval of fine-grained personal access tokens</h3>
+      <p id="review"> Access requests by organization members can be subject to review by administrator before approval. </p>
+      <div class="form-checkbox"><label id="admin"><input type="radio"> Require administrator approval </label></div>
+      <p id="all"> All access requests by organization members to this organization must be approved before the token is usable. </p>
+      <div class="form-checkbox"><label id="noadmin"><input type="radio"> Do not require administrator approval </label></div>
+      <p id="immediately"> Tokens requested for this organization will work immediately, and organization members are not required to provide a justification when creating the token. </p>
+      <div class="form-checkbox"><label id="allow"><input type="radio"> Allow access via fine-grained personal access tokens </label></div>
+      <div class="form-checkbox"><label id="restrict"><input type="radio"> Restrict access via fine-grained personal access tokens </label></div>
+      <p id="restrict2"> Organization members will not be allowed to access your organization using a fine-grained personal access token </p>
+      <div class="form-checkbox"><label id="expire"><input type="radio"> Fine-grained personal access tokens must expire </label></div>
+      <p id="select"> Select a maximum lifetime for fine-grained personal access tokens to be allowed to access your organizations. </p>
+      <h3 id="life">Set maximum lifetimes for personal access tokens</h3>
+      <div class="form-checkbox-details"><select id="limit" aria-label="Select the maximum lifetime for fine-grained personal access tokens"><option>7 days</option></select><input type="number" id="custom" aria-label="Enter a custom maximum lifetime for fine-grained personal access tokens">
+        <small id="between">between 1 and 366 days</small></div><input type="submit" name="commit" value="Save" id="save">`,
+    checks: [['#title', 'Personal access tokens'], ['#between', 'between {count} and {count2} days', { count: 1, count2: 366 }],
+      ['#default', "By default, fine-grained personal access tokens cannot access content owned by your organization via the Public API or Git. This includes both public and private resources such as repositories."],
+      ['#api', "API and Git access will be allowed using approved organization member's fine-grained personal access tokens"],
+      ['#approval', "Require approval of fine-grained personal access tokens"],
+      ['#review', "Access requests by organization members can be subject to review by administrator before approval."],
+      ['#admin', "Require administrator approval"],
+      ['#all', "All access requests by organization members to this organization must be approved before the token is usable."],
+      ['#noadmin', "Do not require administrator approval"],
+      ['#immediately', "Tokens requested for this organization will work immediately, and organization members are not required to provide a justification when creating the token."],
+      ['#allow', "Allow access via fine-grained personal access tokens"],
+      ['#restrict', "Restrict access via fine-grained personal access tokens"],
+      ['#restrict2', "Organization members will not be allowed to access your organization using a fine-grained personal access token"],
+      ['#expire', "Fine-grained personal access tokens must expire"],
+      ['#select', "Select a maximum lifetime for fine-grained personal access tokens to be allowed to access your organizations."],
+      ['#life', "Set maximum lifetimes for personal access tokens"]],
+    aria: [['#nav', 'Personal Access tokens categories navigation'], ['#limit', 'Select the maximum lifetime for fine-grained personal access tokens'], ['#custom', 'Enter a custom maximum lifetime for fine-grained personal access tokens']],
+    // nameの付いた送信ボタンの表示は、そのまま送信されるので訳さない
+    extra: () => assert.equal(page.document.querySelector('#save').value, 'Save')
+  },
+  {
+    name: 'Organizationの個人アクセストークンの設定（クラシック）', url: `${GH}/organizations/octo-org/settings/personal-access-tokens?tab=classic`,
+    body: `<div class="Subhead"><div class="Subhead-heading" id="title"> Personal access tokens </div></div><nav id="nav" aria-label="Personal Access tokens categories navigation"></nav>
+      <h3 id="classic">Restrict personal access tokens (classic) from accessing your organizations</h3>
+      <p id="default"> By default, personal access tokens (classic) can access content owned by your organization via the GitHub API or Git over HTTPS. This includes both public and private resources such as repositories. </p>
+      <p id="api"> API and Git access will be allowed using an organization member's personal access token (classic) </p>
+      <p id="control"> Control the maximum lifetime for personal access tokens (classic) in your organizations. If set, your organization members can only use personal access tokens (classic) against your resources if the tokens are set to expire within the period you provide. <a href="https://docs.github.com/x">Learn more about token expiration policies.</a> </p>
+      <div class="form-checkbox"><label id="allow"><input type="radio"> Allow access via personal access tokens (classic) </label></div>
+      <div class="form-checkbox"><label id="restrict"><input type="radio"> Restrict access via personal access tokens (classic) </label></div>
+      <p id="restrict2"> Organization members will not be allowed to access your organization using a personal access token (classic) </p>
+      <div class="form-checkbox"><label id="expire"><input type="radio"> Personal access tokens (classic) must expire </label></div>
+      <p id="select"> Select a maximum lifetime for personal access tokens (classic) to be allowed to access your organizations. </p>
+      <h3 id="life">Set maximum lifetimes for personal access tokens</h3>
+      <div class="form-checkbox-details"><select id="limit" aria-label="Select the maximum lifetime for personal access tokens (classic)"><option>7 days</option></select><input type="number" id="custom" aria-label="Enter a custom maximum lifetime for personal access tokens (classic)">
+        <small id="between">between 1 and 366 days</small></div><input type="submit" name="commit" value="Save" id="save">`,
+    checks: [['#title', 'Personal access tokens'], ['#between', 'between {count} and {count2} days', { count: 1, count2: 366 }],
+      ['#classic', "Restrict personal access tokens (classic) from accessing your organizations"],
+      ['#default', "By default, personal access tokens (classic) can access content owned by your organization via the GitHub API or Git over HTTPS. This includes both public and private resources such as repositories."],
+      ['#api', "API and Git access will be allowed using an organization member's personal access token (classic)"],
+      ['#control', "Control the maximum lifetime for personal access tokens (classic) in your organizations. If set, your organization members can only use personal access tokens (classic) against your resources if the tokens are set to expire within the period you provide. <a>Learn more about token expiration policies.</a>"],
+      ['#allow', "Allow access via personal access tokens (classic)"],
+      ['#restrict', "Restrict access via personal access tokens (classic)"],
+      ['#restrict2', "Organization members will not be allowed to access your organization using a personal access token (classic)"],
+      ['#expire', "Personal access tokens (classic) must expire"],
+      ['#select', "Select a maximum lifetime for personal access tokens (classic) to be allowed to access your organizations."],
+      ['#life', "Set maximum lifetimes for personal access tokens"]],
+    aria: [['#nav', 'Personal Access tokens categories navigation'], ['#limit', 'Select the maximum lifetime for personal access tokens (classic)'], ['#custom', 'Enter a custom maximum lifetime for personal access tokens (classic)']],
+    // nameの付いた送信ボタンの表示は、そのまま送信されるので訳さない
+    extra: () => assert.equal(page.document.querySelector('#save').value, 'Save')
+  },
+  {
+    // トークン名・ユーザー名・リポジトリ名は、辞書の語と同じ文字にして、訳されないことを確かめる
+    name: 'Organizationの個人アクセストークンの一覧', url: `${GH}/organizations/octo-org/settings/personal-access-tokens/active`,
+    body: `<div class="Subhead"><div class="Subhead-heading" id="title">Fine-grained personal access tokens</div></div>
+      <input id="q" placeholder="Search token names or filter with owner:, repository:, permission:" aria-label="Search token names or filter with owner:, repository:, permission:">
+      <div class="select-all-dropdown"><label><span id="tokens">Tokens</span></label></div><button><span id="selected">1 token selected…</span></button><button><span id="selected2">3 tokens selected…</span></button>
+      <details open><summary>Owner</summary><details-menu role="menu"><div class="SelectMenu-title" id="byOwner">Filter by owner</div><label class="SelectMenu-item" role="menuitemradio"><input type="radio" name="owner" id="org-members-clear"><div><div id="clear">Clear</div></div></label>
+        <label class="SelectMenu-item" role="menuitemradio"><input type="radio" name="owner"><div><div class="text-bold" id="ownerItem">Star</div><div class="color-fg-muted" id="ownerName">Fork</div></div></label></details-menu></details>
+      <details open><summary>Repository</summary><details-menu role="menu"><div class="SelectMenu-title" id="byRepo">Filter by repository</div><label class="SelectMenu-item" role="menuitemradio"><input type="radio" name="repository" id="org-repositories-clear"><div><div id="clear2">Clear</div></div></label>
+        <label class="SelectMenu-item" role="menuitemradio"><input type="radio" name="repository" id="repository-Star"><div><div id="repoItem">Star</div></div></label></details-menu></details>
+      <details open><summary>Permissions</summary><details-menu role="menu"><div class="SelectMenu-title" id="byPermission">Filter by permission</div><input id="permissions" placeholder="Filter permissions"><div class="SelectMenu-divider" id="divider">Repository</div>
+        <label class="SelectMenu-item" role="menuitemradio"><input type="radio" name="permission"><div><div id="actions">Actions</div><div class="color-fg-muted" id="read">read</div></div></label>
+        <label class="SelectMenu-item" role="menuitemradio"><input type="radio" name="permission"><div><div>Actions</div><div class="color-fg-muted" id="write">write</div></div></label></details-menu></details>
+      <ul><li class="js-bulk-actions-item"><label><input type="checkbox"></label><a id="grant-1" href="/organizations/octo-org/settings/personal-access-tokens/1">Star</a><p id="tokenId"> Token ID: 12345678. </p><p id="expires"> Expires on Tue, Sep 28 2027 </p>
+        <a class="text-bold" id="user" href="/Star">Star</a><small class="last-used" id="used">Last used within the last 4 months</small></li><li><small class="last-used" id="used2">Last used within the last week</small></li></ul>
+      <modal-dialog role="dialog"><h1 id="revokeTitle">Revoke access for 1 token?</h1><h1 id="revokeTitle2">Revoke access for 3 tokens?</h1><p id="following">Access will be <strong>revoked</strong> for the following tokens:</p><ul><li class="confirm-removal-list-item" id="target"> Star </li></ul>
+        <p id="reason">Please provide a reason:</p><input id="reasonInput" aria-label="Type in a reason for revoking the personal access token(s)."></modal-dialog>`,
+    checks: [['#title', 'Fine-grained personal access tokens'], ['#tokens', 'Tokens'], ['#selected', '1 token selected…'], ['#selected2', '{count} tokens selected…', { count: 3 }], ['#byOwner', 'Filter by owner'], ['#clear', 'Clear'],
+      ['#byRepo', 'Filter by repository'], ['#clear2', 'Clear'], ['#byPermission', 'Filter by permission'], ['#divider', 'Repository'], ['#read', 'Read'], ['#write', 'Write role'], ['#tokenId', 'Token ID: {count}.', { count: 12345678 }],
+      ['#expires', 'Expires on {date}', { date: 'Tue, Sep 28 2027' }], ['#used', 'Last used within the last {count} months', { count: 4 }], ['#used2', 'Last used within the last week'], ['#revokeTitle', 'Revoke access for 1 token?'],
+      ['#revokeTitle2', 'Revoke access for {count} tokens?', { count: 3 }], ['#following', 'Access will be <strong>revoked</strong> for the following tokens:'], ['#reason', 'Please provide a reason:']],
+    aria: [['#q', 'Search token names or filter with owner:, repository:, permission:'], ['#reasonInput', 'Type in a reason for revoking the personal access token(s).']],
+    keeps: [['#grant-1', 'Star'], ['#user', 'Star'], ['#ownerItem', 'Star'], ['#ownerName', 'Fork'], ['#repoItem', 'Star'], ['#target', 'Star']]
+  },
+  {
+    name: 'Organizationの個人アクセストークンのリクエスト', url: `${GH}/organizations/octo-org/settings/personal-access-token-requests`,
+    body: `<div class="Subhead"><div class="Subhead-heading" id="title">Fine-grained personal access token requests</div></div><input id="q" aria-label="Filter fine-grained personal access tokens requests">
+      <div class="select-all-dropdown"><label><span id="requests">Requests</span></label></div><div class="blankslate"><h2 id="none">There aren't any personal access token requests for this organization</h2></div>`,
+    checks: [['#title', 'Fine-grained personal access token requests'], ['#requests', 'Requests'], ['#none', "There aren't any personal access token requests for this organization"]],
+    aria: [['#q', 'Filter fine-grained personal access tokens requests']]
+  },
+  {
+    name: 'Organizationの個人アクセストークンの詳細', url: `${GH}/organizations/octo-org/settings/personal-access-tokens/1`,
+    body: `<div class="Subhead"><h2 class="Subhead-heading"><div class="d-flex"><div class="mr-2"><a href="/organizations/octo-org/settings/personal-access-tokens/active" id="back">Fine-grained personal access tokens</a> / </div><div><span class="css-truncate css-truncate-target" id="token">Star</span></div></div></h2></div>
+      <modal-dialog role="dialog"><h1 id="revoke">Revoke token?</h1><form id="revoke-token-form"><div id="sure"> Are you sure you want to revoke access for the token "Star & Fork"? </div></form></modal-dialog>
+      <div class="tmp-mt-3 tmp-mb-4"><div><span class="color-fg-muted" id="name"> Name: </span><span class="ml-2" id="nameValue"> Star </span></div><div><span class="color-fg-muted" id="id"> Token ID: </span><span class="ml-2"> 12345678 </span></div>
+        <div><span class="color-fg-muted" id="owner"> Owner: </span><span class="ml-2"><a class="text-bold" href="/Star" id="ownerValue">Star</a></span></div><div><span class="color-fg-muted" id="created"> Created: </span></div>
+        <div><span class="color-fg-muted" id="last"> Last used: </span><span class="ml-1" id="used"> Last used within the last 4 months </span></div></div>
+      <h5 id="none">This token does not have any organization permissions.</h5><h5 id="access">Repository Access</h5><h5 id="all">This token has access to all current and future repositories owned by your organization.</h5>`,
+    checks: [['#back', 'Fine-grained personal access tokens'], ['#revoke', 'Revoke token?'], ['#sure', 'Are you sure you want to revoke access for the token "{token}"?', { token: 'Star & Fork' }], ['#name', 'Name:'], ['#id', 'Token ID:'], ['#owner', 'Owner:'],
+      ['#created', 'Created:'], ['#last', 'Last used:'], ['#used', 'Last used within the last {count} months', { count: 4 }], ['#none', 'This token does not have any organization permissions.'], ['#access', 'Repository Access'],
+      ['#all', 'This token has access to all current and future repositories owned by your organization.']],
+    keeps: [['#token', 'Star'], ['#nameValue', 'Star'], ['#ownerValue', 'Star']]
+  },
+  {
+    name: 'Organizationのインストール済みGitHub App', url: `${GH}/organizations/octo-org/settings/installations`,
+    body: `<h2>Installed GitHub Apps</h2><p id="manage"> Manage the access of apps installed on this organization here. Apps registered by this organization are managed separately under Registered GitHub Apps. </p><p id="augment"> GitHub Apps augment and extend your workflows on GitHub with commercial, open source, and homegrown tools. </p>
+      <div class="Box-row"><span class="text-bold" id="app">Projects</span></div><h4 id="pending">Pending GitHub Apps installation requests</h4><p id="members">Members in your organization can request that GitHub Apps be installed. Pending requests are listed below.</p>`,
+    checks: [['#manage', "Manage the access of apps installed on this organization here. Apps registered by this organization are managed separately under Registered GitHub Apps."], ['#augment', 'GitHub Apps augment and extend your workflows on GitHub with commercial, open source, and homegrown tools.'], ['#pending', 'Pending GitHub Apps installation requests'], ['#members', "Members in your organization can request that GitHub Apps be installed. Pending requests are listed below."]],
+    keeps: [['#app', 'Projects']]
+  },
+  ...['/settings', '/organizations/octo-org/settings'].map((base) => ({
+    // アプリ名と開発者名は、辞書の語と同じ文字にして、訳されないことを確かめる
+    name: `インストール済みGitHub Appの設定（${base}）`, url: `${GH}${base}/installations/1`,
+    body: `<h2 class="f2 text-normal" id="app">Projects</h2><div class="text-small color-fg-muted"><span class="tmp-mr-3" id="installed"> Installed <relative-time datetime="2026-12-21T00:00:00Z"></relative-time></span>
+        <span class="tmp-mr-3" id="developed"> Developed by <a href="/Star" id="developer">Star</a></span></div>
+      <ul><li class="Box-row" id="read"><svg></svg> <strong>Read</strong> access to metadata and pull requests </li><li class="Box-row" id="write"><svg></svg> <strong>Read</strong> and <strong>write</strong> access to actions, checks, and unknown things </li></ul>
+      <label>All repositories</label><span class="FormControl-caption" id="all"> This applies to all current and future repositories owned by the resource owner. Also includes public repositories (read-only). </span><span class="FormControl-caption" id="selected"> Select at least one repository. Also includes public repositories (read-only). </span>
+      <div class="integrations-repository-picker"><details open><summary role="button" id="open">Select repositories</summary><details-menu class="select-menu-modal" role="menu"><div id="repository-menu-list" class="select-menu-list">
+        <button class="width-full select-menu-item" role="menuitem"><span class="text-bold" id="repo">Projects</span><span class="repo-desc" id="description">Star</span></button></div></details-menu></details>
+        <div class="js-max-repository-warning flash" id="max"> Finish installing to select more than <strong>100</strong> repositories. </div><div class="js-min-repository-error" id="min"><span> Select at least one repository. </span></div></div>
+      <div class="Box Box--danger"><div class="Box-row"><strong id="suspend">Suspend your installation</strong><div id="block"> This will block the app access to your resources. </div></div>
+        <div class="Box-row"><strong id="uninstall">Uninstall "Star & Fork"</strong><div id="remove"> This will remove the app and revoke access to all resources. </div></div></div>`,
+    checks: [['#installed', 'Installed'], ['#open', 'Select repositories'], ['#max', 'Finish installing to select more than <strong>{count}</strong> repositories.', { count: 100 }], ['#min', 'Select at least one repository.'], ['#all', "This applies to all current and future repositories owned by the resource owner. Also includes public repositories (read-only)."],
+      ['#selected', "Select at least one repository. Also includes public repositories (read-only)."], ['#suspend', 'Suspend your installation'], ['#block', 'This will block the app access to your resources.'],
+      ['#uninstall', 'Uninstall "{app}"', { app: 'Star & Fork' }], ['#remove', 'This will remove the app and revoke access to all resources.']],
+    keeps: [['#app', 'Projects'], ['#developer', 'Star'], ['#repo', 'Projects'], ['#description', 'Star']],
+    extra: (dict) => {
+      assert.equal(flat(page.text('#developed')), flat(`${dict['Developed by']}Star`));
+      const [read, write] = ['#read', '#write'].map((selector) => page.text(selector).toLowerCase());
+      for (const word of [dict.Read, dict.Metadata, dict['Pull requests']]) assert.ok(read.includes(word.toLowerCase()), read);
+      for (const word of [dict.Read, dict['Write role'], dict.Actions, dict.Checks, 'unknown things']) assert.ok(write.includes(word.toLowerCase()), write);
+      assert.doesNotMatch(read + write, /access to/);
+    }
+  })),
+  {
+    name: 'OrganizationのOAuthアプリのポリシー', url: `${GH}/organizations/octo-org/settings/oauth_application_policy`,
+    body: `<h2 id="title"> Third-party application access policy </h2><p id="policy"> Policy: <strong id="restricted">Access restricted</strong> <svg></svg></p><p id="only"> Only approved applications can access data in this organization. Applications owned by <strong>octo-org</strong> always have access. </p>
+      <details open><summary class="btn btn-danger" id="removeButton"> Remove restrictions </summary><details-dialog aria-label="Are you sure?"><div class="flash flash-warn" id="about"> You’re about to remove all third-party application restrictions. Please read this carefully. </div>
+        <p id="removing">Removing third-party application restrictions will immediately give member authorized applications access to private data in the <strong>octo-org</strong> organization.</p><p id="sure">Please be sure you want to do this.</p><button id="yes"> Yes, remove application restrictions </button></details-dialog></details>
+      <h4 id="none">No pending requests</h4><p id="when"><svg></svg> When authorized, applications can act on behalf of organization members. Your access policy determines which applications can access data in your organization. <a href="https://docs.github.com/x">Read more about third-party access and organizations.</a> </p>`,
+    checks: [['#title', 'Third-party application access policy'], ['#restricted', 'Access restricted'],
+      ['#only', "Only approved applications can access data in this organization. Applications owned by <strong>{owner}</strong> always have access.", { owner: 'octo-org' }],
+      ['#removeButton', 'Remove restrictions'], ['#about', 'You’re about to remove all third-party application restrictions. Please read this carefully.'],
+      ['#removing', "Removing third-party application restrictions will immediately give member authorized applications access to private data in the <strong>{owner}</strong> organization.", { owner: 'octo-org' }],
+      ['#sure', 'Please be sure you want to do this.'], ['#yes', 'Yes, remove application restrictions'], ['#none', 'No pending requests'],
+      ['#when', "When authorized, applications can act on behalf of organization members. Your access policy determines which applications can access data in your organization. <a>Read more about third-party access and organizations.</a>"]],
+    extra: (dict) => assert.equal(flat(page.text('#policy')), flat(dict['Policy:'] + dict['Access restricted']))
   },
   {
     name: 'PRのマージ方法のメニュー', url: `${REPO}/pull/1`,
