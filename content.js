@@ -169,6 +169,39 @@
   // 登録済みのGitHub Appの設定画面。アプリ名の変数（{app}）を含むキーは、ここでだけ使う
   const APP_SETTINGS_PATH = /^(\/organizations\/[^/]+)?\/settings\/apps\/(?!new(\/|$))[^/]+(\/|$)/;
 
+  // 削除済みリポジトリの一覧（個人・Organization）
+  const DELETED_REPOSITORIES_PATH = /^(\/organizations\/[^/]+)?\/settings\/deleted_repositories$/;
+  const DELETED_REPOSITORY_STATUS_SELECTOR = '.js-restore-status';
+
+  // Settings > Copilot（リポジトリ・Organization）の、文の途中にある<span>。ランナーの種類の説明の2文目と、
+  // 「Allow Claude <span>coding agent</span>」の後半
+  const COPILOT_RUNNER_TYPE_PATH = /^\/[^/]+\/[^/]+\/settings\/copilot\/runner_type$/;
+  const COPILOT_AGENT_PATH = /^\/[^/]+\/[^/]+\/settings\/copilot\/coding_agent$/;
+  const COPILOT_AGENT_TITLE_SELECTOR = 'h3[id^="toggle-"] > span';
+
+  // Organizationのランナーグループの一覧と、一覧の見出し（「Group」「Runners」）
+  const RUNNER_GROUPS_PATH = /^\/organizations\/[^/]+\/settings\/actions\/runner-groups$/;
+  // ランナーグループの作成と詳細。「0 selected workflows」は、件数・「selected」・単数形と複数形の<span>に分かれる
+  const RUNNER_GROUP_PATH = /^\/organizations\/[^/]+\/settings\/actions\/runner-groups\/(new|\d+)$/;
+  const RUNNER_GROUP_COUNT_SELECTOR = ':is(selected-item-count, .Box-footer) div:has(> span + span)';
+  const RUNNER_GROUPS_HEADER_SELECTOR = '.Box-header > :is(.flex-1, .col-2)';
+
+  // インストール済みのGitHub Appの設定画面（個人・Organization）
+  const INSTALLATION_PATH = /^(\/organizations\/[^/]+)?\/settings\/installations\/\d+$/;
+  // アプリとトークンの権限の行（"<strong>Read</strong> and <strong>write</strong> access to actions, checks, and code"）
+  const PERMISSION_ROW_PATH = /^(\/organizations\/[^/]+)?\/settings\/(installations|personal-access-tokens)\/\d+$/;
+  const PERMISSION_ROW_SELECTOR = 'li.Box-row';
+
+  // Organizationの個人アクセストークンの設定・一覧・詳細・リクエスト。トークン名の変数（{token}）を含むキーは、ここでだけ使う
+  const ORG_TOKENS_PATH = /^\/organizations\/[^/]+\/settings\/personal-access-token(s|-requests)(\/|$)/;
+
+  // Organizationのチームの画面。チーム名の変数（{team}）を含むキーは、ここでだけ使う
+  const TEAM_PATH = /^\/orgs\/[^/]+\/teams\/[^/]+(\/|$)/;
+  // そのうちメンバーの一覧。チームのURLを直接開くと、末尾に「/members」が付かない
+  const TEAM_MEMBERS_PATH = /^\/orgs\/[^/]+\/teams\/[^/]+(\/members)?$/;
+  // 子チーム・リポジトリ・プロジェクト・Copilotのカスタマイズのタブ
+  const TEAM_TABS_PATH = /^\/orgs\/[^/]+\/teams\/[^/]+\/(teams|repositories|projects|copilot)$/;
+
   // ブランチ名の変数（{branch}）を含むキーを使う、インサイトのパルスとコントリビューターの画面
   const BRANCH_SUMMARY_PATH = /^\/[^/]+\/[^/]+\/(pulse|graphs\/contributors)$/;
   // パルスの要約の文の一部と、一覧の各行の「#1 merged yesterday」。短い語なので、この場所に限って訳す（lookupEntry）
@@ -307,6 +340,8 @@
     // 選んだ後はオーナー名とリポジトリ名が別の要素になり、「Star」のような名前だけが辞書のキーと一致する
     '.integrations-repository-picker-select-panel [role="option"]',
     '.integrations-repository-picker .mini-repo-list-item',
+    // アプリの設定画面の同じ欄は別の部品で、候補は<button role="menuitem">になる。名前の下に説明（.repo-desc）が付く
+    '.integrations-repository-picker .select-menu-list .select-menu-item',
     // IssueとPRの一覧の各行の、作成者の名前のボタン（クリックで絞り込む）
     `[data-testid="timestamp-container"] button${localClass('filterLink')}`,
     '.markdown-body',
@@ -930,6 +965,25 @@
     // カスタムプロパティの作成・編集フォーム。各項目の説明はPrimerのFormControl.Captionという
     // 素の<span>。名前・説明・パターン・選択肢はinputの値か除外リスト側で保護される
     { pattern: /^\/organizations\/[^/]+\/settings\/custom-property(\/[^/]+)?$/, selectors: ['[data-component="FormControl.Caption"]'] },
+    // Organizationのチームのメンバーの一覧。ロールの絞り込み、メンバーの追加・ロールの変更・削除のダイアログの説明。
+    // ダイアログに並ぶユーザー名は除外リスト側で保護する
+    {
+      pattern: TEAM_MEMBERS_PATH,
+      selectors: [
+        '.table-list-header-toggle summary', '.select-menu-title', '#team-members > .sr-only', '#add-team-member strong', '#search-instructions',
+        '.auto-search-group > span > .sr-only', '.js-add-members-loading-state .sr-only',
+        ':is(#change-role-dialog, #remove-member-dialog) :is(p, .note)', ':is(#change-role-dialog, #remove-member-dialog) > .flash'
+      ]
+    },
+    // Organizationのチームのほかのタブ。子チーム・リポジトリ・プロジェクトがないときの案内と、追加のダイアログの説明。
+    // チーム名・リポジトリ名・プロジェクト名は除外リスト側で保護する
+    {
+      pattern: TEAM_TABS_PATH,
+      selectors: [
+        '.orgs-help-shelf p', 'summary.btn-primary', 'details-dialog .blankslate > p', 'details-dialog > .text-center', 'details-dialog > .text-center > p',
+        '.auto-search-group > span > .sr-only', '.FormControl-input-leadingVisualWrap .sr-only', 'scrollable-region > .Overlay-body', '#projects-search-results-text', 'p.blankslate-description', '.Subhead-description'
+      ]
+    },
     // Organizationのチーム設定（一般・コードレビュー・予定されたリマインダー）。
     // チーム名・説明は入力欄の値で、<p>とチェックボックス下の説明（.form-checkbox .note）は
     // 固定文言だけであることを確認済み。コードレビュー画面のメンバー名は除外リスト側で保護する
@@ -1207,7 +1261,7 @@
     // OIDCのページの説明、サブジェクトクレームの見出し・説明・コピーボタンのツールチップ。プレフィックスの値はcode
     {
       pattern: /^\/[^/]+\/[^/]+\/settings\/actions\/oidc-configuration$/,
-      selectors: [localClass('subtitleText'), localClass('snippetLabel'), localClass('snippetCaption'), `${localClass('snippetRow')} [class*="TooltipV2-Tooltip"]`]
+      selectors: [localClass('subtitleText'), localClass('snippetLabel'), localClass('snippetCaption'), `${localClass('snippetRow')} [class*="TooltipV2-Tooltip"]`, '#custom-property-inclusions']
     },
     // Webhookの一覧の、対象のイベント（「all events」）。Payload URLは別の要素
     { pattern: /^\/[^/]+\/[^/]+\/settings\/hooks$/, selectors: ['em.description > span'] },
@@ -1246,6 +1300,41 @@
       pattern: /^\/[^/]+\/[^/]+\/settings\/actions$/,
       selectors: ['p', '.FormControl-caption', '.form-group > .d-flex > span', '[class*="FormControl-Caption"]']
     },
+    // OrganizationのActionsの設定。選択メニューの項目の説明と、カスタムイメージの入力欄の単位（「versions」「days」）
+    {
+      pattern: /^\/organizations\/[^/]+\/settings\/actions$/,
+      selectors: ['.SelectMenu-item .color-fg-muted', '.SelectMenu-item .text-bold', '.SelectMenu-item > span', 'summary .Button-label > span', `${localClass('inputRow')} > span`, 'p > span']
+    },
+    // Actions > Runners（リポジトリ・Organization）。冒頭の説明、追加メニューの説明、一覧の見出し、GitHubホステッドランナーの行。
+    // セルフホストランナーの行には、ユーザーが付けた名前とラベルが入るので、行全体は対象にしない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/actions\/runners$/,
+      selectors: [
+        '.Subhead-description', '[id^="runner-creation-menu"] .ActionListItem-label', '[id^="runner-creation-menu"] .ActionListItem-description', '#runner-list > .Box-header > span',
+        '#github-hosted-runners > a', '#github-hosted-runners + .color-fg-muted', '#runner-list li:has(#github-hosted-runners) > .col-1 > span'
+      ]
+    },
+    // OrganizationのActions > Runner groups。説明、一覧の見出し、行のラベルと対象のリポジトリの説明、削除の確認。
+    // グループ名はリンク先のURLで除外する
+    {
+      pattern: RUNNER_GROUPS_PATH,
+      selectors: ['p', RUNNER_GROUPS_HEADER_SELECTOR, '.Box-row .Label', '.Box-row .text-small.color-fg-muted', '.Box-row summary.dropdown-item']
+    },
+    // ランナーグループの作成と詳細。見出しのグループ名は除外リスト側で、ランナー名はリンク先のURLで保護する
+    {
+      pattern: RUNNER_GROUP_PATH,
+      selectors: [
+        'p', 'form.flex-column > .f3', 'form.flex-column > span.color-fg-muted', 'form.flex-column .Box-row .color-fg-muted', 'form.flex-column .select-menu-item-text > span',
+        '.js-runner-group-targets-count .color-fg-muted > span', '.js-runner-group-targets-count [class*="TooltipV2-Tooltip"]', 'form.flex-column details-dialog label', '.Box-footer .text-small.color-fg-muted',
+        RUNNER_GROUP_COUNT_SELECTOR, `${RUNNER_GROUP_COUNT_SELECTOR} > span`,
+        '[id^="runner-creation-menu"] .ActionListItem-label', '[id^="runner-creation-menu"] .ActionListItem-description'
+      ]
+    },
+    // OrganizationのActions > Caches（件数）と、Actionsポリシーの一覧（件数）
+    { pattern: /^\/organizations\/[^/]+\/settings\/actions\/caches$/, selectors: ['.table-list-header-toggle > strong'] },
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/actions\/rules$/, selectors: ['span.text-small.color-fg-muted > span'] },
+    // ルールとActionsポリシーのインサイトで、一致する評価がないときの案内
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/(actions\/)?rules\/insights$/, selectors: ['.blankslate p', '.FormControl-label'] },
     // リポジトリSettings > General。ラベル（「Preview」）と、公開範囲の現在の状態
     // 公開範囲の変更と削除の確認ダイアログに出る、スターとウォッチしている人の数
     {
@@ -1664,6 +1753,9 @@
         '[class*="ToggleSwitch-StatusText"]'
       ]
     },
+    { pattern: COPILOT_AGENT_PATH, selectors: [COPILOT_AGENT_TITLE_SELECTOR] },
+    // Copilotのインターネットアクセスのカスタム許可リスト。追加したルール（URL）の行は対象にしない
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/copilot\/internet_access\/allowlist$/, selectors: ['p', 'p > span'] },
     // リポジトリSettingsの一覧系画面（Branches、Runners・Runner追加、Webhook一覧、
     // Environments、Deploy keys、Secrets・Variables、Autolink references）。
     // いずれもページ冒頭の説明文が<p>で、リンクを含むものはタグ付きキーで訳す。
@@ -1682,6 +1774,26 @@
       pattern: /^\/organizations\/[^/]+\/settings\/(profile|member_privileges|blocked_users|interaction_limits|moderators|repository-defaults|actions\/caches|security|code-quality|deploy_keys|secrets\/private_registries|oauth_application_policy|personal-access-tokens|apps|discussions|packages)$/,
       selectors: ['p']
     },
+    // Organizationの個人アクセストークン。見出し（<div>）、有効期間の単位と範囲、一覧の絞り込みと最後に使われた時期、
+    // 詳細の項目名、取り消しの確認。トークン名・ユーザー名・リポジトリ名は除外リスト側で保護する
+    {
+      pattern: ORG_TOKENS_PATH,
+      selectors: [
+        'p', '.Subhead-heading', '.form-checkbox-details small', '.form-checkbox-details .flex-self-center', '.auto-search-group > span > .sr-only',
+        '.select-all-dropdown span', '.SelectMenu-title', '.SelectMenu-divider', '.last-used', '#revoke-token-form > div', '.tmp-mb-4 span.color-fg-muted', '.tmp-mb-4 span.ml-1'
+      ]
+    },
+    // インストール済みのGitHub Appの一覧と設定。冒頭の案内、インストールの日時と開発者、リポジトリの選択肢の説明、
+    // 停止とアンインストールの説明。アプリ名・開発者名は除外リスト側で保護する
+    { pattern: /^\/organizations\/[^/]+\/settings\/installations$/, selectors: ['p'] },
+    { pattern: INSTALLATION_PATH, selectors: ['.text-small > span.tmp-mr-3', '.FormControl-caption', '.js-min-repository-error', '.js-max-repository-warning', '.Box--danger > .Box-row > div'] },
+    { pattern: PERMISSION_ROW_PATH, selectors: [PERMISSION_ROW_SELECTOR] },
+    // OrganizationのOAuthアプリのポリシー。制限を解除するボタンと、確認ダイアログの警告（説明のpは上の指定に含まれる）
+    { pattern: /^\/organizations\/[^/]+\/settings\/oauth_application_policy$/, selectors: ['summary.btn', 'details-dialog > .flash'] },
+    // 削除済みリポジトリの一覧。冒頭の案内、削除の日時、復元のボタンと確認ダイアログの説明。リポジトリ名（span.flex-auto）は対象外
+    { pattern: DELETED_REPOSITORIES_PATH, selectors: ['p', '.flash', 'summary.btn', DELETED_REPOSITORY_STATUS_SELECTOR] },
+    // Organizationの監査ログの設定。URLに/settings/を含まないので、見出しとラベルもここで対象にする
+    { pattern: /^\/orgs\/[^/]+\/audit-log\/event_settings$/, selectors: ['.Subhead-heading', '.form-checkbox > label', '.form-checkbox > .note'] },
     // Organization Settings > モデレーター。追加済みのモデレーターがいないときの案内
     { pattern: /^\/organizations\/[^/]+\/settings\/moderators$/, selectors: ['.Box-body.text-center'] },
     // Organizationのディスカッション設定で、有効にするチェックを入れると表示される注意事項リスト
@@ -1915,6 +2027,25 @@
       pattern: /^\/orgs\/[^/]+\/teams\/[^/]+(\/[^/]+)?$/,
       selectors: ['.Layout-sidebar .border-bottom > h2', '.Layout-sidebar p.description']
     },
+    // OIDCに含めるカスタムプロパティを選ぶダイアログの候補（プロパティ名）
+    { pattern: /^\/organizations\/[^/]+\/settings\/actions\/oidc-configuration$/, selectors: [`[role="dialog"] li${localClass('item')}`] },
+    // ランナーグループの詳細の見出しのグループ名（作成画面の同じ場所は「New Runner Group」なので、詳細に限る）
+    { pattern: /^\/organizations\/[^/]+\/settings\/actions\/runner-groups\/\d+$/, selectors: ['h2.Subhead-heading > .css-truncate-target'] },
+    // インストール済みのGitHub Appの設定画面の、アプリ名の見出しと、開発者・Webサイトへのリンク
+    { pattern: INSTALLATION_PATH, selectors: ['h2.f2', '.text-small > span.tmp-mr-3 > a'] },
+    // Organizationの個人アクセストークンの一覧と詳細のトークン名・ユーザー名と、絞り込みの候補のユーザー名・リポジトリ名。
+    // 候補の先頭の「Clear」は訳す
+    {
+      pattern: ORG_TOKENS_PATH,
+      selectors: [
+        'li.js-bulk-actions-item a', '.confirm-removal-list-item', '.Subhead-heading .css-truncate', '.tmp-mb-4 a.text-bold',
+        '.SelectMenu-item:has(> input:is([name="owner"], [name="repository"]):not(#org-members-clear, #org-repositories-clear))'
+      ]
+    },
+    // 追加するメンバーの候補と、削除するメンバーの一覧のユーザー名
+    { pattern: TEAM_MEMBERS_PATH, selectors: ['#team-invite-complete-results', '.confirm-removal-list-item'] },
+    // 追加のダイアログの見出しのチーム名と、追加するチーム・リポジトリ・プロジェクトの候補、一覧のリポジトリ名
+    { pattern: TEAM_TABS_PATH, selectors: ['details-dialog strong', '#child-team-results', '#repo-popup', '#projects-select-menu li', '#org-team-repositories li a:not(.btn, [role])'] },
     // Organizationのカスタムプロパティ詳細画面。ページ見出しとパンくずの末尾（リンクなし）は
     // ユーザーが付けたプロパティ名そのもの
     {
@@ -2393,6 +2524,8 @@
       // GitHubが付与し、表示名はユーザーが自由に設定する
       /^\/organizations\/[^/]+\/settings\/policies\/repositories\/\d+$/.test(path) ||
       /^\/organizations\/[^/]+\/settings\/actions\/runner-groups\/\d+$/.test(path) ||
+      // セルフホストランナー名（一覧の各行のリンク、リポジトリ・Organization）
+      /^\/[^/]+\/[^/]+\/settings\/actions\/runners\/\d+$/.test(path) ||
       // Environment一覧に表示されるEnvironment名。リンク先の数値IDはGitHubが
       // 付与し、リンクの表示名はユーザーが自由に設定する
       /^\/[^/]+\/[^/]+\/settings\/environments\/\d+\/edit$/.test(path) ||
@@ -3142,7 +3275,11 @@
   ].join(', ');
 
   function isInlineElement(el) {
-    return INLINE_TAGS.has(el.tagName) || (el.tagName === 'SPAN' && el.matches(INLINE_SPAN_SELECTOR));
+    return INLINE_TAGS.has(el.tagName) || (el.tagName === 'SPAN' && (el.matches(INLINE_SPAN_SELECTOR) ||
+      // トークンの詳細の権限の行（「<span>Read</span> access to code」）
+      (PERMISSION_ROW_PATH.test(currentPath()) && el.matches(`${PERMISSION_ROW_SELECTOR} > span.text-bold`)) ||
+      (COPILOT_RUNNER_TYPE_PATH.test(currentPath()) && el.matches('p > span')) ||
+      (COPILOT_AGENT_PATH.test(currentPath()) && el.matches(`${COPILOT_AGENT_TITLE_SELECTOR} > span`))));
   }
 
   // 表示切り替え用のクラスが外れた後も、個別訳の除外・解除に追従する
@@ -3525,9 +3662,11 @@
   // 変数入りのキーを今の画面で使ってよいか
   function canUseVariableKey(source) {
     // 「{count} issues」のような履歴用のキーは、イシューの履歴の行の中でだけ使う（findIssueTimelineKey）
-    if (ISSUE_TIMELINE_KEYS.has(source) || RELEASE_PEOPLE_KEYS.includes(source) || DATE_PICKER_TITLE_KEYS.includes(source)) return false;
+    if (ISSUE_TIMELINE_KEYS.has(source) || RELEASE_PEOPLE_KEYS.includes(source) || TEAM_PROJECTS_TITLE_KEYS.includes(source) || DELETED_REPOSITORY_USER_KEYS.includes(source) || DATE_PICKER_TITLE_KEYS.includes(source)) return false;
     // 番号付きの変数（{app2}）も同じ制限にする。両方を含むキーは、両方の条件を満たす画面でだけ使う
-    if (/\{app[2-9]?\}/.test(source) && !APP_SETTINGS_PATH.test(currentPath())) return false;
+    if (/\{app[2-9]?\}/.test(source) && !APP_SETTINGS_PATH.test(currentPath()) && !INSTALLATION_PATH.test(currentPath())) return false;
+    if (/\{team[2-9]?\}/.test(source) && !TEAM_PATH.test(currentPath())) return false;
+    if (/\{token[2-9]?\}/.test(source) && !ORG_TOKENS_PATH.test(currentPath())) return false;
     if (/\{branch[2-9]?\}/.test(source) && !BRANCH_SUMMARY_PATH.test(currentPath())) return false;
     return true;
   }
@@ -3564,6 +3703,15 @@
   // リリースのコントリビューターの要約（「A, B, and C」）。名前だけのキーはほかの文にも一致するので、この場所でだけ使う
   const RELEASE_PEOPLE_SELECTOR = '.Box-footer .mt-2.color-fg-muted';
   const RELEASE_PEOPLE_KEYS = ['{user}, {user2}, and {user3}', '{user} and {user2}'];
+  // チームのプロジェクトのタブの、読み上げ用の見出し（「Star projects」）。プロジェクト名にも一致するので、この場所でだけ使う
+  const TEAM_PROJECTS_TITLE_SELECTOR = 'h1.sr-only';
+  const TEAM_PROJECTS_TITLE_KEYS = ['{team} projects'];
+  // リポジトリを追加するダイアログの見出しとaria-label。チーム名が「team」だと、送信ボタンの「Add repository to team」と
+  // 同じ文字になるので、名前のキーだけで引く
+  const TEAM_ADD_REPOSITORY_SELECTOR = 'details-dialog, details-dialog .Box-title';
+  const TEAM_ADD_REPOSITORY_KEYS = ['Add repository to {team}'];
+  // 削除済みリポジトリの「Deleted <日時> by <ユーザー名>」の後半。ほかの画面では「by」の訳が違うので、この場所でだけ使う
+  const DELETED_REPOSITORY_USER_KEYS = ['by {user}'];
   const sameWords = (...words) => Object.fromEntries(words.map((word) => [word, word]));
   const CALENDAR_WORDS = [
     'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'Jan', 'Feb', 'Mar', 'Apr', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Mon', 'Wed', 'Fri'
@@ -3581,6 +3729,19 @@
     { pattern: /^/, selector: CHECK_RUN_SELECTOR, words: { ...sameWords('Queued', 'Expected', 'Avatar'), Pending: 'pending' } },
     // リポジトリSettings > Collaborators and teams。ロールの「Write」は、編集欄のタブの「Write」と訳が違う
     { pattern: ACCESS_PATH, selector: '#role-filter-menu-button', words: sameWords('Role') },
+    // Organizationの個人アクセストークンの一覧の見出しと、権限の絞り込みの候補の「read」「write」
+    { pattern: ORG_TOKENS_PATH, selector: '.select-all-dropdown', words: sameWords('Tokens', 'Requests') },
+    { pattern: ORG_TOKENS_PATH, selector: '.SelectMenu-item:has(> input[name="permission"])', words: { read: 'Read', write: 'Write role' } },
+    // ランナーグループの一覧の見出し。「Group」は、ほかの画面では「グループ化する」の意味で使われる
+    { pattern: RUNNER_GROUPS_PATH, selector: RUNNER_GROUPS_HEADER_SELECTOR, words: sameWords('Group') },
+    // Copilotのコードレビューの設定の「Enable all」に続く、読み上げ用の語
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/copilot\/code_review$/, selector: 'button', words: sameWords('security scans') },
+    // OIDCに含めるカスタムプロパティを選ぶダイアログのボタン
+    { pattern: /^\/organizations\/[^/]+\/settings\/actions\/oidc-configuration$/, selector: '[role="dialog"] button', words: sameWords('Select') },
+    // 削除済みリポジトリの日時の前の語
+    { pattern: DELETED_REPOSITORIES_PATH, selector: DELETED_REPOSITORY_STATUS_SELECTOR, words: sameWords('Deleted') },
+    // チームのメンバーの一覧のロールの絞り込み。「Everyone」は、通知の設定の「Everyone」（誰に許可するか）と訳が違う言語がある
+    { pattern: TEAM_MEMBERS_PATH, selector: '.table-list-header-toggle', words: { ...sameWords('Role'), Everyone: 'Everyone in the team' } },
     { pattern: ACCESS_PATH, selector: `#role-filter-menu-list, dialog[id^="permission-select"], ${ACCESS_BASE_ROLE_SELECTOR}`, words: { Write: 'Write role' } },
     { pattern: /^/, selector: DATE_PICKER_WEEKDAY_SELECTOR, when: isDatePickerMonth, words: sameWords(...DATE_PICKER_WEEKDAYS) },
     { pattern: /^\/[^/]+\/[^/]+\/commit\/[0-9a-f]+$/, selector: 'h1[class*="PageHeader-Title"]', words: sameWords('Commit') },
@@ -3630,6 +3791,7 @@
     { pattern: PROFILE_PATH, selector: '.ContributionCalendar-label, .contribution-activity h3', words: sameWords(...CALENDAR_WORDS) }
   ];
   const PLACED_ONLY_KEYS = new Set([
+    'Deleted', 'Group', 'selected workflow', 'selected workflows', 'security scans', 'Tokens', 'Requests',
     'from', 'into', 'merged commit', 'reviewed', 'suggested changes', 'deleted the', 'branch', 'label', 'labels',
     'Role', 'Write role', 'success', 'pending', 'failure', 'Avatar', 'will be deleted', 'Added',
     'Commit', 'authored', 'authored and', 'Notes', 'Downloads', 'Immutable', 'If you have a bug or an idea, read the', 'contributing guidelines',
@@ -3732,7 +3894,55 @@
     return { dictKey, translation: text, exact: true, edges: { before: key === 'added', after: !isCount && key !== 'added' } };
   }
 
+  // 権限の行の訳文を組み立てる。権限の組み合わせごとに文が変わるので、「読み取り、書き込み: アクション、チェック」のように、
+  // 権限の種類と対象を並べた形にする。辞書にない対象は、英語のまま並べる
+  function lookupPermissionRow(key, dict) {
+    const match = /^<(strong|span)>(Read|Write|Admin)<\/\1>(?: and <\1>(write|admin)<\/\1>)? access to (.+)$/.exec(key);
+    if (!match) return null;
+    const [, tag, first, second, targets] = match;
+    const levels = { read: 'Read', write: 'Write role', admin: 'Admin' };
+    const language = activeSettings?.language;
+    // 一覧の途中に置く語なので、大文字と小文字を区別する言語では小文字で始める。名詞を大文字で書くドイツ語、
+    // 「API」のような略語、英語と同じ固有名詞で始まる訳（「Codespaces」）は除く
+    const lower = (word) => (language === 'de' || /^\p{Lu}{2}/u.test(word) ? word : word[0].toLocaleLowerCase(language) + word.slice(1));
+    const targetKey = (target) => target[0].toUpperCase() + target.slice(1);
+    const translateTarget = (target) => {
+      const translated = dict[targetKey(target)];
+      if (!translated) return target;
+      return /^[A-Z]/.test(target) && translated.startsWith(target.split(' ')[0]) ? translated : lower(translated);
+    };
+    const levelKeys = [first, second].filter(Boolean).map((level) => levels[level.toLowerCase()]);
+    const items = targets.split(/, and |, | and /);
+    // 訳文に使うキーは、どれもAlt+クリックで編集できるようにする
+    const dictKey = [...new Set([...levelKeys, ...items.map(targetKey)])].filter((name) => dict[name]);
+    // 権限の種類を「英語のまま表示」にしているときは、行全体を原文のまま残す。nullを返すと、太字の「Read」や「Write」だけが
+    // 後から単語として訳されるので、原文を訳文として返す
+    if (levelKeys.some((name) => !dict[name] || dict[name] === name)) return { dictKey, translation: key, exact: true };
+    const names = levelKeys.map((name) => dict[name]);
+    const list = new Intl.ListFormat(language);
+    const kinds = list.format(names.map((name, i) => `<${tag}>${i ? lower(name) : name}</${tag}>`));
+    const colon = language?.startsWith('zh') ? '：' : language === 'fr' ? ' : ' : ': ';
+    return { dictKey, translation: `${kinds}${colon}${list.format(items.map(translateTarget))}`, exact: true };
+  }
+
+  // ランナーグループの「1 selected workflow」。件数と、「workflow」「workflows」の表示の切り替えだけがあとから変わるので、
+  // 数と性が合うように、後ろの語を「selected」まで含めた訳にして、「selected」は空白にする
+  function lookupSelectedWorkflows(key, dict) {
+    const dictKeys = ['selected workflow', 'selected workflows'];
+    if (dictKeys.some((name) => !dict[name])) return null;
+    // 片方だけを「英語のまま表示」にしても、「selected」が消えたり二重になったりしないように、全体を原文で残す
+    const isKept = dictKeys.some((name) => dict[name] === name);
+    if (key === 'selected') return { dictKey: dictKeys, translation: isKept ? key : ' ', exact: true };
+    const dictKey = `selected ${key}`;
+    return dictKeys.includes(dictKey) ? { dictKey, translation: isKept ? key : dict[dictKey], exact: true } : null;
+  }
+
   function findEntry(key, raw, el, dict) {
+    if (PERMISSION_ROW_PATH.test(currentPath())) {
+      if (el.matches(PERMISSION_ROW_SELECTOR)) return lookupPermissionRow(key, dict);
+      // 想定と違う形の行でも、太字の権限の種類だけを単語として訳さない（「読み取り access to …」になる）
+      if (/^(read|write|admin)$/i.test(key) && el.parentElement?.matches(PERMISSION_ROW_SELECTOR)) return null;
+    }
     const description = checkRunDescription(el);
     if (description) {
       // 全体がGitHubの固定の文のときだけ訳す。一部だけが同じ文は、アプリが書いたもの
@@ -3767,6 +3977,7 @@
     if (isPullRequest && el.localName === 'span' && /^[0-9][0-9,]*$/.test(key) && el.parentElement?.matches(PULL_EVENT_SELECTOR)) {
       return lookupAddedCommits(key, el, dict);
     }
+    if (RUNNER_GROUP_PATH.test(currentPath()) && el.closest(RUNNER_GROUP_COUNT_SELECTOR)) return lookupSelectedWorkflows(key, dict);
     const placed = lookupPlacedWord(key, el, dict);
     if (placed) return placed;
     // PRの上部の「<ユーザー名> merged in <コミット>」。「マージ:」の後にコミットが続くので、「in」は空白にする
@@ -3775,6 +3986,9 @@
     }
     if (PLACED_ONLY_KEYS.has(key)) return null;
     const placedKeys = /^\/[^/]+\/[^/]+\/releases(\/|$)/.test(currentPath()) && el.closest(RELEASE_PEOPLE_SELECTOR) ? RELEASE_PEOPLE_KEYS :
+      TEAM_TABS_PATH.test(currentPath()) && el.closest(TEAM_PROJECTS_TITLE_SELECTOR) ? TEAM_PROJECTS_TITLE_KEYS :
+      TEAM_TABS_PATH.test(currentPath()) && el.matches(TEAM_ADD_REPOSITORY_SELECTOR) ? TEAM_ADD_REPOSITORY_KEYS :
+      DELETED_REPOSITORIES_PATH.test(currentPath()) && el.closest(DELETED_REPOSITORY_STATUS_SELECTOR) ? DELETED_REPOSITORY_USER_KEYS :
       el.matches(DATE_PICKER_TITLE_SELECTOR) && isDatePickerMonth(el) ? DATE_PICKER_TITLE_KEYS : [];
     if (placedKeys.length) {
       const entries = Object.fromEntries(placedKeys.filter((name) => dict[name]).map((name) => [name, dict[name]]));

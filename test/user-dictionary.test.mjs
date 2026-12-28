@@ -3,7 +3,8 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { loadOptions, loadPage, loadPopup, readRepoFile } from './helpers.mjs';
+import { bundled } from './bundled-pages.mjs';
+import { loadOptions, loadPage, loadPopup, readRepoFile, stripTags } from './helpers.mjs';
 
 const REPO_URL = 'https://github.com/octo/repo';
 const DICT = {
@@ -249,6 +250,70 @@ describe('Alt+クリックでの訳の編集', () => {
       assert.equal(page.text('#mention'), text);
       assert.deepEqual([...editor().querySelectorAll('select option')].map((option) => option.textContent), keys);
       page.close();
+    }
+  });
+
+  it('ランナーグループで選んだワークフローの件数は、数と性に合う訳にし、片方を「英語のまま表示する」にすると全体を原文で表示する', async () => {
+    const keys = ['selected workflow', 'selected workflows'];
+    const count = (id, number) => `<div id="${id}"><span class="number"> ${number} </span> selected <span${number === 1 ? '' : ' hidden'}> workflow </span><span${number === 1 ? ' hidden' : ''}> workflows </span></div>`;
+    const body = `<selected-item-count>${count('one', 1)}</selected-item-count><div class="Box-footer">${count('many', 2)}</div>`;
+    const visible = (id) => {
+      const copy = page.document.querySelector(`#${id}`).cloneNode(true);
+      copy.querySelectorAll('[hidden]').forEach((el) => el.remove());
+      return copy.textContent.replace(/\s+/g, ' ').trim();
+    };
+    const url = 'https://github.com/organizations/octo-org/settings/actions/runner-groups/1';
+    const expected = {
+      ja: ['1 件のワークフローを選択', '2 件のワークフローを選択'], es: ['1 flujo de trabajo seleccionado', '2 flujos de trabajo seleccionados'],
+      fr: ['1 workflow sélectionné', '2 workflows sélectionnés'], 'pt-BR': ['1 workflow selecionado', '2 workflows selecionados'], de: ['1 Workflow ausgewählt', '2 Workflows ausgewählt']
+    };
+    for (const [language, texts] of Object.entries(expected)) {
+      const dict = bundled(language);
+      await openOn('#many', { url, dict, settings: { language }, body });
+      assert.deepEqual(['one', 'many'].map(visible), texts);
+      assert.deepEqual([...editor().querySelectorAll('select option')].map((option) => option.textContent), keys);
+      // 選び直すと、GitHubは件数と、単数形・複数形の表示だけを書き換える
+      const [number, one, many] = page.document.querySelectorAll('#one > span');
+      number.textContent = ' 2 ';
+      one.hidden = true;
+      many.hidden = false;
+      await page.settle();
+      assert.equal(visible('one'), texts[1]);
+      page.close();
+      for (const key of keys) {
+        await openOn('#many', { url, dict, settings: { language, ...ud(language, { [key]: { t: null, base: dict[key] } }) }, body });
+        assert.deepEqual(['one', 'many'].map(visible), ['1 selected workflow', '2 selected workflows'], `${language} ${key}`);
+        page.close();
+      }
+    }
+  });
+
+  it('権限の行は、権限の種類と対象のどの項目も選んで編集でき、種類を「英語のまま表示する」にすると行全体を原文で表示する', async () => {
+    const rows = {
+      app: ['<strong>Read</strong> and <strong>write</strong> access to actions, checks, and unknown things', ['Read', 'Write role', 'Actions', 'Checks']],
+      write: ['<strong>Write</strong> access to code', ['Write role', 'Code']],
+      token: ['<span>Read</span> access to metadata and code', ['Read', 'Metadata', 'Code']],
+      // 想定と違う形の行は、一部だけを訳さない
+      other: ['<strong>Read</strong>, <strong>write</strong>, and <strong>admin</strong> access to code', null]
+    };
+    const body = `<ul>${Object.entries(rows).map(([id, [html]]) => `<li class="Box-row" id="${id}"><svg></svg> ${html.replace('<span>', '<span class="text-bold">')} </li>`).join('')}</ul>`;
+    for (const { code: language } of JSON.parse(readRepoFile('languages.json')).languages) {
+      const dict = bundled(language);
+      const keep = (...keys) => ud(language, Object.fromEntries(keys.map((key) => [key, { t: null, base: dict[key] }])));
+      for (const [settings, kept] of [[{}, []], [keep('Write role'), ['app', 'write']], [keep('Read'), ['app', 'token']], [keep('Read', 'Write role'), ['app', 'write', 'token']]]) {
+        page = await loadPage({ url: 'https://github.com/organizations/octo-org/settings/installations/1', dict, settings: { language, ...settings }, body });
+        for (const [id, [html, keys]] of Object.entries(rows)) {
+          const isKept = !keys || kept.includes(id);
+          assert.equal(page.text(`#${id}`).trim() === stripTags(html), isKept, `${language} ${kept} ${page.text(`#${id}`)}`);
+          if (!keys) continue;
+          // 太字の2つ目（「書き込み」）を押しても、行で使ったすべての項目から選べる
+          altClick([...page.document.querySelectorAll(`#${id} > :is(strong, span)`)].at(-1));
+          await page.settle();
+          assert.deepEqual([...editor().querySelectorAll('select option')].map((option) => option.textContent), keys, `${language} ${id}`);
+          buttonByText(editor(), 'cancelButton')?.click();
+        }
+        page.close();
+      }
     }
   });
 

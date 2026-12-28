@@ -1823,6 +1823,70 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     });
   });
 
+  it('削除済みリポジトリの「Deleted」と「by <ユーザー名>」は、一覧の日時の前後だけで訳す', async () => {
+    const dict = bundled('ja');
+    const body = '<h2 id="word">Deleted</h2><h2 id="user">by octocat</h2><button id="button">Deleted</button>';
+    for (const path of ['/settings/deleted_repositories', '/octocat/demo/issues/1']) {
+      page = await loadPage({ url: `${GH}${path}`, dict, settings: { language: 'ja' }, body });
+      assert.deepEqual(['#word', '#user', '#button'].map((selector) => page.text(selector)), ['Deleted', 'by octocat', 'Deleted'], path);
+      page.close();
+    }
+  });
+
+  it('トークン名を含む文は、Organizationの個人アクセストークンの画面だけで訳す', async () => {
+    const dict = bundled('ja');
+    const source = 'Are you sure you want to revoke access for the token "{token}"?';
+    const original = source.replace('{token}', 'Star & Fork');
+    for (const [path, expected] of [['/organizations/octo-org/settings/personal-access-tokens/1', dict[source].replace('{token}', 'Star & Fork')], ['/settings/profile', original], ['/octo-org/demo/issues/1', original]]) {
+      page = await loadPage({ url: `${GH}${path}`, dict, settings: { language: 'ja' }, body: `<h2 id="title">${original}</h2>` });
+      assert.equal(page.text('#title'), expected, path);
+      page.close();
+    }
+  });
+
+  it('アプリとトークンの権限の行は、権限の種類と対象を並べて訳す', async () => {
+    const body = `<ul><li class="Box-row" id="app"><strong>Read</strong> and <strong>write</strong> access to actions, commit statuses, and Dependabot alerts</li>
+      <li class="Box-row" id="token"><span class="text-bold">Read</span> access to code</li></ul>`;
+    const expected = {
+      ja: ['読み取り、書き込み: アクション、コミットステータス、Dependabotアラート', '読み取り: コード'],
+      de: ['Lesen und Schreiben: Actions, Commit-Status und Dependabot-Warnungen', 'Lesen: Code'],
+      es: ['Lectura y escritura: actions, estados de los commits y alertas de Dependabot', 'Lectura: código']
+    };
+    for (const [language, texts] of Object.entries(expected)) {
+      page = await loadPage({ url: `${GH}/organizations/octo-org/settings/personal-access-tokens/1`, dict: bundled(language), settings: { language }, body });
+      assert.deepEqual(['#app', '#token'].map((selector) => page.text(selector).trim()), texts);
+      assert.equal(page.document.querySelectorAll('#app strong').length, 2);
+      page.close();
+    }
+  });
+
+  it('チーム名を含む文は、Organizationのチームの画面だけで訳す', async () => {
+    const dict = bundled('ja');
+    const translated = dict['Add member to {team}'].replace('{team}', 'Star & Fork');
+    for (const [path, expected] of [['/orgs/octo-org/teams/star', translated], ['/orgs/octo-org/teams/star/repositories', translated],
+      ['/orgs/octo-org/teams', 'Add member to Star & Fork'], ['/octo-org/demo/issues/1', 'Add member to Star & Fork']]) {
+      page = await loadPage({ url: `${GH}${path}`, dict, settings: { language: 'ja' }, body: '<h2 id="title">Add member to Star & Fork</h2>' });
+      assert.equal(page.text('#title'), expected, path);
+      page.close();
+    }
+  });
+
+  it('チーム名が「team」でも、リポジトリを追加するダイアログの見出しに名前を残し、送信ボタンとは別に訳す', async () => {
+    for (const { code } of JSON.parse(readRepoFile('languages.json')).languages) {
+      const dict = bundled(code);
+      page = await loadPage({
+        url: `${GH}/orgs/octo-org/teams/team/repositories`, dict, settings: { language: code },
+        body: `<details open><summary>Add repository</summary><details-dialog id="dialog" role="dialog" aria-label="Add repository to team"><div class="Box-header"><h3 class="Box-title" id="title">Add repository to team</h3></div>
+          <button id="submit"> Add repository to team </button></details-dialog></details>`
+      });
+      const title = fill(dict['Add repository to {team}'], { team: 'team' });
+      assert.equal(page.text('#title'), title, code);
+      assert.equal(page.document.querySelector('#dialog').getAttribute('aria-label'), title, code);
+      assert.equal(page.text('#submit').trim(), dict['Add repository to team'], code);
+      page.close();
+    }
+  });
+
   it('SVGの中のリンクや、URLとして正しくないリンクがあっても、翻訳が止まらない', async () => {
     const dict = bundled('ja');
     page = await loadPage({
