@@ -994,6 +994,28 @@ export const PAGES = [
     keeps: [['#code', 'git init'], ['#other', 'or'], ['#button', 'or']],
     extra: () => assert.equal(page.document.querySelector('#url').value, 'https://github.com/octocat/Releases.git')
   })),
+  ...[
+    'Cannot fork because {owner}/{repo} has forking disabled', 'Cannot fork because {owner}/{repo} is locked', 'Cannot fork because {owner}/{repo} is disabled',
+    'Cannot fork because {owner}/{repo} is unavailable due to a DMCA takedown', 'Cannot fork because {owner}/{repo} is currently unavailable', 'Cannot fork because repository is offline',
+    'Cannot fork because the repository is outside of your enterprise', 'You own {owner}/{repo} and are not a member of any organizations', 'Cannot fork {owner}/{repo}'
+  ].map((reason, i) => {
+    const names = { owner: 'octo-org', repo: 'Star' };
+    const text = reason.replace('{owner}/{repo}', 'octo-org/Star');
+    // Codespacesのカードのボタンは、リンクでもbuttonでも訳す
+    const tag = i % 2 ? 'a' : 'button';
+    const card = (id, title, description, button, element) => `<div class="OnboardingPrompts-module_2cbdmW_PromptItem prc-Stack-StackItem-TzbLx"><div class="prc-Card-Card-pYjuL OnboardingPrompts-module_2cbdmW_Prompt"><div class="prc-Card-CardBody-W1o-l">
+      <div class="prc-Card-CardContent-omZDS"><h3 class="prc-Card-CardHeading-3HXyS" id="${id}Title">${title}</h3><p class="prc-Card-CardDescription-MnJ3F" id="${id}Text">${description}</p></div>
+      <${element} class="prc-Button-ButtonBase-9n-Xk"><span class="prc-Button-ButtonContent-Iohp5"><span class="prc-Button-Label-FWkx3" id="${id}Button">${button}</span></span></${element}></div></div></div>`;
+    const codespaces = ['Start coding with Codespaces', 'Add a README file and start coding in a secure, configurable, and dedicated development environment.', 'Create a codespace'];
+    const access = ['Give access to the people you work with', 'Ensure the right people and teams have access to this repository.', 'Manage access'];
+    return {
+      name: `Organizationの空のリポジトリのトップ（${reason}）`, url: `${GH}/octo-org/Star`,
+      body: `<ul class="list-style-none d-flex flex-shrink-0 flex-wrap"><li><button id="fork" aria-label="${text}"></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="reason">${text}</span></li></ul>
+        <strong><a class="prc-Link-Link-9ZwDx" id="name" href="/octo-org/Star">Star</a></strong>${card('code', ...codespaces, tag)}${card('access', ...access, 'a')}`,
+      checks: [['#reason', reason, names], ...[['code', codespaces], ['access', access]].flatMap(([id, keys]) => ['Title', 'Text', 'Button'].map((part, n) => [`#${id}${part}`, keys[n]]))],
+      aria: [['#fork', reason, names]], keeps: [['#name', 'Star']]
+    };
+  }),
   {
     name: '公開リポジトリの設定（一般）', url: `${REPO}/settings`,
     body: `<div class="avatar-upload">${['Uploading...', 'This file is empty.', 'Please upload a picture smaller than 1 MB.', 'Please upload a picture smaller than 10,000x10,000.', 'We only support PNG, GIF, or JPG pictures.',
@@ -1026,6 +1048,137 @@ export const PAGES = [
       ['#lose', 'This will permanently delete the <strong>{owner}/{repo}</strong> repository, wiki, issues, comments, packages, secrets, workflow runs, and remove all collaborator associations.', { owner: 'octocat', repo: 'Releases' }],
       ['#type', 'To confirm, type "{owner}/{repo}" in the box below', { owner: 'octocat', repo: 'Releases' }]],
     keeps: [['#target', 'octocat/Releases']]
+  },
+  // Organizationのリポジトリの設定。個人のリポジトリとは文言が違う
+  {
+    name: 'Organizationのリポジトリの設定（一般）', url: `${REPO}/settings`,
+    body: `<nav-list><ul><li><a class="ActionListContent" href="/octo-org/demo/settings/rules/dashboard"><span class="ActionListItem-label" id="dashboard"> Dashboard </span></a></li></ul></nav-list>
+      <div id="options_bucket"><div class="form-checkbox js-repo-option"><input type="checkbox" id="allow_private_repository_forking"><label for="allow_private_repository_forking" class="color-fg-muted" id="forking">Allow forking</label><p id="unaffected" class="note">If disabled, existing forks will be unaffected.</p></div></div>
+      <dialog class="Overlay" id="repo-delete-menu-dialog"><div class="Overlay-body"><div id="repo-delete-warning-container"><div class="mt-2"><div class="TimelineItem repository-delete-warning"><div class="TimelineItem-badge"></div><div class="TimelineItem-body" id="lose">
+        This will permanently delete the <strong>octo-org/Star</strong> repository, wiki, issues, comments, packages, secrets, workflow runs, and remove all team associations. </div></div></div></div></div></dialog><h2 id="name">Dashboard</h2>`,
+    checks: [['#dashboard', 'Dashboard'], ['#forking', 'Allow forking'], ['#unaffected', 'If disabled, existing forks will be unaffected.'],
+      ['#lose', 'This will permanently delete the <strong>{owner}/{repo}</strong> repository, wiki, issues, comments, packages, secrets, workflow runs, and remove all team associations.', { owner: 'octo-org', repo: 'Star' }]],
+    keeps: [['#name', 'Dashboard']]
+  },
+  {
+    name: 'Organizationのリポジトリのルールセット', url: `${REPO}/settings/rules`,
+    body: `<div class="d-flex my-2"><div></div><div class="color-fg-muted" id="notice">Your rulesets won't be enforced on this private repository until you<!-- --> <a class="prc-Link-Link-9ZwDx" href="/organizations/octo-org/billing/plans">upgrade this organization account to GitHub Team.</a></div></div>`,
+    checks: [['#notice', "Your rulesets won't be enforced on this private repository until you <a>upgrade this organization account to GitHub Team.</a>"]]
+  },
+  {
+    name: 'Organizationのリポジトリのルールセットのインサイト', url: `${REPO}/settings/rules/insights`,
+    body: `<h1 class="Subhead-heading" id="title">Repository ruleset insights</h1><div class="border"><div><h1 class="Heading__wT3EQl prc-Heading-Heading-MtWFE" id="see">See how rulesets are affecting this repository</h1><span class="color-fg-muted tmp-mt-3" id="about">Enterprise accounts enable you to review commits against rulesets to track pass, fail, or bypass status for greater oversight and understanding.</span></div></div>`,
+    checks: [['#title', 'Repository ruleset insights'], ['#see', 'See how rulesets are affecting this repository'],
+      ['#about', 'Enterprise accounts enable you to review commits against rulesets to track pass, fail, or bypass status for greater oversight and understanding.']]
+  },
+  ...[1, 2].map((issues) => ({
+    name: `ルールセットのダッシュボード（絞り込みの問題が${issues}件）`, url: `${REPO}/settings/rules/dashboard`,
+    body: `<react-app class="loaded"><h1 class="prc-PageHeader-Title-p0Mgh" id="title">Repository ruleset dashboard</h1><div class="FormControl" id="filter" aria-label="Filter rule insights dashboard"><label class="FormControl-label sr-only" id="label">Filter rule insights dashboard</label>
+        <div class="styled-input-container Box_0__HkKqOF"><div class="styled-input-content" id="query"><span><span>evaluate-status</span><span class="delimiter">:</span><span><span class="valid-filter-value">active</span></span></span></div></div></div>
+      <section class="prc-Banner-Banner-IPLJ2"><h2 class="prc-Banner-BannerTitle-T4z0L"><span id="issues">Filter contains ${issues} ${issues === 1 ? 'issue' : 'issues'}:</span></h2></section>
+      <div><h2 class="ChartCardTitleHeading__sxSzmH" id="suites">Rule Suites</h2><div class="ChartCardActionsContainer__F-oH47"><button></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="options">Chart options</span></div></div>
+      ${['Allowed', 'Failed', 'Bypassed'].map((name) => `<div class="MetricCard__8uM4ln Box"><div class="Title__Sid8wP text-bold" id="${name}">${name}</div><div class="Link__CnooEK"><a class="prc-Link-Link-9ZwDx" href="${REPO}/settings/rules/insights" id="view${name}">View ${name.toLowerCase()} runs</a></div>
+        <div class="Content__KyLTNB d-flex"><div class="Metric__4mTtby pr-1">0</div><div class="TimeSpan__ucc6NL" id="span${name}">in the time period</div></div></div>`).join('')}
+      <h2 class="ChartCardTitleHeading__sxSzmH" id="actors">Bypasses by actor</h2><div class="ChartCardDescriptionText__7Lo3AT" id="most">Members who have bypassed the most</div><div class="highcharts-axis-labels"><span id="actor">Star</span></div></react-app>`,
+    checks: [['#title', 'Repository ruleset dashboard'], ['#label', 'Filter rule insights dashboard'], ['#issues', ...(issues === 1 ? ['Filter contains 1 issue:'] : ['Filter contains {count} issues:', { count: issues }])],
+      ['#suites', 'Rule Suites'], ['#options', 'Chart options'], ['#actors', 'Bypasses by actor'], ['#most', 'Members who have bypassed the most'],
+      ...['Allowed', 'Failed', 'Bypassed'].flatMap((name) => [[`#${name}`, `${name} rule suites`], [`#view${name}`, `View ${name.toLowerCase()} runs`], [`#span${name}`, 'in the time period']])],
+    aria: [['#filter', 'Filter rule insights dashboard']], keeps: [['#query', 'evaluate-status:active'], ['#actor', 'Star']]
+  })),
+  {
+    name: 'リポジトリのカスタムプロパティ', url: `${REPO}/settings/custom-properties`,
+    body: `<h1 class="prc-PageHeader-Title-p0Mgh" id="title">Repository custom properties</h1><p class="subtitleText__mfUnU4" id="about">Add metadata to your repositories, such as compliance frameworks, data sensitivity, or project details.</p>
+      <form><div class="propertyRow__4Ig3kO" role="listitem" data-testid="property-row"><div class="FormControl__0qzNQe"><label class="FormControl_Label__Svv_Rm" id="property">Star</label><span class="FormControl_Caption__TryntS" id="description">Star</span></div></div><button id="save">Save changes</button></form>
+      <div data-component="Portal"><div role="dialog"><div data-testid="filtered-action-list"><ul role="listbox"><li role="option" id="option">Star</li><li role="option"><span id="option2">Allowed</span></li></ul></div></div></div>`,
+    checks: [['#title', 'Repository custom properties'], ['#about', 'Add metadata to your repositories, such as compliance frameworks, data sensitivity, or project details.']],
+    keeps: [['#property', 'Star'], ['#description', 'Star'], ['#option', 'Star'], ['#option2', 'Allowed'], ['#added', 'Allowed']],
+    // 選択肢は、ボタンを押したあとに描画される
+    prepare: (document) => document.querySelector('[role="listbox"]').insertAdjacentHTML('beforeend', '<li role="option" id="added">Allowed</li>')
+  },
+  {
+    name: 'OrganizationのリポジトリのActionsの設定', url: `${REPO}/settings/actions`,
+    body: `<p class="note error"><span id="max">The organization has set a maximum duration of 90 days</span></p><p class="color-fg-subtle mt-n2 f6"><span id="limit"> Your organization has set a maximum limit of <strong>90</strong> days. </span></p>
+      <div class="FormControl-checkbox-wrap"><input type="checkbox"><span class="FormControl-checkbox-labelWrap"><label class="FormControl-label">x</label><span class="FormControl-caption" id="approve"> Your organization does not allow GitHub Actions to create or approve pull requests. </span></span></div>
+      <form><div class="form-checkbox"><label id="access"><input type="radio"> Accessible from repositories in the 'Star' organization <p class="note" id="note"> Workflows in other repositories that are part of the 'Star' organization can access the actions and reusable workflows in this repository. Access is allowed only from private repositories. </p></label></div></form>`,
+    checks: [['#max', 'The organization has set a maximum duration of {count} days', { count: 90 }], ['#limit', 'Your organization has set a maximum limit of <strong>{count}</strong> days.', { count: 90 }],
+      ['#approve', 'Your organization does not allow GitHub Actions to create or approve pull requests.'],
+      ['#note', "Workflows in other repositories that are part of the '{owner}' organization can access the actions and reusable workflows in this repository. Access is allowed only from private repositories.", { owner: 'Star' }]],
+    extra: (dict) => assert.ok(flat(page.text('#access')).startsWith(flat(fill(dict["Accessible from repositories in the '{owner}' organization"], { owner: 'Star' }))), page.text('#access'))
+  },
+  {
+    name: 'OrganizationのリポジトリのCopilotコードレビューの設定', url: `${REPO}/settings/copilot/code_review`,
+    body: `<div class="prc-Banner-BannerContainer-T-Siu"><div class="prc-Banner-BannerContent-LraS2" data-component="Banner.Content"><h3 class="sr-only" id="none">No Copilot code review access</h3><span></span>Copilot isn't enabled for this repository's organization, but these settings still apply to people who have access to Copilot code review.</div></div>
+      <div class="description__-nN65w descriptionBox"><div class="Box__brJthC"><span class="d-block tmp-mt-1"><span class="d-flex flex-items-start gap-1"><svg></svg><span id="disabled">Disabled by your organization.<!-- --> Manage this in<!-- --> <a class="prc-Link-Link-9ZwDx" href="/organizations/octo-org/settings/copilot/code_review">organization Copilot settings</a>.</span></span></span></div></div>`,
+    checks: [['#none', 'No Copilot code review access'], ['#disabled', 'Disabled by your organization. Manage this in <a>organization Copilot settings</a>.']],
+    extra: (dict) => assert.ok(flat(page.text('[data-component="Banner.Content"]')).endsWith(flat(dict["Copilot isn't enabled for this repository's organization, but these settings still apply to people who have access to Copilot code review."])))
+  },
+  ...['Enabled', 'Disabled'].map((state) => ({
+    name: `OrganizationのリポジトリのCopilot Cloudの設定（${state}）`, url: `${REPO}/settings/copilot/coding_agent`,
+    body: `<p class="mb-0" id="about">With <!-- -->Copilot in the cloud<!-- -->, developers can delegate tasks to Copilot, freeing them to focus on the creative, complex, and high-impact work that matters most. Assign a task to Copilot, wait for the agent to request review, then leave feedback on the pull request to iterate.<!-- --> <a class="prc-Link-Link-9ZwDx" id="learn" href="https://docs.github.com/x">Learn more about <!-- -->Copilot in the cloud</a></p>
+      <div class="blockControl__42J8dJ blockControl"><span class="d-flex flex-items-center gap-1 color-fg-muted"><svg></svg><span id="state"><span>${state}</span> <span>by your organization</span></span></span></div>`,
+    checks: [['#about', 'With Copilot in the cloud, developers can delegate tasks to Copilot, freeing them to focus on the creative, complex, and high-impact work that matters most. Assign a task to Copilot, wait for the agent to request review, then leave feedback on the pull request to iterate. <a>Learn more about Copilot in the cloud</a>'],
+      ['#state', `<span>${state}</span> <span>by your organization</span>`]]
+  })),
+  {
+    name: 'Organizationのリポジトリで無効になっているPages', url: `${REPO}/settings/pages`,
+    body: '<div class="Banner"><div class="Banner-message"><p class="Banner-title" id="disabled">Pages on this repository are disabled. Please contact your organization administrators</p></div></div>',
+    checks: [['#disabled', 'Pages on this repository are disabled. Please contact your organization administrators']]
+  },
+  {
+    name: 'Organizationのリポジトリのコード品質の設定', url: `${REPO}/settings/code-quality`,
+    body: `<p class="description__lBMNXq"><span hidden></span>Ensure your codebases are reliable, maintainable, and efficient by proactively scanning for best practices, reducing bugs, improving readability, and enabling easier testing, collaboration, and scalability. Enabling this feature will incur charges in<!-- --> <a class="prc-Link-Link-9ZwDx" id="minutes" href="https://docs.github.com/x">action minutes.</a><br><br><span class="d-block mt-1 text-small" id="cannot">Code Quality cannot currently be enabled for this repository.<!-- --> <a class="prc-Link-Link-9ZwDx" href="https://docs.github.com/y">Learn more</a></span></p>
+      <div class="color-fg-muted FAQContent__pfa5Bu" id="scan">GitHub will perform a point-in-time scan of the default branch of the repository, reporting back code quality findings and suggestions to developers. It will also proactively start scanning pull requests for code quality issues.<!-- --> <span id="opened">A pull request will also be opened to merge an AI-generated workflow YAML file that is needed to enable code coverage analysis.</span></div>
+      <div class="color-fg-muted FAQContent__pfa5Bu" id="ai">Along with standard findings that are detected using the default CodeQL query suite, Code Quality also uses AI to detect additional findings, labeled as AI findings.<span id="coverage"> <!-- -->Additionally, to enable code coverage analysis, a workflow YAML file is generated using AI that will need to be reviewed and merged manually from the pull request that is opened.</span></div>
+      <div class="color-fg-muted FAQContent__pfa5Bu" id="rules">We will support quality rules and languages found in this<!-- --> <a class="prc-Link-Link-9ZwDx" href="https://github.com/github/codeql">open source repository</a>. The languages supported with CodeQL for standard findings are: C#, Java, JavaScript/TypeScript, Python, Ruby, and Go. Other languages may be scanned with AI, but will not generate standard findings with CodeQL.</div>`,
+    checks: [['#minutes', 'action minutes.'], ['#cannot', 'Code Quality cannot currently be enabled for this repository. <a>Learn more</a>'],
+      ['#opened', 'A pull request will also be opened to merge an AI-generated workflow YAML file that is needed to enable code coverage analysis.'],
+      ['#coverage', 'Additionally, to enable code coverage analysis, a workflow YAML file is generated using AI that will need to be reviewed and merged manually from the pull request that is opened.'],
+      ['#rules', 'We will support quality rules and languages found in this <a>open source repository</a>. The languages supported with CodeQL for standard findings are: C#, Java, JavaScript/TypeScript, Python, Ruby, and Go. Other languages may be scanned with AI, but will not generate standard findings with CodeQL.']],
+    extra: (dict) => {
+      for (const [selector, key] of [
+        ['p', 'Ensure your codebases are reliable, maintainable, and efficient by proactively scanning for best practices, reducing bugs, improving readability, and enabling easier testing, collaboration, and scalability. Enabling this feature will incur charges in'],
+        ['#scan', 'GitHub will perform a point-in-time scan of the default branch of the repository, reporting back code quality findings and suggestions to developers. It will also proactively start scanning pull requests for code quality issues.'],
+        ['#ai', 'Along with standard findings that are detected using the default CodeQL query suite, Code Quality also uses AI to detect additional findings, labeled as AI findings.']
+      ]) assert.ok(flat(page.text(selector)).startsWith(flat(dict[key])), page.text(selector));
+    }
+  },
+  ...['Star', 'default'].map((owner) => ({
+    name: `Organizationが無効にしているデプロイキー（${owner}）`, url: `${REPO}/settings/keys`,
+    body: `<div class="Banner"><p class="Banner-title" id="policy"> Some settings on this page can't be changed because of a <b>${owner}</b> policy. We recommend using <a class="Link--inTextBlock" href="https://docs.github.com/x">GitHub Apps</a> instead for fine grained control over repositories and <a class="Link--inTextBlock" href="https://docs.github.com/y">enhanced security</a>. </p></div>
+      <div class="Subhead"><h2 class="Subhead-heading">Deploy keys</h2><div class="Subhead-actions"><div class="d-flex flex-items-center color-fg-muted" id="disabled"><svg></svg> Disabled by ${owner} </div></div></div>`,
+    checks: [['#policy', "Some settings on this page can't be changed because of a <b>{owner}</b> policy. We recommend using <a>GitHub Apps</a> instead for fine grained control over repositories and <a>enhanced security</a>.", { owner }], ['#disabled', 'Disabled by {owner}', { owner }]]
+  })),
+  {
+    name: 'OrganizationのWebhookにも送信されるリポジトリ', url: `${REPO}/settings/hooks`,
+    body: '<p id="also"> We will also send events from this repository to your <a class="Link--inTextBlock" href="/organizations/octo-org/settings/hooks">organization webhooks</a>. </p>',
+    checks: [['#also', 'We will also send events from this repository to your <a>organization webhooks</a>.']]
+  },
+  ...['secrets', 'variables'].flatMap((kind) => [
+    `Organization ${kind} can only be used by public repositories on your plan. If you would like to use organization ${kind} in a private repository, you will need to upgrade your plan.`,
+    `There are no organization ${kind} available to this repository.`
+  ].map((message) => {
+    const texts = [`Environment ${kind}`, `Repository ${kind}`, `Organization ${kind}`];
+    const buttons = [`Manage environment ${kind}`, `New repository ${kind.slice(0, -1)}`, `Manage organization ${kind}`];
+    return {
+      name: `Organizationのリポジトリの${kind}（${message.slice(0, 20)}）`, url: `${REPO}/settings/${kind}/actions`,
+      body: `<react-app class="loaded">${texts.map((text, i) => `<div><h2 class="tableHeading__b3e2hW" id="heading${i}">${text}</h2><a class="prc-Button-ButtonBase-9n-Xk" href="/x/y/settings"><span class="prc-Button-ButtonContent-Iohp5"><span class="prc-Button-Label-FWkx3" id="button${i}">${buttons[i]}</span></span></a></div>`).join('')}
+        <span class="emptyMessage__1F6cno" id="message">${message}</span><table><tbody><tr><td><code id="name">STAR</code></td></tr></tbody></table></react-app>`,
+      checks: [...texts.map((text, i) => [`#heading${i}`, text]), ...buttons.map((text, i) => [`#button${i}`, text]), ['#message', message]], keeps: [['#name', 'STAR']]
+    };
+  })),
+  // 開発者名は、リンク先のユーザー名と表記が違っても訳さない
+  ...['/Star', '/star', '/octo-org', 'https://example.com/'].map((href) => ({
+    name: `リポジトリのGitHub App（${href}）`, url: `${REPO}/settings/installations`,
+    body: `<ul><li class="Box-row d-flex"><div class="flex-auto"><strong id="app">Projects</strong><div class="text-small color-fg-subtle" id="developed"> Developed by <a class="Link--inTextBlock" id="developer" href="${href}">Star</a> </div></div></li></ul>`,
+    keeps: [['#app', 'Projects'], ['#developer', 'Star']],
+    extra: (dict) => assert.equal(flat(page.text('#developed')), flat(`${dict['Developed by']}Star`))
+  })),
+  {
+    name: '設定のサイドバーの「Dashboard」', url: `${REPO}/settings`,
+    body: `<ul>${['/octo-org/demo/settings/rules/dashboard', '/octo-org/demo/settings/rules/dashboard/', '/octo-org/demo/settings/rules/dashboard?q=1', `${REPO}/settings/rules/dashboard#x`,
+        '/rules/dashboard', 'https://example.org/rules/dashboard', 'https://example.org/octo-org/demo/settings/rules/dashboard', '/octo-org/demo/tree/main/settings/rules/dashboard', 'https://['
+      ].map((href, i) => `<li><a class="ActionListContent" href="${href}"><span class="ActionListItem-label" id="link${i}">Dashboard</span></a></li>`).join('')}</ul>`,
+    checks: [0, 1, 2, 3].map((i) => [`#link${i}`, 'Dashboard']), keeps: [4, 5, 6, 7, 8].map((i) => [`#link${i}`, 'Dashboard'])
   },
   {
     name: '無料プランのプライベートリポジトリの設定（一般）', url: `${REPO}/settings`,

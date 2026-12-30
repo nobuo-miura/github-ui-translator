@@ -178,6 +178,10 @@
   const COPILOT_RUNNER_TYPE_PATH = /^\/[^/]+\/[^/]+\/settings\/copilot\/runner_type$/;
   const COPILOT_AGENT_PATH = /^\/[^/]+\/[^/]+\/settings\/copilot\/coding_agent$/;
   const COPILOT_AGENT_TITLE_SELECTOR = 'h3[id^="toggle-"] > span';
+  // 「<span>Enabled</span> <span>by your organization</span>」。Organizationが決めている設定の、トグルの代わりの表示
+  const COPILOT_AGENT_STATUS_SELECTOR = '.blockControl > span.d-flex > span';
+  // Reactがリンクの中を「Learn more about 」と「Copilot in the cloud」の別々のテキストノードに分ける
+  const COPILOT_AGENT_LEARN_SELECTOR = 'p.mb-0 > a';
 
   // Organizationのランナーグループの一覧と、一覧の見出し（「Group」「Runners」）
   const RUNNER_GROUPS_PATH = /^\/organizations\/[^/]+\/settings\/actions\/runner-groups$/;
@@ -187,6 +191,13 @@
   const RUNNER_GROUPS_HEADER_SELECTOR = '.Box-header > :is(.flex-1, .col-2)';
 
   // インストール済みのGitHub Appの設定画面（個人・Organization）
+  // リポジトリのデプロイキーを、Organizationが無効にしているときの表示
+  const DEPLOY_KEYS_PATH = /^\/[^/]+\/[^/]+\/settings\/keys$/;
+  const DEPLOY_KEYS_DISABLED_SELECTOR = '.Subhead-actions > .color-fg-muted';
+  // リポジトリのGitHub Appの一覧の、アプリ名と「Developed by <開発者>」。隣の要素が後から描画されても変わらないように、
+  // 行の中の位置だけで指定する
+  const REPOSITORY_APP_NAME_SELECTOR = '.Box-row > .flex-auto > strong';
+  const REPOSITORY_APP_DEVELOPER_SELECTOR = '.Box-row > .flex-auto > .text-small.color-fg-subtle';
   const INSTALLATION_PATH = /^(\/organizations\/[^/]+)?\/settings\/installations\/\d+$/;
   // アプリとトークンの権限の行（"<strong>Read</strong> and <strong>write</strong> access to actions, checks, and code"）
   const PERMISSION_ROW_PATH = /^(\/organizations\/[^/]+)?\/settings\/(installations|personal-access-tokens)\/\d+$/;
@@ -342,6 +353,8 @@
     '.integrations-repository-picker .mini-repo-list-item',
     // アプリの設定画面の同じ欄は別の部品で、候補は<button role="menuitem">になる。名前の下に説明（.repo-desc）が付く
     '.integrations-repository-picker .select-menu-list .select-menu-item',
+    // 絞り込みの入力欄に重ねて、入力した条件を色分けして表示する部分。訳すと、下にある入力欄の文字とずれる
+    '.styled-input-container',
     // IssueとPRの一覧の各行の、作成者の名前のボタン（クリックで絞り込む）
     `[data-testid="timestamp-container"] button${localClass('filterLink')}`,
     '.markdown-body',
@@ -1062,7 +1075,7 @@
         `${moduleClass('SidebarAbout', 'noDescription')} > span`,
         'ul.list-style-none.flex-shrink-0 > li [class*="TooltipV2-Tooltip"]',
         // 空のリポジトリに出るセットアップの案内。コマンド（code）とクローン用のURL（input）は対象にしない
-        '[class*="OnboardingPrompts"] :is(h3, p, a[class*="prc-Button-ButtonBase"])',
+        '[class*="OnboardingPrompts"] :is(h3, p, [class*="prc-Button-ButtonBase"])',
         '[class*="QuickSetupBox"] a[class*="prc-Button-ButtonBase"]',
         moduleClass('QuickSetupBox', 'Title'),
         moduleClass('QuickSetupBox', 'Intro'),
@@ -1254,7 +1267,18 @@
     // リポジトリSettingsの、空のときの案内とページ冒頭の説明。いずれも固定文言で、ユーザーが付けた名前は入らない。
     // プルリクエスト・Actionsのポリシー（ポリシー名は別の要素のリンク）
     { pattern: /^\/[^/]+\/[^/]+\/settings\/(pull-requests|actions\/rules)$/, selectors: ['p.color-fg-muted'] },
-    { pattern: /^\/[^/]+\/[^/]+\/settings\/actions\/rules\/insights$/, selectors: ['h1 + span.color-fg-muted'] },
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/(actions\/)?rules\/insights$/, selectors: ['h1 + span.color-fg-muted'] },
+    // ルールセットのダッシュボード。絞り込みの問題の見出し、グラフの説明とボタンのツールチップ、評価の件数の見出しと単位。
+    // 実行者の名前が入るグラフの中と、絞り込みの条件は対象にしない
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/rules\/dashboard$/,
+      selectors: [
+        '[class*="BannerTitle"] > span', '[class*="ChartCardDescriptionText"]', '[class*="ChartCardActionsContainer"] > [class*="TooltipV2-Tooltip"]',
+        `${localClass('MetricCard')} > ${localClass('Title')}`, `${localClass('MetricCard')} ${localClass('TimeSpan')}`
+      ]
+    },
+    // リポジトリのカスタムプロパティの値の設定。冒頭の説明。プロパティの行は除外リスト側で保護する
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/custom-properties$/, selectors: [`p${localClass('subtitleText')}`] },
     // ルールセットをすすめる案内、保護されたタグの案内の見出し
     { pattern: /^\/[^/]+\/[^/]+\/settings\/branches$/, selectors: ['.BannerDescription'] },
     { pattern: /^\/[^/]+\/[^/]+\/settings\/tag_protection$/, selectors: [localClass('titleText')] },
@@ -1263,12 +1287,14 @@
       pattern: /^\/[^/]+\/[^/]+\/settings\/actions\/oidc-configuration$/,
       selectors: [localClass('subtitleText'), localClass('snippetLabel'), localClass('snippetCaption'), `${localClass('snippetRow')} [class*="TooltipV2-Tooltip"]`, '#custom-property-inclusions']
     },
+    // デプロイキーをOrganizationが無効にしているときの、追加ボタンの代わりの表示
+    { pattern: DEPLOY_KEYS_PATH, selectors: [DEPLOY_KEYS_DISABLED_SELECTOR] },
     // Webhookの一覧の、対象のイベント（「all events」）。Payload URLは別の要素
     { pattern: /^\/[^/]+\/[^/]+\/settings\/hooks$/, selectors: ['em.description > span'] },
     { pattern: /^\/[^/]+\/[^/]+\/settings\/codespaces$/, selectors: ['.Box-body.text-center p'] },
     // シークレットと変数が1つもないときの案内
     { pattern: /^\/[^/]+\/[^/]+\/settings\/(secrets|variables)\/[a-z]+$/, selectors: ['p', localClass('emptyMessage')] },
-    { pattern: /^\/[^/]+\/[^/]+\/settings\/installations$/, selectors: ['.Subhead-description'] },
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/installations$/, selectors: ['.Subhead-description', REPOSITORY_APP_DEVELOPER_SELECTOR] },
     // 依存関係グラフなどを一緒に有効にすることの確認と、ランナーの種類の変更ボタンのツールチップ
     {
       pattern: /^\/[^/]+\/[^/]+\/settings\/security_analysis$/,
@@ -1278,7 +1304,7 @@
     // メニューボタンのツールチップ。ルールセット名は別の要素（リンク）にあり、対象にしない
     {
       pattern: /^\/[^/]+\/[^/]+\/settings\/rules$/,
-      selectors: ['p.color-fg-muted', 'li.Box-row .text-small.color-fg-muted > span', 'li.Box-row button + [class*="TooltipV2-Tooltip"]']
+      selectors: ['p.color-fg-muted', '.d-flex.my-2 > div.color-fg-muted', 'li.Box-row .text-small.color-fg-muted > span', 'li.Box-row button + [class*="TooltipV2-Tooltip"]']
     },
     // ルールセット作成画面の見出し（「New branch ruleset」等）。編集画面では同じ位置に
     // ルールセット名が入るため、作成画面だけで許可する
@@ -1298,7 +1324,7 @@
     // Organizationでは、Enterpriseが決めた上限の説明がReact製のFormControl.Captionで表示される
     {
       pattern: /^\/[^/]+\/[^/]+\/settings\/actions$/,
-      selectors: ['p', '.FormControl-caption', '.form-group > .d-flex > span', '[class*="FormControl-Caption"]']
+      selectors: ['p', 'p > span', '.FormControl-caption', '.form-group > .d-flex > span', '[class*="FormControl-Caption"]']
     },
     // OrganizationのActionsの設定。選択メニューの項目の説明と、カスタムイメージの入力欄の単位（「versions」「days」）
     {
@@ -1753,7 +1779,9 @@
         '[class*="ToggleSwitch-StatusText"]'
       ]
     },
-    { pattern: COPILOT_AGENT_PATH, selectors: [COPILOT_AGENT_TITLE_SELECTOR] },
+    { pattern: COPILOT_AGENT_PATH, selectors: [COPILOT_AGENT_TITLE_SELECTOR, COPILOT_AGENT_STATUS_SELECTOR] },
+    // Organizationが無効にしている設定の「Disabled by your organization. Manage this in …」
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/copilot\/code_review$/, selectors: ['.descriptionBox span.d-flex > span'] },
     // Copilotのインターネットアクセスのカスタム許可リスト。追加したルール（URL）の行は対象にしない
     { pattern: /^\/[^/]+\/[^/]+\/settings\/copilot\/internet_access\/allowlist$/, selectors: ['p', 'p > span'] },
     // リポジトリSettingsの一覧系画面（Branches、Runners・Runner追加、Webhook一覧、
@@ -1823,11 +1851,18 @@
     // Organization Settings > 高度なセキュリティ（security_products）の未契約バナー。
     // PrimerのBanner.Descriptionという素の<div>で実装されている
     { pattern: /^\/organizations\/[^/]+\/settings\/security_products$/, selectors: ['[data-component="Banner.Description"]'] },
-    // Organization Settings > Code quality。FAQアコーディオンの質問と回答（React製、末尾はハッシュ）。
+    // リポジトリとOrganizationのSettings > Code quality。FAQアコーディオンの質問と回答（React製、末尾はハッシュ）。
     // クラス名は「CodeQualitySettingsFaq-module__<name>__<hash>」から「accordion__<hash>」
     // 「FAQContent__<hash>」の形式に変わったため、新旧の両方を指定する。部品の名前だけの指定は、
     // 「CodeQualitySettingsFaq-module_<hash>_<name>」にも一致する
-    { pattern: /^\/organizations\/[^/]+\/settings\/code-quality$/, selectors: ['[class*="CodeQualitySettingsFaq-module_"]', localClass('accordion'), localClass('FAQContent')] },
+    // Organizationのリポジトリでは、冒頭の説明の後ろと、回答の後半が別の<span>に入る
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/code-quality$/,
+      selectors: [
+        '[class*="CodeQualitySettingsFaq-module_"]', localClass('accordion'), localClass('FAQContent'), `${localClass('FAQContent')} > span`,
+        `p${localClass('description')}`, `p${localClass('description')} > span`
+      ]
+    },
     // Tag protection（非推奨化の案内バナー）。BranchesのバナーはReact製GrowthBannerの
     // <p>だが、この画面では同じバナーの本文が素の<span>に入っているため、バナー本文の
     // コンテナだけを許可する（末尾はビルドごとに変わるハッシュ）。クラス名は
@@ -2031,6 +2066,8 @@
     { pattern: /^\/organizations\/[^/]+\/settings\/actions\/oidc-configuration$/, selectors: [`[role="dialog"] li${localClass('item')}`] },
     // ランナーグループの詳細の見出しのグループ名（作成画面の同じ場所は「New Runner Group」なので、詳細に限る）
     { pattern: /^\/organizations\/[^/]+\/settings\/actions\/runner-groups\/\d+$/, selectors: ['h2.Subhead-heading > .css-truncate-target'] },
+    // リポジトリのGitHub Appの一覧のアプリ名と、開発者へのリンク。開発者名の表記は、リンク先のユーザー名と違うことがある
+    { pattern: /^\/[^/]+\/[^/]+\/settings\/installations$/, selectors: [REPOSITORY_APP_NAME_SELECTOR, `${REPOSITORY_APP_DEVELOPER_SELECTOR} > a`] },
     // インストール済みのGitHub Appの設定画面の、アプリ名の見出しと、開発者・Webサイトへのリンク
     { pattern: INSTALLATION_PATH, selectors: ['h2.f2', '.text-small > span.tmp-mr-3 > a'] },
     // Organizationの個人アクセストークンの一覧と詳細のトークン名・ユーザー名と、絞り込みの候補のユーザー名・リポジトリ名。
@@ -2072,11 +2109,11 @@
         '[data-testid="filtered-action-list"] [role="option"]'
       ]
     },
-    // カスタムプロパティの一覧・値設定画面（/settings/custom-properties、「Set properties on <repo>」）。
+    // カスタムプロパティの一覧・値設定画面（/settings/custom-properties、「Set properties on <repo>」。リポジトリ・Organization）。
     // 選択式プロパティの値を選ぶSelectPanelの候補はproperty-rowの外（Portal）に描画され、
     // 行ごとの除外が届かないため、候補行を別途除外する。候補はユーザーが定義した選択肢
     {
-      pattern: /^\/organizations\/[^/]+\/settings\/custom-properties$/,
+      pattern: /^\/[^/]+\/[^/]+\/settings\/custom-properties$/,
       selectors: ['[data-testid="filtered-action-list"] [role="option"]']
     },
     // チーム設定のコードレビュー画面。「Never assign certain team members」のメニューに
@@ -3279,7 +3316,7 @@
       // トークンの詳細の権限の行（「<span>Read</span> access to code」）
       (PERMISSION_ROW_PATH.test(currentPath()) && el.matches(`${PERMISSION_ROW_SELECTOR} > span.text-bold`)) ||
       (COPILOT_RUNNER_TYPE_PATH.test(currentPath()) && el.matches('p > span')) ||
-      (COPILOT_AGENT_PATH.test(currentPath()) && el.matches(`${COPILOT_AGENT_TITLE_SELECTOR} > span`))));
+      (COPILOT_AGENT_PATH.test(currentPath()) && el.matches(`${COPILOT_AGENT_TITLE_SELECTOR} > span, ${COPILOT_AGENT_STATUS_SELECTOR} > span`))));
   }
 
   // 表示切り替え用のクラスが外れた後も、個別訳の除外・解除に追従する
@@ -3325,14 +3362,24 @@
     return linkedName === name || linkedName === [...mixedTextNodes(link)].map(originalText).join('').trim();
   }
 
-  // リンク先が /<名前> のとき、その名前を返す（/marketplaceのような固定のページも含む）。それ以外はnull
-  function profileNameOf(link) {
+  // 同じサイトへのリンクの、末尾のスラッシュ・クエリ・ハッシュを除いたパス。ほかのサイトや、URLとして正しくないときはnull
+  function sameOriginPathOf(link) {
     try {
       const url = new URL(link.getAttribute('href'), location.href);
-      return url.origin === location.origin ? trimTrailingSlash(url.pathname).match(/^\/([^/]+)$/)?.[1] ?? null : null;
+      return url.origin === location.origin ? trimTrailingSlash(url.pathname) : null;
     } catch {
       return null;
     }
+  }
+
+  // リンク先が /<名前> のとき、その名前を返す（/marketplaceのような固定のページも含む）。それ以外はnull
+  function profileNameOf(link) {
+    return sameOriginPathOf(link)?.match(/^\/([^/]+)$/)?.[1] ?? null;
+  }
+
+  // 設定のルールセットのダッシュボード（/<owner>/<repo>/settings/rules/dashboard）へのリンクの中か
+  function isRulesDashboardLink(el) {
+    return /^\/[^/]+\/[^/]+\/settings\/rules\/dashboard$/.test(sameOriginPathOf(el.closest('a[href]')) ?? '');
   }
 
   // 個別に訳したテキストを原文に戻す。戻したあとは訳さない場所なので再翻訳されない。
@@ -3440,10 +3487,10 @@
         // Reactは、ブランチの案内のリンクの中を「23 commits」と「 ahead of」に分ける。間に空白だけのノードが入っても
         // 語がつながらないように、順番どおりにすべてつなぎ、訳文は最初のノードにまとめる
         const rest = [];
-        const isBranchPart = child.matches(BRANCH_SENTENCE_PART_SELECTOR);
+        const isSplitPart = child.matches(BRANCH_SENTENCE_PART_SELECTOR) || (COPILOT_AGENT_PATH.test(currentPath()) && child.matches(COPILOT_AGENT_LEARN_SELECTOR));
         let label;
         for (const node of mixedTextNodes(child)) {
-          if (label && isBranchPart) {
+          if (label && isSplitPart) {
             rest.push(node);
           } else if (node.nodeValue.trim()) {
             if (label) return;
@@ -3662,7 +3709,7 @@
   // 変数入りのキーを今の画面で使ってよいか
   function canUseVariableKey(source) {
     // 「{count} issues」のような履歴用のキーは、イシューの履歴の行の中でだけ使う（findIssueTimelineKey）
-    if (ISSUE_TIMELINE_KEYS.has(source) || RELEASE_PEOPLE_KEYS.includes(source) || TEAM_PROJECTS_TITLE_KEYS.includes(source) || DELETED_REPOSITORY_USER_KEYS.includes(source) || DATE_PICKER_TITLE_KEYS.includes(source)) return false;
+    if (ISSUE_TIMELINE_KEYS.has(source) || RELEASE_PEOPLE_KEYS.includes(source) || TEAM_PROJECTS_TITLE_KEYS.includes(source) || DEPLOY_KEYS_DISABLED_KEYS.includes(source) || DELETED_REPOSITORY_USER_KEYS.includes(source) || DATE_PICKER_TITLE_KEYS.includes(source)) return false;
     // 番号付きの変数（{app2}）も同じ制限にする。両方を含むキーは、両方の条件を満たす画面でだけ使う
     if (/\{app[2-9]?\}/.test(source) && !APP_SETTINGS_PATH.test(currentPath()) && !INSTALLATION_PATH.test(currentPath())) return false;
     if (/\{team[2-9]?\}/.test(source) && !TEAM_PATH.test(currentPath())) return false;
@@ -3710,6 +3757,9 @@
   // 同じ文字になるので、名前のキーだけで引く
   const TEAM_ADD_REPOSITORY_SELECTOR = 'details-dialog, details-dialog .Box-title';
   const TEAM_ADD_REPOSITORY_KEYS = ['Add repository to {team}'];
+  // リポジトリSettings > Deploy keysの「Disabled by <Organization名>」。名前が「default」だと「Disabled by default」と
+  // 同じ文字になるので、名前のキーだけで引く
+  const DEPLOY_KEYS_DISABLED_KEYS = ['Disabled by {owner}'];
   // 削除済みリポジトリの「Deleted <日時> by <ユーザー名>」の後半。ほかの画面では「by」の訳が違うので、この場所でだけ使う
   const DELETED_REPOSITORY_USER_KEYS = ['by {user}'];
   const sameWords = (...words) => Object.fromEntries(words.map((word) => [word, word]));
@@ -3723,6 +3773,13 @@
   const DATE_PICKER_TITLE_SELECTOR = '[role="dialog"] > [class*="title"]';
   const DATE_PICKER_TITLE_KEYS = CALENDAR_WORDS.slice(0, 12).map((month) => `${month} {count}`);
   const PLACED_WORDS = [
+    // ルールセットのダッシュボードの、評価の件数の見出し。「評価」に性と数を合わせるので、ほかの画面の「Allowed」「Failed」と訳を分ける
+    {
+      pattern: /^\/[^/]+\/[^/]+\/settings\/rules\/dashboard$/, selector: `${localClass('MetricCard')} > ${localClass('Title')}`,
+      words: { Allowed: 'Allowed rule suites', Failed: 'Failed rule suites', Bypassed: 'Bypassed rule suites' }
+    },
+    // 設定のサイドバーの、ルールセットの下の「Dashboard」
+    { pattern: /\/settings(\/|$)/, selector: 'a[href]', when: isRulesDashboardLink, words: sameWords('Dashboard') },
     // チェックの状態。一覧を開くまでは、件数ではなく状態だけがボタンの説明になる。行の「Pending」はレビューの「Pending」と
     // 訳が違う言語がある
     { pattern: /^/, selector: `${CHECK_BADGE_SELECTOR}, ${CHECK_BADGE_TOOLTIP_SELECTOR}`, words: sameWords('success', 'pending', 'failure') },
@@ -3791,7 +3848,7 @@
     { pattern: PROFILE_PATH, selector: '.ContributionCalendar-label, .contribution-activity h3', words: sameWords(...CALENDAR_WORDS) }
   ];
   const PLACED_ONLY_KEYS = new Set([
-    'Deleted', 'Group', 'selected workflow', 'selected workflows', 'security scans', 'Tokens', 'Requests',
+    'Allowed rule suites', 'Failed rule suites', 'Bypassed rule suites', 'Dashboard', 'Deleted', 'Group', 'selected workflow', 'selected workflows', 'security scans', 'Tokens', 'Requests',
     'from', 'into', 'merged commit', 'reviewed', 'suggested changes', 'deleted the', 'branch', 'label', 'labels',
     'Role', 'Write role', 'success', 'pending', 'failure', 'Avatar', 'will be deleted', 'Added',
     'Commit', 'authored', 'authored and', 'Notes', 'Downloads', 'Immutable', 'If you have a bug or an idea, read the', 'contributing guidelines',
@@ -3989,6 +4046,7 @@
       TEAM_TABS_PATH.test(currentPath()) && el.closest(TEAM_PROJECTS_TITLE_SELECTOR) ? TEAM_PROJECTS_TITLE_KEYS :
       TEAM_TABS_PATH.test(currentPath()) && el.matches(TEAM_ADD_REPOSITORY_SELECTOR) ? TEAM_ADD_REPOSITORY_KEYS :
       DELETED_REPOSITORIES_PATH.test(currentPath()) && el.closest(DELETED_REPOSITORY_STATUS_SELECTOR) ? DELETED_REPOSITORY_USER_KEYS :
+      DEPLOY_KEYS_PATH.test(currentPath()) && el.matches(DEPLOY_KEYS_DISABLED_SELECTOR) ? DEPLOY_KEYS_DISABLED_KEYS :
       el.matches(DATE_PICKER_TITLE_SELECTOR) && isDatePickerMonth(el) ? DATE_PICKER_TITLE_KEYS : [];
     if (placedKeys.length) {
       const entries = Object.fromEntries(placedKeys.filter((name) => dict[name]).map((name) => [name, dict[name]]));
@@ -4753,12 +4811,15 @@
     function addPendingRoot(node) {
       const element = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
       if (!(element instanceof Element) || !element.isConnected) return;
-      if (isExcludedElement(element)) return;
+      // 名前を訳さないリンクでも、中のバッジなど固定の文言は訳す（isUserContentLink）。リンク自体が除外対象でも、
+      // その中だけを走査する。訳すかどうかは、translateAllが要素ごとに判定する
+      const isExcluded = isExcludedElement(element);
+      if (isExcluded && !isUserContentLink(element)) return;
 
       // 許可リスト要素の内側に追加された通常のspan等も拾うため、最も近い
       // 許可リスト祖先を走査起点にする。該当祖先がなければ追加された部分木だけを
       // 起点にし、内部にあるbutton等の許可リスト要素をtranslateAllで探索する。
-      const root = element.closest(getAllowlistSelector()) || element;
+      const root = (!isExcluded && element.closest(getAllowlistSelector())) || element;
 
       // 同じフレーム内で親子両方が変更された場合は、より外側の起点だけを残す。
       for (const pending of pendingRoots) {
@@ -4858,6 +4919,15 @@
         if (mutation.attributeName === 'data-confirm') {
           writtenAttributes.get(element)?.delete('data-confirm');
           if (element.hasAttribute('data-confirm') && element.matches(getAllowlistSelector())) {
+            addPendingRoot(element);
+          }
+          continue;
+        }
+        // リンクの文字は、リンク先によって訳すかどうかが決まる（イシューのタイトルなど）。リンク先だけが変わったときも引き直す。
+        // 文の中のリンクは文全体で訳しているので、queueRestoreでは戻らない
+        if (mutation.attributeName === 'href') {
+          if (element.localName === 'a') {
+            queueRestore(element);
             addPendingRoot(element);
           }
           continue;
@@ -5052,7 +5122,7 @@
       childList: true,
       subtree: true,
       characterData: true,
-      attributeFilter: ['class', 'data-confirm', 'data-content', 'data-text']
+      attributeFilter: ['class', 'data-confirm', 'data-content', 'data-text', 'href']
     });
 
     // 初回やリロードの取り消し後に、監視を始めていないhydration待ちパーシャルも拾う

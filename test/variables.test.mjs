@@ -1887,6 +1887,93 @@ describe('件数や名前を含む一覧・ボタン・設定の文', () => {
     }
   });
 
+  it('リポジトリのGitHub Appの一覧は、アプリ名と開発者がどの順で描画されても、名前を訳さない', async () => {
+    const dict = bundled('ja');
+    const name = '<strong id="app">Projects</strong>';
+    const developer = '<div class="text-small color-fg-subtle" id="developed"> Developed by <a class="Link--inTextBlock" id="developer" href="/octo-org">Star</a> </div>';
+    for (const [first, second, position] of [[name, developer, 'beforeend'], [developer, name, 'afterbegin'], ['', name + developer, 'beforeend']]) {
+      page = await loadPage({
+        url: `${REPO}/settings/installations`, dict, settings: { language: 'ja' },
+        body: `<ul><li class="Box-row d-flex"><div class="flex-auto" id="cell">${first}</div></li></ul>`
+      });
+      const check = (step) => {
+        if (page.document.querySelector('#app')) assert.equal(page.text('#app'), 'Projects', step);
+        if (page.document.querySelector('#developed')) assert.equal(flat(page.text('#developed')), flat(`${dict['Developed by']}Star`), step);
+      };
+      check('最初');
+      page.document.querySelector('#cell').insertAdjacentHTML(position, second);
+      await page.settle();
+      check('追加した後');
+      page.document.querySelector('#developed').remove();
+      await page.settle();
+      check('開発者を消した後');
+      page.close();
+    }
+  });
+
+  it('リンク先だけが変わったときも、訳すかどうかを決め直す', async () => {
+    const dict = bundled('ja');
+    for (const [text, kept, translated] of [
+      // 設定のサイドバーの「Dashboard」と、イシューへのリンク（タイトルなので訳さない）
+      ['Dashboard', 'https://example.org/rules/dashboard', '/octo-org/demo/settings/rules/dashboard'],
+      ['Releases', '/octo-org/demo/issues/1', '/octo-org/demo/releases']
+    ]) {
+      page = await loadPage({
+        url: `${REPO}/settings`, dict, settings: { language: 'ja' },
+        body: `<ul><li><a class="ActionListContent" id="link" href="${kept}"><span class="ActionListItem-label" id="label">${text}</span></a></li></ul>`
+      });
+      assert.equal(page.text('#label'), text);
+      for (const [href, expected] of [[translated, dict[text]], [`${translated}?q=1`, dict[text]], [kept, text], [translated, dict[text]], [kept, text]]) {
+        page.document.querySelector('#link').setAttribute('href', href);
+        await page.settle();
+        assert.equal(page.text('#label'), expected, `${text} ${href}`);
+      }
+      page.close();
+    }
+  });
+
+  it('名前を訳さないリンクの中の固定の文言は、リンク先が変わっても、リンクごと後から追加されても訳す', async () => {
+    const dict = bundled('ja');
+    for (const [path, href, moved, inner, translated, kept] of [
+      ['/issues/1', '/octo-org/demo/releases/tag/Latest', '/octo-org/demo/releases/tag/v2',
+        '<span id="name">Latest</span><span class="prc-Label-Label-x" id="fixed">Latest</span>', dict.Latest, 'Latest'],
+      ['/issues/1', '/octo-org/demo/milestone/2', '/octo-org/demo/milestone/3',
+        '<span id="name">Closed</span><div class="MilestoneDescription-module_x_subtle" id="fixed">Closed<!-- --> <relative-time>now</relative-time></div>', `${dict.Closed} now`, 'Closed'],
+      ['/pull/1', '/octo-org/demo/pull/1/artifacts/2', '/octo-org/demo/pull/1/artifacts/3',
+        '<span id="name">Outdated</span><span class="prc-Label-Label-x" id="fixed">Current commit</span>', dict['Current commit'], 'Outdated']
+    ]) {
+      const html = `<a class="LinkedPullRequests-module_x_ReleaseLink" id="link" href="${href}">${inner}</a>`;
+      for (const isAdded of [false, true]) {
+        page = await loadPage({ url: REPO + path, dict, settings: { language: 'ja' }, body: `<section id="box">${isAdded ? '' : html}</section>` });
+        if (isAdded) {
+          page.document.querySelector('#box').insertAdjacentHTML('beforeend', html);
+          await page.settle();
+        }
+        for (const next of [null, `${href}?q=1`, moved, href]) {
+          if (next) page.document.querySelector('#link').setAttribute('href', next);
+          await page.settle();
+          assert.equal(page.text('#fixed'), translated, `${isAdded ? '追加' : '最初から'} ${next}`);
+          assert.equal(page.text('#name'), kept, `${isAdded ? '追加' : '最初から'} ${next}`);
+        }
+        page.close();
+      }
+    }
+  });
+
+  it('文の中のリンクは、リンク先だけが変わっても、文全体の訳のまま表示する', async () => {
+    const dict = bundled('ja');
+    const key = 'We will also send events from this repository to your <a>organization webhooks</a>.';
+    page = await loadPage({
+      url: `${REPO}/settings/hooks`, dict, settings: { language: 'ja' },
+      body: '<p id="also">We will also send events from this repository to your <a id="link" href="/organizations/octo-org/settings/hooks">organization webhooks</a>.</p>'
+    });
+    for (const href of ['/organizations/octo-org/settings/hooks?page=2', '/octo-org/Star', 'https://docs.github.com/x']) {
+      page.document.querySelector('#link').setAttribute('href', href);
+      await page.settle();
+      assert.equal(page.text('#also'), stripTags(dict[key]), href);
+    }
+  });
+
   it('SVGの中のリンクや、URLとして正しくないリンクがあっても、翻訳が止まらない', async () => {
     const dict = bundled('ja');
     page = await loadPage({
