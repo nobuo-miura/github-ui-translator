@@ -193,6 +193,58 @@ describe('ページへのユーザー辞書の適用', () => {
   });
 });
 
+// 除外の一覧と一緒に読み込んだ全項目から取り出し、読み込みを1回で済ませる（content.jsのloadDictionary）
+describe('ユーザー辞書の読み込み', () => {
+  let page;
+  afterEach(() => page?.close());
+
+  const BODY = '<nav><a id="code" href="/octo/repo">Code</a></nav>';
+  const EXCLUSION = 'exclude:page:/octo/repo';
+  const load = (options) => loadPage({ url: REPO_URL, dict: DICT, body: BODY, ...options, settings: { language: 'ja', ...options.settings } });
+
+  it('ページを開いたときは、全項目を1回だけ読み込む', async () => {
+    page = await load({ settings: ud('ja', { Code: { t: 'ソース' } }) });
+    assert.equal(page.text('#code'), 'ソース');
+    assert.equal(page.allItemReads, 1);
+  });
+
+  it('ほかの言語の訳や、形式の正しくない項目は使わない', async () => {
+    page = await load({ settings: { ...ud('de', { Code: { t: 'Quelltext' } }), ...ud('ja', { Code: 'ソース' }) } });
+    assert.equal(page.text('#code'), 'コード');
+  });
+
+  it('除外したページをあとで解除したら、そのときの訳を読み込む', async () => {
+    page = await load({ settings: { ...ud('ja', { Code: { t: '古い訳' } }), [EXCLUSION]: { at: '2026-01-01T00:00:00.000Z' } } });
+    assert.equal(page.text('#code'), 'Code');
+    Object.assign(page.store, ud('ja', { Code: { t: '新しい訳' } }));
+    delete page.store[EXCLUSION];
+    page.fireStorageChange({ [EXCLUSION]: { oldValue: {} } });
+    await page.settle();
+    assert.equal(page.text('#code'), '新しい訳');
+  });
+
+  it('同梱辞書を読み込んでいる間に訳が編集されたら、編集後の訳を使う', async () => {
+    let answerDictionary;
+    page = await load({
+      settings: ud('ja', { Code: { t: '古い訳' } }),
+      fetchImpl: () => new Promise((resolve) => {
+        answerDictionary = () => resolve({ ok: true, text: async () => JSON.stringify({ translations: DICT }) });
+      })
+    });
+    const [[key, newValue]] = Object.entries(ud('ja', { Code: { t: '新しい訳' } }));
+    page.store[key] = newValue;
+    page.fireStorageChange({ [key]: { newValue } });
+    answerDictionary();
+    await page.settle();
+    assert.equal(page.text('#code'), '新しい訳');
+  });
+
+  it('除外の一覧を読み込めなかったら、ユーザー辞書だけで読み込み直す', async () => {
+    page = await load({ settings: ud('ja', { Code: { t: 'ソース' } }), failAllItemReads: 1 });
+    assert.equal(page.text('#code'), 'ソース');
+  });
+});
+
 describe('Alt+クリックでの訳の編集', () => {
   let page;
   afterEach(() => page?.close());

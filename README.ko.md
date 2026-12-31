@@ -137,7 +137,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ### 새 언어 추가
 
 1. 같은 형식으로 `dictionaries/<code>.json`(예: `dictionaries/en.json`)을 추가합니다.
-2. `languages.json`에 `{ "code": "<code>", "name": "<display name>" }`을 추가합니다. 팝업과 옵션 페이지는 모두 이 공통 목록을 불러옵니다.
+2. `languages.json`에 `{ "code": "<code>", "name": "<display name>" }`을 추가합니다. 팝업과 옵션 페이지는 모두 이 공통 목록을 불러옵니다. `shared.js`의 `BUNDLED_LANGUAGES`에도 같은 순서로 언어 코드를 추가합니다.
 3. `node scripts/validate.mjs`를 실행하여 사전 형식, 중복 키, 변수와 인라인 태그, 메타데이터, 포함된 사전 간 키 일치 여부, 자기 매핑, 번역 체인 및 수렴하지 않는 순환을 검사합니다.
 
 팝업, 옵션 페이지 및 확장 프로그램 메타데이터는 GitHub 번역 사전과 별도로 브라우저 확장의 `_locales` 메커니즘을 사용합니다. 확장 프로그램 자체 UI에도 새 언어를 추가하려면 `_locales/en/messages.json`과 동일한 메시지 키를 가진 `_locales/<code>/messages.json`도 추가하세요.

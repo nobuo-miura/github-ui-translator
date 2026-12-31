@@ -15,6 +15,12 @@ function dictionaryUrls() {
   return page.fetchedUrls.filter((url) => url.includes('/dictionaries/'));
 }
 
+// cloak.jsは、languages.jsonを読み込まずにshared.jsの一覧から言語を決める
+it('shared.jsの言語の一覧は、languages.jsonと同じ', async () => {
+  page = await loadPage({ url: REPO_URL, body: '' });
+  assert.deepEqual([...page.window.GitHubUITranslator.BUNDLED_LANGUAGES], CODES);
+});
+
 describe('resolveDefaultLanguage', () => {
   for (const [uiLanguage, expected] of [
     ['ja', 'ja'],

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { INLINE_TAG_PATTERN, missingTextTargets } from './inline-text.mjs';
 import { contributorErrors, hasProfileLink } from './contributors.mjs';
@@ -92,6 +93,14 @@ if (!manifest || !languageConfig) {
 const languages = languageConfig.languages;
 if (!Array.isArray(languages) || languages.length === 0) {
   errors.push('languages.json: languages must be a non-empty array');
+}
+
+// cloak.jsが初期言語を決めるのに使う一覧。ずれていると、その言語の利用者の画面で辞書の先読みが効かない
+const sharedContext = vm.createContext({});
+vm.runInContext(readText('shared.js'), sharedContext);
+const languageCodes = (Array.isArray(languages) ? languages : []).map((language) => language?.code).join(', ');
+if (sharedContext.GitHubUITranslator.BUNDLED_LANGUAGES.join(', ') !== languageCodes) {
+  errors.push(`shared.js: BUNDLED_LANGUAGES must list the same codes as languages.json in the same order: ${languageCodes}`);
 }
 
 const seenCodes = new Set();

@@ -27,6 +27,10 @@
     return data.languages;
   }
 
+  // 同梱辞書の言語コード。languages.jsonと同じ順で揃える（scripts/validate.mjsで検査）。
+  // ページの先頭で動くcloak.jsは、languages.jsonの読み込みを待つと辞書の先読みが間に合わないので、これで初期言語を決める
+  const BUNDLED_LANGUAGES = ['ja', 'zh-CN', 'zh-TW', 'es', 'de', 'pt-BR', 'ko', 'fr', 'ru', 'uk'];
+
   // ブラウザーの表示言語（"de"、"pt-BR"、"zh_CN"等）から、同梱辞書の言語コードを選ぶ。
   // 完全一致を優先し、中国語は文字体系・地域、それ以外は言語部分（"pt-PT" → "pt-BR"等）で選ぶ。
   // どれにも当てはまらなければnullを返し、翻訳しない（未対応の言語で別の言語に変わるのを防ぐ）
@@ -294,14 +298,22 @@
     });
   }
 
-  async function loadUserDictionary(language) {
+  function isUserDictKey(key) {
+    return key.startsWith(USER_DICT_PREFIX);
+  }
+
+  // chrome.storage.localの全項目から、その言語のユーザー辞書を取り出す
+  function userEntriesFromItems(items, language) {
     const prefix = userDictKeyPrefix(language);
-    const items = (await storageCall('get', null)) || {};
     const result = Object.create(null);
     for (const [key, entry] of Object.entries(items)) {
       if (key.startsWith(prefix) && isValidEntry(entry)) result[key.slice(prefix.length)] = entry;
     }
     return result;
+  }
+
+  async function loadUserDictionary(language) {
+    return userEntriesFromItems((await storageCall('get', null)) || {}, language);
   }
 
   /**
@@ -657,7 +669,24 @@
   // キーごとの最後の変更を読み込んだ値に重ねる。一覧と保存したidを同じ時点の値から判定できる
   function createExclusionLoader() {
     const pendingReads = new Set();
+    // itemsは除外だけ、storedは読み込んだ時点の全項目（ユーザー辞書など、ほかの設定を続けて使うとき用）
+    async function load() {
+      const changes = new Map();
+      pendingReads.add(changes);
+      try {
+        const stored = (await storageCall('get', null)) || {};
+        const items = Object.fromEntries(Object.entries(stored).filter(([key]) => isExclusionKey(key)));
+        for (const [key, value] of changes) {
+          if (value === undefined) delete items[key];
+          else items[key] = value;
+        }
+        return { items, stored };
+      } finally {
+        pendingReads.delete(changes);
+      }
+    }
     return {
+      load,
       recordChanges(changes) {
         for (const [key, change] of Object.entries(changes)) {
           if (!isExclusionKey(key)) continue;
@@ -665,19 +694,7 @@
         }
       },
       async loadItems() {
-        const changes = new Map();
-        pendingReads.add(changes);
-        try {
-          const stored = await storageCall('get', null);
-          const items = Object.fromEntries(Object.entries(stored || {}).filter(([key]) => isExclusionKey(key)));
-          for (const [key, value] of changes) {
-            if (value === undefined) delete items[key];
-            else items[key] = value;
-          }
-          return items;
-        } finally {
-          pendingReads.delete(changes);
-        }
+        return (await load()).items;
       }
     };
   }
@@ -741,6 +758,7 @@
   }
 
   globalThis.GitHubUITranslator = {
+    BUNDLED_LANGUAGES,
     DEFAULT_EXCLUSION_HOST,
     GHE_ALL_ORIGIN,
     GHE_RECHECK_KEY,
@@ -763,6 +781,7 @@
     isGheHost,
     isGheOrigin,
     isPathExcluded,
+    isUserDictKey,
     loadBundledDictionary,
     loadExclusionEntries,
     loadExclusions,
@@ -780,6 +799,7 @@
     stripJsonComments,
     updateUserEntry,
     userDictKeyPrefix,
+    userEntriesFromItems,
     validateNoCycle,
     validateTranslation
   };
