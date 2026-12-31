@@ -85,6 +85,25 @@ describe('変数入りのキーの絞り込み', () => {
     assert.deepEqual(missed, []);
   });
 
+  // 辞書全体から引くときは、文の最初と最後の文字でキーを絞り込む（shared.jsのvariableKeyCandidates）。
+  // キーを1つずつ、辞書の順に照合したときと同じキーが選ばれることを確かめる
+  it('最初と最後の文字で絞り込んでも、辞書の順で最初に一致するキーを使う', async () => {
+    page = await loadPage({ url: ADMIN_URL, body: '' });
+    const { findTranslation } = page.window.GitHubUITranslator;
+    const keys = Object.keys(bundled('ja')).filter((key) => /\{\w+\}/.test(key));
+    const all = Object.fromEntries(keys.map((key) => [key, '訳']));
+    const singles = keys.map((key) => ({ [key]: '訳' }));
+    const firstMatch = (text) => singles.map((dict) => findTranslation(dict, text)?.dictKey).find(Boolean) ?? null;
+    // どのキーの固定の語にもない文字で始まる・終わる文や、一致しない文も調べる
+    const texts = keys.map(sample).flatMap((text) => [text, `${text}。`, `絵${text}`, `😀 ${text} 😀`]);
+    const different = texts.filter((text) => (findTranslation(all, text)?.dictKey ?? null) !== firstMatch(text));
+    assert.deepEqual(different, []);
+    assert.equal(findTranslation(all, ' '), null);
+    // 同じ文に複数のキーが一致するとき
+    assert.equal(findTranslation({ '{user} joined': '1', '{repo} joined': '2' }, 'octocat joined').dictKey, '{user} joined');
+    assert.equal(findTranslation({ '{repo} joined': '2', '{user} joined': '1' }, 'octocat joined').dictKey, '{repo} joined');
+  });
+
   it('固定の語がないキーや、記号だけのキーにも一致する', async () => {
     page = await loadPage({ url: ADMIN_URL, body: '' });
     const { findTranslation } = page.window.GitHubUITranslator;

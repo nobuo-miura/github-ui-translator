@@ -1,7 +1,8 @@
 // 翻訳前の英語が一瞬見えるのを防ぐため、最初の翻訳が終わるまでページを見えなくする（document_startで実行）。
-// 見えなくする方法と時間の上限はcloak.cssにある。翻訳が終わるとcontent.jsが属性を外す
+// 見えなくする方法と時間の上限はcloak.cssにある。翻訳が終わるとcontent.jsが属性を外す。
+// 隠す時間を短くするため、content.jsより先に動くここで辞書を読み込み始める（preloadDictionary）
 (() => {
-  const { DEFAULT_EXCLUSION_HOST, exclusionsFromItems, getDefaultLanguage, isGheHost, isPathExcluded } = globalThis.GitHubUITranslator;
+  const { DEFAULT_EXCLUSION_HOST, exclusionsFromItems, getDefaultLanguage, isGheHost, isPathExcluded, loadBundledDictionary } = globalThis.GitHubUITranslator;
   // content.jsが翻訳しないホストでは何もしない（content.jsの先頭の判定と揃える）
   if (location.hostname !== DEFAULT_EXCLUSION_HOST &&
     (!isGheHost(location.hostname) || location.protocol !== 'https:' || location.port)) return;
@@ -10,16 +11,50 @@
   let revealed = false;
 
   // 設定の読み込みより先に呼ばれたら、そのあとも見えなくしない
+  function show() {
+    revealed = true;
+    document.documentElement?.removeAttribute(CLOAK_ATTRIBUTE);
+  }
+
+  // ==== 辞書の先読み ====
+  //
+  // content.jsはページの解析が終わってから動き、そのころはGitHubのスクリプトも動くので、そこから読み込むと待たされる。
+  // *.ghe.com では、辞書を読む前に権限の確認が必要なので先読みしない
+  let canPreload = location.hostname === DEFAULT_EXCLUSION_HOST;
+  // 先読みした辞書。{ language, dictionary: 辞書のPromise }
+  let preload = null;
+
+  // 失敗したらnullにし、content.jsが読み込み直す（エラーの出力もcontent.jsに任せる）
+  function preloadDictionary(language) {
+    if (canPreload) preload = { language, dictionary: loadBundledDictionary(language).catch(() => null) };
+  }
+
+  // 先読みを終え、それまでに先読みしたものを返す。以後は先読みせず、大きな辞書への参照も残さない
+  function endPreload() {
+    const ended = preload;
+    preload = null;
+    canPreload = false;
+    return ended;
+  }
+
+  // content.jsが使う
   globalThis.GitHubUITranslatorCloak = {
+    // 辞書を読み込むときに呼ぶ。先読みした辞書のPromiseを返す。先読みしていないか、言語が違えばnullを返す
+    takeDictionary(language) {
+      const ended = endPreload();
+      return ended?.language === language ? ended.dictionary : null;
+    },
+    // 最初の翻訳が終わったときと、翻訳せずに終わるときに呼ぶ。使わなかった辞書は捨てる
     reveal() {
-      revealed = true;
-      document.documentElement?.removeAttribute(CLOAK_ATTRIBUTE);
+      endPreload();
+      show();
     }
   };
 
-  // 時間切れで表示に戻ったら、属性も外す。残っていると、画面の切り替えでbodyが差し替わったときにまた隠れる
+  // 時間切れで表示に戻ったら、属性も外す。残っていると、画面の切り替えでbodyが差し替わったときにまた隠れる。
+  // content.jsがまだ動いていないこともあるので、先読みした辞書は捨てない
   document.addEventListener('animationend', (event) => {
-    if (event.animationName === 'github-ui-translator-cloak') globalThis.GitHubUITranslatorCloak.reveal();
+    if (event.animationName === 'github-ui-translator-cloak') show();
   });
 
   // ==== 隠している間の誤操作の防止 ====
@@ -89,11 +124,13 @@
         else resolve(result);
       });
     });
+    // 翻訳しないページは見えなくせず、辞書も読み込まない
+    if (items.enabled === false || isPathExcluded(location.pathname, exclusionsFromItems(items, location.hostname))) return;
+    const language = items.language || await getDefaultLanguage();
+    if (!language) return;
+    preloadDictionary(language);
     // ポップアップでオフにしているとき
     if (items.hideUntilTranslated === false) return;
-    // 翻訳しないページは見えなくしない
-    if (items.enabled === false || isPathExcluded(location.pathname, exclusionsFromItems(items, location.hostname))) return;
-    if (!items.language && !(await getDefaultLanguage())) return;
     // すでに英語が表示されていたら、いったん消えて見えるほうが目立つので何もしない
     if (revealed || performance.getEntriesByType('paint').length > 0) return;
     document.documentElement?.setAttribute(CLOAK_ATTRIBUTE, '');

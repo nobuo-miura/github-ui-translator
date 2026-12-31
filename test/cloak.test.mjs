@@ -241,6 +241,139 @@ describe('翻訳前の表示を隠す', () => {
   });
 });
 
+describe('辞書の先読み', () => {
+  let page;
+  afterEach(() => page?.close());
+
+  const load = (options) => loadPage({ url: URL, dict: DICT, body: BODY, cloak: {}, settings: { language: 'ja' }, ...options });
+  const dictionaryUrl = (language) => `chrome-extension://test/dictionaries/${language}.json`;
+  const isDictionary = (url) => url.includes('/dictionaries/');
+  // 使われずに残っている先読みの結果
+  const leftover = () => page.window.GitHubUITranslatorCloak.takeDictionary('ja');
+
+  it('content.jsより先に読み込み始め、content.jsは読み込み直さずに使う', async () => {
+    page = await load();
+    assert.deepEqual(page.cloakFetchedUrls, [dictionaryUrl('ja')]);
+    assert.deepEqual(page.fetchedUrls, [dictionaryUrl('ja')]);
+    assert.equal(page.text('#a'), 'コード');
+    // 受け取ったあとは、大きな辞書への参照を残さない
+    assert.equal(leftover(), null);
+  });
+
+  it('言語が未設定なら、ブラウザーの表示言語の辞書を先読みする', async () => {
+    page = await load({ settings: {}, uiLanguage: 'de' });
+    assert.deepEqual(page.cloakFetchedUrls.filter(isDictionary), [dictionaryUrl('de')]);
+    assert.deepEqual(page.fetchedUrls.filter(isDictionary), [dictionaryUrl('de')]);
+  });
+
+  for (const [name, options] of [
+    ['ポップアップで「英語のちらつきを軽減」をオフにしていても', { settings: { language: 'ja', hideUntilTranslated: false } }],
+    ['すでに画面が描画されていても', { cloak: { painted: true } }]
+  ]) {
+    it(`${name}先読みする`, async () => {
+      page = await load(options);
+      assert.deepEqual(page.cloakFetchedUrls, [dictionaryUrl('ja')]);
+      assert.deepEqual(page.cloakChanges, []);
+      assert.equal(page.text('#a'), 'コード');
+    });
+  }
+
+  for (const [name, options] of [
+    ['翻訳をオフにしているとき', { settings: { language: 'ja', enabled: false } }],
+    ['除外したページ', { settings: { language: 'ja', 'exclude:page:/octo/repo': { at: '2026-01-01T00:00:00.000Z' } } }],
+    ['対応する辞書のない言語', { settings: {}, uiLanguage: 'en' }]
+  ]) {
+    it(`${name}は読み込まない`, async () => {
+      page = await load(options);
+      assert.deepEqual(page.fetchedUrls.filter(isDictionary), []);
+    });
+  }
+
+  it('先読みに失敗したら、content.jsが読み込み直す', async () => {
+    let count = 0;
+    page = await load({
+      fetchImpl: async () => (++count === 1 ? { ok: false, status: 500 } : { ok: true, text: async () => JSON.stringify({ translations: DICT }) })
+    });
+    assert.equal(count, 2);
+    assert.equal(page.text('#a'), 'コード');
+    assert.deepEqual(page.consoleErrors, []);
+  });
+
+  it('先読みのあとで言語が変わったら、変わったあとの言語の辞書を使う', async () => {
+    const dicts = { ja: { Code: 'コード' }, de: { Code: 'Quelltext' } };
+    page = await load({
+      cloak: { beforeContent: ({ store }) => { store.language = 'de'; } },
+      fetchImpl: async (url) => ({ ok: true, text: async () => JSON.stringify({ translations: dicts[url.match(/(\w+)\.json$/)[1]] }) })
+    });
+    assert.deepEqual(page.fetchedUrls, [dictionaryUrl('ja'), dictionaryUrl('de')]);
+    assert.equal(page.text('#a'), 'Quelltext');
+  });
+
+  // cloak.jsが初期言語を判定している間に、content.jsが先に辞書を読み込み始める場合
+  it('content.jsが先に読み込み始めたら、あとから先読みしない', async () => {
+    const languages = readRepoFile('languages.json');
+    let answerCloak;
+    let answerDictionary;
+    page = await load({
+      settings: {},
+      fetchImpl: (url) => {
+        if (isDictionary(url)) return new Promise((resolve) => { answerDictionary = () => resolve({ ok: true, text: async () => JSON.stringify({ translations: DICT }) }); });
+        const response = { ok: true, json: async () => JSON.parse(languages) };
+        // 最初の問い合わせ（cloak.js）だけ待たせる
+        if (answerCloak) return Promise.resolve(response);
+        return new Promise((resolve) => { answerCloak = () => resolve(response); });
+      }
+    });
+    assert.deepEqual(page.cloakFetchedUrls.filter(isDictionary), []);
+    assert.deepEqual(page.fetchedUrls.filter(isDictionary), [dictionaryUrl('ja')]);
+    answerCloak();
+    await page.settle();
+    answerDictionary();
+    await page.settle();
+    assert.deepEqual(page.fetchedUrls.filter(isDictionary), [dictionaryUrl('ja')]);
+    assert.equal(leftover(), null);
+    assert.equal(page.text('#a'), 'コード');
+    assert.equal(page.document.documentElement.hasAttribute(ATTRIBUTE), false);
+  });
+
+  for (const [name, change] of [
+    ['翻訳がオフになった', (store) => { store.enabled = false; }],
+    ['ページが除外された', (store) => { store['exclude:page:/octo/repo'] = { at: '2026-01-01T00:00:00.000Z' }; }]
+  ]) {
+    it(`先読みのあとで${name}ら、使わない辞書を捨てる`, async () => {
+      page = await load({ cloak: { beforeContent: ({ store }) => change(store) } });
+      assert.deepEqual(page.cloakFetchedUrls, [dictionaryUrl('ja')]);
+      assert.equal(page.text('#a'), 'Code');
+      assert.equal(leftover(), null);
+    });
+  }
+
+  it('content.jsが動く前に時間切れで表示に戻っても、先読みした辞書を使う', async () => {
+    const beforeContent = ({ window }) => {
+      const event = new window.Event('animationend', { bubbles: true });
+      event.animationName = 'github-ui-translator-cloak';
+      window.document.body.dispatchEvent(event);
+      assert.equal(window.document.documentElement.hasAttribute(ATTRIBUTE), false);
+    };
+    page = await load({ cloak: { beforeContent } });
+    assert.deepEqual(page.fetchedUrls, [dictionaryUrl('ja')]);
+    assert.equal(page.text('#a'), 'コード');
+  });
+
+  it('*.ghe.com では、権限を確認する前に辞書を読み込まない', async () => {
+    const url = 'https://octo.ghe.com/octo/repo';
+    page = await load({ url, onRuntimeMessage: async () => ({ allowed: false }) });
+    await page.settle();
+    assert.deepEqual(page.fetchedUrls, []);
+    assert.deepEqual(page.runtimeMessages.map(({ type }) => type), ['getGheAccess']);
+    page.close();
+    page = await load({ url });
+    await page.settle();
+    assert.deepEqual(page.runtimeMessages.map(({ type }) => type), ['getGheAccess', 'getGheDictionary']);
+    assert.equal(page.text('#a'), 'コード');
+  });
+});
+
 describe('*.ghe.com で翻訳前の表示を隠す', () => {
   let page;
   afterEach(() => page?.close());

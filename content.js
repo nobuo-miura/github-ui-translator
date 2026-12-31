@@ -3295,14 +3295,20 @@
     }, { capture: true, signal: stopSignal });
   }
 
+  // cloak.jsが先に読み込み始めた同梱辞書があれば使い、なければ（読み込めなかったとき、言語が違うときも）ここで読み込む
+  async function takeBundledDictionary(language) {
+    const preloaded = await globalThis.GitHubUITranslatorCloak?.takeDictionary(language);
+    return preloaded ?? globalThis.GitHubUITranslator.loadBundledDictionary(language);
+  }
+
   // 同梱辞書を読み込み、ユーザー辞書（オプションページやAlt+クリックで編集した訳）を
   // 重ねる。同梱辞書はプロトタイプなしオブジェクトで返る（理由はshared.jsを参照）。
   // ユーザー辞書が読めなくても、同梱辞書だけで翻訳を続ける
   async function loadDictionary(language) {
-    const { loadBundledDictionary, loadUserDictionary, mergeDictionaries } = globalThis.GitHubUITranslator;
+    const { loadUserDictionary, mergeDictionaries } = globalThis.GitHubUITranslator;
     let bundled;
     try {
-      bundled = await loadBundledDictionary(language);
+      bundled = await takeBundledDictionary(language);
     } catch (e) {
       console.error('[GitHub UI Translator] 辞書の読み込みに失敗しました', e);
       return { dict: {}, bundled: {} };
@@ -4832,7 +4838,7 @@
     }
   });
 
-  // 最初の翻訳が終わるまで見えなくしていたページを表示する（cloak.jsを参照）
+  // 最初の翻訳が終わるまで見えなくしていたページを表示し、使わなかった先読みの辞書を捨てる（cloak.jsを参照）
   function revealPage() {
     globalThis.GitHubUITranslatorCloak?.reveal();
   }

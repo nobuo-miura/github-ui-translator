@@ -96,7 +96,8 @@
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     const data = JSON.parse(stripJsonComments(text));
-    return Object.assign(Object.create(null), data.translations || {});
+    // 数千件あるので、別のオブジェクトへ写さずに、読み込んだオブジェクトのプロトタイプを外す
+    return Object.setPrototypeOf(data.translations || {}, null);
   }
 
   // ==== ユーザー辞書 ====
@@ -212,6 +213,37 @@
     };
   }
 
+  // 辞書にある変数入りのキー（辞書の順）と、照合に使う正規表現・固定の語。辞書ごとに一度だけ作る
+  function variableKeysOf(dict) {
+    let variableKeys = variableKeyCache.get(dict);
+    if (!variableKeys) {
+      const keys = Object.keys(dict).filter((source) => source.search(VARIABLE_PATTERN) >= 0)
+        .map((source) => ({ source, regex: compileVariableKey(source), ...fixedEdgesOf(source) }));
+      variableKeys = {
+        keys,
+        startChars: new Set(keys.map(({ start }) => start.charAt(0))),
+        endChars: new Set(keys.map(({ end }) => end.slice(-1))),
+        candidates: new Map()
+      };
+      variableKeyCache.set(dict, variableKeys);
+    }
+    return variableKeys;
+  }
+
+  // 変数入りのキーのうち、文の最初と最後の文字が、固定の語の最初と最後の文字と合うもの（辞書の順）。
+  // 文字の組み合わせごとに一度だけ絞り込む。どのキーの固定の語にもない文字は区別せず1つにまとめるので、
+  // 画面にどんな文字が出てきても、覚えておく組み合わせは増え続けない
+  function variableKeyCandidates(dict, text) {
+    const { keys, startChars, endChars, candidates } = variableKeysOf(dict);
+    const first = startChars.has(text.charAt(0)) ? text.charAt(0) : '';
+    const last = endChars.has(text.slice(-1)) ? text.slice(-1) : '';
+    const edges = `${first} ${last}`;
+    if (!candidates.has(edges)) {
+      candidates.set(edges, keys.filter(({ start, end }) => (!start || start.charAt(0) === first) && (!end || end.slice(-1) === last)));
+    }
+    return candidates.get(edges);
+  }
+
   // 文字列を [前の空白, 本体, 後ろの空白] に分ける。固定の文言だけなら（exact）、すべての空白を外側とみなす。
   // 名前が入るときは、全角スペースで始まる・終わる名前を変えないよう、文の区切りの空白だけを外側とみなす
   function splitEdgeSpaces(text, exact) {
@@ -230,14 +262,8 @@
   function findTranslation(dict, text, raw = text, canUseKey = () => true) {
     if (!text) return null;
     if (dict[text]) return { dictKey: text, translation: dict[text], exact: true };
-    let variableKeys = variableKeyCache.get(dict);
-    if (!variableKeys) {
-      variableKeys = Object.keys(dict).filter((source) => source.search(VARIABLE_PATTERN) >= 0)
-        .map((source) => ({ source, regex: compileVariableKey(source), ...fixedEdgesOf(source) }));
-      variableKeyCache.set(dict, variableKeys);
-    }
     const [, original] = splitEdgeSpaces(raw, false);
-    for (const { source, regex, start, end } of variableKeys) {
+    for (const { source, regex, start, end } of variableKeyCandidates(dict, original)) {
       if (!original.startsWith(start) || !original.endsWith(end)) continue;
       const names = regex.exec(original)?.groups;
       if (!names || !canUseKey(source)) continue;
@@ -376,11 +402,13 @@
   // 同梱辞書の "Wiki": "Wiki" と同じ扱いになり、ページ上でもAlt+クリックで編集し直せる。
   // 同梱辞書にないキー（辞書の更新で削除されたもの）と不正な訳文は無視する。
   // 訳文が別のキーでもあると次の巡回でさらに引かれるため、ユーザーの上書きで
-  // 循環（A -> B -> A）ができる場合は、その上書きを捨てて無限ループを防ぐ
+  // 循環（A -> B -> A）ができる場合は、その上書きを捨てて無限ループを防ぐ。
+  // ユーザー辞書が空なら、写さずに同梱辞書をそのまま返す（呼び出し側も、返した辞書を変更しない）
   function mergeDictionaries(bundled, userEntries) {
+    if (Object.keys(userEntries || {}).length === 0) return { dictionary: bundled, rejected: [] };
     const merged = Object.assign(Object.create(null), bundled);
     const applied = [];
-    for (const [source, entry] of Object.entries(userEntries || {})) {
+    for (const [source, entry] of Object.entries(userEntries)) {
       if (!(source in bundled) || !isValidEntry(entry)) continue;
       if (entry.t === null) {
         merged[source] = source;
