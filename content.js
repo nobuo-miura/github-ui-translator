@@ -221,6 +221,7 @@
   // そのうちメンバーの一覧。チームのURLを直接開くと、末尾に「/members」が付かない
   const TEAM_MEMBERS_PATH = /^\/orgs\/[^/]+\/teams\/[^/]+(\/members)?$/;
   // 子チーム・リポジトリ・プロジェクト・Copilotのカスタマイズのタブ
+  const ORG_PEOPLE_PATH = /^\/orgs\/[^/]+\/people$/;
   const TEAM_TABS_PATH = /^\/orgs\/[^/]+\/teams\/[^/]+\/(teams|repositories|projects|copilot)$/;
 
   // ブランチ名の変数（{branch}）を含むキーを使う、インサイトのパルスとコントリビューターの画面
@@ -363,8 +364,9 @@
     '.integrations-repository-picker .mini-repo-list-item',
     // アプリの設定画面の同じ欄は別の部品で、候補は<button role="menuitem">になる。名前の下に説明（.repo-desc）が付く
     '.integrations-repository-picker .select-menu-list .select-menu-item',
-    // 絞り込みの入力欄に重ねて、入力した条件を色分けして表示する部分。訳すと、下にある入力欄の文字とずれる
-    '.styled-input-container',
+    // 絞り込みの入力欄に重ねて、入力した条件を色分けして表示する部分と、その位置を測るための文字。訳すと、入力欄の
+    // 文字とずれる。入力欄そのものと、それを囲む要素は除外せず、placeholder（「Search repositories」）は訳す
+    '.styled-input-container :not(input, :has(input))',
     // IssueとPRの一覧の各行の、作成者の名前のボタン（クリックで絞り込む）
     `[data-testid="timestamp-container"] button${localClass('filterLink')}`,
     '.markdown-body',
@@ -1184,6 +1186,23 @@
     // （「Ready to merge. Workflow approval is still pending. …」）とパネルを開くボタンの説明で、
     // タイトルはmarkdownTitle__で除外済み。ヘッダー外のツールチップ（ブランチ名等）は含めない
     { pattern: /^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/, selectors: [`${localClass('miniHeaderInner')} [class*="TooltipV2-Tooltip"]`] },
+    // PRの差分のツールバー、ファイルツリーの絞り込み、ファイルの見出しのボタンのツールチップ。ツールバーには、PRのタイトルと
+    // ブランチ名のツールチップもリンクの後に並ぶので、ボタンの直後のものだけを対象にする。ファイル名の横のツールチップには
+    // パスが入ることがあるので、見出しは両端のボタンだけを対象にする。スクロールしたときに上部に出る状態のラベル
+    // （「Merged」）と、大きな差分を省略したときの説明も許可する
+    {
+      pattern: PULL_REQUEST_PATH,
+      selectors: [
+        `${localClass('toolbar')} button + [class*="TooltipV2-Tooltip"]`, '#diff-file-tree-filter button + [class*="TooltipV2-Tooltip"]',
+        `${localClass('diff-file-header')} > .flex-shrink-0 > button + [class*="TooltipV2-Tooltip"]`,
+        `${localClass('diff-file-header')} > .flex-justify-end button + [class*="TooltipV2-Tooltip"]`,
+        '[data-component="StateLabel"]', `${localClass('gridColumnTemplate')} > .flex-justify-center > span.fgColor-muted`
+      ]
+    },
+    // Organizationのメンバー一覧の、公開範囲（「Private」）とロール（「Owner」）、「Membership via:」。続く枠の中は除外リスト側で保護する
+    { pattern: ORG_PEOPLE_PATH, selectors: ['.member-list-item .text-left.color-fg-muted', '.member-list-item .Stack.color-fg-muted'] },
+    // 切り替えスイッチの横の「On」「Off」。どの画面でも同じ部品で、中身は固定の語だけ
+    { pattern: /^\//, selectors: ['[class*="prc-ToggleSwitch-StatusTextItem"]'] },
     // 新しいPR画面の概要タブ。マージの条件を知らせるカード（「Approval required」等。role="list"の中で
     // 走査対象にならない）の見出しと説明、右サイドバーの空のときの案内（「No deployments yet」）、
     // Copilotのレビュー設定ボタンの読み上げ用ラベル。ほかのタブ（/files等）には適用しない
@@ -1254,7 +1273,9 @@
         '.js-discussion-sidebar-item > .js-issue-labels', '.sidebar-assignee > .d-flex > span', '.sidebar-assignee details-dialog .flash',
         'development-menu form > p', 'development-menu .js-updatable-content > p',
         '.thread-subscription-status .discussion-sidebar-heading', '.thread-subscription-status .reason',
-        'action-bar tool-tip', 'reactions-menu > tool-tip', '.sidebar-assignee tool-tip'
+        'action-bar tool-tip', 'reactions-menu > tool-tip', '.sidebar-assignee tool-tip',
+        // マージの行の「4 checks passed」
+        '.TimelineItem-body .flex-auto > .f6.Details-content--shown'
       ]
     },
     // Issue typesとIssue fieldsの設定画面（個人・Organization、一覧・編集）。<p>は画面の
@@ -2195,6 +2216,9 @@
     { pattern: /^\//, selectors: [CHECK_RUN_NAME_SELECTOR] },
     // PRの状態のカードを開いたときの、チェック名（リンクのない「Expected」のチェックを含む）
     { pattern: PULL_REQUEST_PATH, selectors: [`${PULL_CHECK_ROW_SELECTOR} h4`, '[class*="ScrollRegion"] li a', localClass('actorLogin'), localClass('reviewerName')] },
+    // Organizationのメンバー一覧の「Membership via:」に続く枠。固定の「direct assignment」のほかにチーム名も入りうるが、
+    // 見分けられる属性がなく、同じ名前のチームも作れるので、枠の中はすべて訳さない
+    { pattern: ORG_PEOPLE_PATH, selectors: ['.member-list-item .Stack.color-fg-muted *'] },
     // 以前の形のPR画面の、ユーザー名・チーム名・マイルストーン名、ラベル、見出しのブランチ名
     {
       pattern: PULL_REQUEST_PATH,
