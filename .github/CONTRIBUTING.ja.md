@@ -87,7 +87,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ## 新しい言語を追加する場合
 
 1. 上記の形式で`dictionaries/<言語コード>.json`を追加します。`language`フィールドは`<言語コード>`と、`name`フィールドは手順2で登録する表示名と一致させる必要があります。
-2. [`languages.json`](/languages.json)に`{ "code": "<言語コード>", "name": "<表示名>" }`を追加します。Popupとオプション画面はどちらもこのリストを読み込みます。
+2. [`languages.json`](/languages.json)に`{ "code": "<言語コード>", "name": "<表示名>" }`を追加します。Popupとオプション画面はどちらもこのリストを読み込みます。[`shared.js`](/shared.js)の`BUNDLED_LANGUAGES`にも、同じ順で言語コードを追加します（ずれていると`scripts/validate.mjs`がエラーにします）。
 3. [`_locales/en/messages.json`](/_locales/en/messages.json)と同じメッセージキーを持つ`_locales/<ロケールコード>/messages.json`を追加します。これは拡張機能自身のUI（Popup、オプション画面、拡張機能の名前と説明）の多言語化で、GitHub翻訳用の辞書とは別の仕組みです。
 
 **ロケールディレクトリ名は辞書のコードと同じとは限りません。** WebExtensionsはアンダースコア区切りの`言語_地域`を要求しますが、辞書のコードはハイフン区切りのBCP 47形式です。既存の例が簡体字中国語とブラジルポルトガル語です。

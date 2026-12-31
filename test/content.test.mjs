@@ -1870,6 +1870,237 @@ describe('動的なDOM変更への追従', () => {
   });
 });
 
+// 走査の起点は、変更を受け取ったときに記録し、次のフレームでまとめて訳す（content.jsのaddPendingRoot・takePendingRoots）
+describe('一度にたくさん変わったときの走査', () => {
+  // 変更を受け取る処理（MutationObserver）だけを済ませ、訳すフレームは待たない
+  const receiveMutations = () => new Promise((resolve) => { page.window.queueMicrotask(resolve); });
+
+  // 要素を1つずつ追加する。1つごとに別の変更として届く
+  function appendEach(parent, count, html) {
+    for (let i = 0; i < count; i++) {
+      const el = page.document.createElement('div');
+      el.innerHTML = html;
+      parent.append(el);
+    }
+  }
+
+  // DOMのメソッドの呼び出しを記録する。戻り値は { target, arg } の配列
+  function recordCalls(method) {
+    const calls = [];
+    const { prototype } = page.window.Element;
+    const owner = Object.hasOwn(prototype, method) ? prototype : page.window.Node.prototype;
+    const original = owner[method];
+    owner[method] = function (arg) {
+      calls.push({ target: this, arg });
+      return original.call(this, arg);
+    };
+    return calls;
+  }
+
+  it('兄弟を1つずつ追加しても、すべて訳す', async () => {
+    page = await loadPage({ url: REPO_URL, dict: DICT, body: '<main id="main"></main>' });
+    appendEach(page.document.querySelector('#main'), 50, '<button>Settings</button><span>Settings</span>');
+    await page.settle();
+    assert.deepEqual([...new Set([...page.document.querySelectorAll('button')].map((el) => el.textContent))], ['設定']);
+    // 許可リストにない要素の文字は、これまでどおり訳さない
+    assert.deepEqual([...new Set([...page.document.querySelectorAll('span')].map((el) => el.textContent))], ['Settings']);
+  });
+
+  for (const [name, order] of [['親、子', ['outer', 'inner']], ['子、親', ['inner', 'outer']]]) {
+    it(`親子の両方が変わったら（${name}の順）、外側だけを走査する`, async () => {
+      page = await loadPage({ url: REPO_URL, dict: DICT, body: '<main><nav id="outer"><div id="inner"></div></nav></main>' });
+      const { document } = page;
+      const changes = {
+        outer: () => document.querySelector('#outer').append('Settings'),
+        inner: () => { document.querySelector('#inner').innerHTML = '<button id="button">Settings</button>'; }
+      };
+      const queries = recordCalls('querySelectorAll');
+      order.forEach((id) => changes[id]());
+      await page.settle();
+      assert.equal(page.text('#button'), '設定');
+      assert.equal(document.querySelector('#outer').lastChild.nodeValue, '設定');
+      // 許可リストのセレクターで中を探した要素が、走査の起点
+      assert.deepEqual(queries.filter(({ arg }) => arg.length > 2048).map(({ target }) => target.id), ['outer']);
+    });
+  }
+
+  it('変更を受け取ってから訳すまでに要素が動いたら、動いた先で判定する', async () => {
+    page = await loadPage({
+      url: REPO_URL,
+      dict: DICT,
+      body: '<main id="main"></main><div id="plain"></div><div id="content" class="markdown-body"></div>'
+    });
+    const { document } = page;
+    const move = (id, target) => document.querySelector(target).append(document.getElementById(id));
+    document.querySelector('#main').innerHTML = `<section id="section"><button id="stay">Settings</button>
+      <button id="out">Settings</button><button id="excluded">Settings</button><button id="removed">Settings</button></section>`;
+    await receiveMutations();
+    move('out', '#plain');
+    move('excluded', '#content');
+    const removed = document.getElementById('removed');
+    removed.remove();
+    await page.settle();
+    assert.equal(page.text('#stay'), '設定');
+    assert.equal(page.text('#out'), '設定');
+    assert.equal(page.text('#excluded'), 'Settings');
+    assert.equal(removed.textContent, 'Settings');
+    // 起点の外側ごと外れても、中から移した要素は訳す
+    document.querySelector('#main').innerHTML = '<section id="next"><button id="kept">Settings</button></section>';
+    await receiveMutations();
+    move('kept', '#plain');
+    document.querySelector('#next').remove();
+    await page.settle();
+    assert.equal(page.text('#kept'), '設定');
+  });
+
+  it('変更を受け取ってから訳すまでに除外した領域になったら、訳さない', async () => {
+    page = await loadPage({ url: REPO_URL, dict: DICT, body: '<main id="main"></main>' });
+    const main = page.document.querySelector('#main');
+    appendEach(main, 2, '<button>Settings</button>');
+    await receiveMutations();
+    main.className = 'markdown-body';
+    await page.settle();
+    assert.deepEqual([...main.querySelectorAll('button')].map((el) => el.textContent), ['Settings', 'Settings']);
+  });
+
+  // 拡張機能がカスタム要素の属性を書き換えると、GitHubの処理が同期的に動いて、処理の途中でDOMが変わることがある
+  describe('カスタム要素が、属性の書き換えに応じてDOMを変えるとき', () => {
+    // 属性に拡張機能がvalueを書き込んだら、#mainのクラスをclassNameにする要素を定義する
+    function defineElement(name, attribute, value, className, base = 'HTMLElement', options = '{}') {
+      page.window.eval(`customElements.define('${name}', class extends ${base} {
+        static observedAttributes = ['${attribute}'];
+        attributeChangedCallback(name, before, after) {
+          if (after === '${value}') document.querySelector('#main').className = '${className}';
+        }
+      }, ${options})`);
+    }
+
+    for (const [name, html, ...definition] of [
+      ['独自の要素', '<x-label id="label" role="button" aria-label="Settings"></x-label>'],
+      ['is属性で拡張した要素', '<button is="x-label" id="label" aria-label="Settings"></button>', 'HTMLButtonElement', "{ extends: 'button' }"]
+    ]) {
+      it(`訳している途中で除外した領域になったら、残りの起点は訳さない（${name}）`, async () => {
+        page = await loadPage({ url: REPO_URL, dict: DICT, body: '<main id="main"></main>' });
+        const main = page.document.querySelector('#main');
+        defineElement('x-label', 'aria-label', '設定', 'markdown-body', ...definition);
+        main.innerHTML = `<button id="before">Settings</button>${html}<button id="after">Settings</button>`;
+        await page.settle();
+        assert.equal(page.document.querySelector('#label').getAttribute('aria-label'), '設定');
+        assert.equal(main.className, 'markdown-body');
+        assert.equal(page.text('#before'), '設定');
+        assert.equal(page.text('#after'), 'Settings');
+      });
+    }
+
+    // 要素名やis属性では見分けられない場合
+    for (const [name, attribute, change, create] of [
+      ['createElementで拡張し、is属性がない要素', 'aria-label', '', (document) => {
+        const el = document.createElement('button', { is: 'x-label' });
+        el.setAttribute('aria-label', 'Settings');
+        return el;
+      }],
+      ['処理の中でis属性を外す要素', 'aria-label', "this.removeAttribute('is');", (document) => {
+        const el = document.createElement('div');
+        el.innerHTML = '<button is="x-label" aria-label="Settings"></button>';
+        return el.firstChild;
+      }],
+      ['valueを書き換えるボタン', 'value', '', (document) => {
+        const el = document.createElement('input', { is: 'x-label' });
+        el.type = 'button';
+        el.setAttribute('value', 'Settings');
+        return el;
+      }]
+    ]) {
+      it(`訳している途中で除外した領域になったら、残りの起点は訳さない（${name}）`, async () => {
+        page = await loadPage({ url: REPO_URL, dict: DICT, body: '<main id="main"></main>' });
+        const { document } = page;
+        const main = document.querySelector('#main');
+        const tag = attribute === 'value' ? 'input' : 'button';
+        page.window.eval(`customElements.define('x-label', class extends ${tag === 'input' ? 'HTMLInputElement' : 'HTMLButtonElement'} {
+          static observedAttributes = ['${attribute}'];
+          attributeChangedCallback(name, before, after) {
+            if (after !== '設定') return;
+            ${change}
+            document.querySelector('#main').className = 'markdown-body';
+          }
+        }, { extends: '${tag}' })`);
+        const el = create(document);
+        const after = document.createElement('button');
+        after.textContent = 'Settings';
+        main.append(el, after);
+        await page.settle();
+        assert.equal(el.getAttribute(attribute), '設定');
+        assert.equal(el.hasAttribute('is'), false);
+        assert.equal(main.className, 'markdown-body');
+        assert.equal(after.textContent, 'Settings');
+      });
+    }
+
+    it('カスタム要素の属性を書き換えても、DOMが変わらなければ、共通の祖先を調べ直さない', async () => {
+      page = await loadPage({ url: REPO_URL, dict: DICT, body: '<main id="main"></main>' });
+      const main = page.document.querySelector('#main');
+      const matches = recordCalls('matches');
+      appendEach(main, 50, '<x-label role="button" aria-label="Settings"></x-label>');
+      await page.settle();
+      assert.equal(main.querySelectorAll('[aria-label="設定"]').length, 50);
+      // 変更を受け取ったときと、訳すときに1回ずつ
+      assert.equal(matches.filter(({ target, arg }) => target === main && arg.length > 2048).length, 2);
+    });
+
+    it('変更を受け取っている途中で除外した領域でなくなったら、残りの要素を訳す', async () => {
+      page = await loadPage({ url: REPO_URL, dict: DICT, body: '<main id="main" class="markdown-body"></main>' });
+      const main = page.document.querySelector('#main');
+      defineElement('relative-time', 'lang', 'ja', 'plain');
+      main.innerHTML = '<button id="before">Settings</button><relative-time></relative-time><button id="after">Settings</button>';
+      await page.settle();
+      assert.equal(main.className, 'plain');
+      assert.equal(page.text('#after'), '設定');
+    });
+  });
+
+  it('兄弟がいくつ追加されても、共通の祖先を除外セレクターで調べ直さない', async () => {
+    page = await loadPage({ url: REPO_URL, dict: DICT, body: '<main id="main"></main>' });
+    const main = page.document.querySelector('#main');
+    const matches = recordCalls('matches');
+    const closest = recordCalls('closest');
+    appendEach(main, 50, '<button>Settings</button>');
+    await page.settle();
+    // 変更を受け取ったときと、訳すときに1回ずつ
+    const onMain = matches.filter(({ target, arg }) => target === main && arg.length > 2048);
+    assert.equal(onMain.length, 2);
+    assert.equal(closest.filter(({ arg }) => arg === onMain[0].arg).length, 0);
+  });
+
+  it('兄弟がいくつ追加されても、起点どうしを総当たりで比べない', async () => {
+    page = await loadPage({ url: REPO_URL, dict: DICT, body: '<main id="main"></main>' });
+    const contains = recordCalls('contains');
+    appendEach(page.document.querySelector('#main'), 50, '<button>Settings</button>');
+    await page.settle();
+    assert.ok(contains.length <= 50 * 4, `containsの呼び出し: ${contains.length}回`);
+  });
+
+  for (const [name, row, callback] of [
+    ['日付なし', '<button>Settings</button>', null],
+    ['日付あり', '<div><relative-time></relative-time></div>', ''],
+    ['書き換えに応じてDOMを変える日付', '<div><relative-time></relative-time></div>', "this.parentElement.classList.add('updated');"]
+  ]) {
+    it(`イシューの一覧に行が1つずつ追加されても、クローズの理由は親ごとに一度だけ探す（${name}）`, async () => {
+      page = await loadPage({ url: `${REPO_URL}/issues`, dict: DICT, body: '<main id="main"><div id="list"></div></main>' });
+      if (callback !== null) {
+        page.window.eval(`customElements.define('relative-time', class extends HTMLElement {
+          static observedAttributes = ['lang'];
+          attributeChangedCallback() { ${callback} }
+        })`);
+      }
+      const matches = recordCalls('matches');
+      appendEach(page.document.querySelector('#list'), 50, row);
+      await page.settle();
+      assert.equal(matches.filter(({ arg }) => arg === '[data-testid="state-reason"]').length, 50);
+      if (callback !== null) assert.equal(page.document.querySelectorAll('relative-time[lang="ja"]').length, 50);
+    });
+  }
+});
+
 describe('インライン要素で分割された文の翻訳', () => {
   const SETTINGS_URL = 'https://github.com/octo/repo/settings';
   const MIXED_DICT = {

@@ -137,7 +137,7 @@ Les entrées sont regroupées par écran GitHub (navigation du dépôt, paramèt
 ### Ajout d’une langue
 
 1. Ajoutez `dictionaries/<code>.json` (par exemple `dictionaries/en.json`) en conservant le même format.
-2. Ajoutez `{ "code": "<code>", "name": "<display name>" }` à `languages.json`. La fenêtre contextuelle et la page des options utilisent toutes deux cette liste commune.
+2. Ajoutez `{ "code": "<code>", "name": "<display name>" }` à `languages.json`. La fenêtre contextuelle et la page des options utilisent toutes deux cette liste commune. Ajoutez aussi le code à `BUNDLED_LANGUAGES` dans `shared.js`, dans le même ordre.
 3. Exécutez `node scripts/validate.mjs` pour vérifier le format des dictionnaires, les clés en double, les variables et les balises en ligne, les métadonnées, l’égalité des clés entre les dictionnaires inclus, les auto-correspondances, les chaînes de traduction et les cycles qui ne convergent pas.
 
 La fenêtre contextuelle, la page des options et les métadonnées de l’extension utilisent le mécanisme `_locales` des extensions de navigateur, indépendamment des dictionnaires de traduction de GitHub. Pour proposer également l’interface de l’extension dans une nouvelle langue, ajoutez `_locales/<code>/messages.json` avec les mêmes clés de message que `_locales/en/messages.json`.

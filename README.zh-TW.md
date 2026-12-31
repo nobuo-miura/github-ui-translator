@@ -137,7 +137,7 @@ git clone https://github.com/nobuo-miura/github-ui-translator.git
 ### 新增語言
 
 1. 按照相同格式新增 `dictionaries/<code>.json`（例如 `dictionaries/en.json`）。
-2. 將 `{ "code": "<code>", "name": "<display name>" }` 新增到 `languages.json`。彈出視窗和選項頁面都會讀取此共用清單。
+2. 將 `{ "code": "<code>", "name": "<display name>" }` 新增到 `languages.json`。彈出視窗和選項頁面都會讀取此共用清單。另外，請依相同順序將語言代碼新增到 `shared.js` 的 `BUNDLED_LANGUAGES`。
 3. 執行 `node scripts/validate.mjs`，檢查字典格式、重複鍵、變數和行內標籤、中繼資料、內建字典之間的鍵一致性、自我對應、翻譯鏈以及不收斂的迴圈。
 
 彈出視窗、選項頁面以及擴充功能中繼資料使用瀏覽器擴充功能的 `_locales` 機制，與 GitHub 翻譯字典相互獨立。如果還要為擴充功能自身的介面新增語言，請建立 `_locales/<code>/messages.json`，並確保其訊息鍵與 `_locales/en/messages.json` 一致。

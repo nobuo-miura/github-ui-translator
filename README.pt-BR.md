@@ -137,7 +137,7 @@ As entradas são agrupadas por tela do GitHub (navegação do repositório, conf
 ### Adição de um idioma
 
 1. Adicione `dictionaries/<code>.json` (por exemplo, `dictionaries/en.json`) no mesmo formato.
-2. Adicione `{ "code": "<code>", "name": "<display name>" }` a `languages.json`. O pop-up e a página de opções carregam essa lista compartilhada.
+2. Adicione `{ "code": "<code>", "name": "<display name>" }` a `languages.json`. O pop-up e a página de opções carregam essa lista compartilhada. Adicione também o código a `BUNDLED_LANGUAGES` em `shared.js`, na mesma ordem.
 3. Execute `node scripts/validate.mjs` para verificar o formato dos dicionários, chaves duplicadas, variáveis e tags inline, metadados, igualdade das chaves entre os dicionários incluídos, automapeamentos, cadeias de tradução e ciclos que não convergem.
 
 O pop-up, a página de opções e os metadados da extensão usam o mecanismo `_locales` das extensões de navegador, independentemente dos dicionários de tradução do GitHub. Para adicionar um idioma também à interface da extensão, crie `_locales/<code>/messages.json` com as mesmas chaves de mensagem de `_locales/en/messages.json`.

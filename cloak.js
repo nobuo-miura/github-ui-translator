@@ -2,7 +2,9 @@
 // 見えなくする方法と時間の上限はcloak.cssにある。翻訳が終わるとcontent.jsが属性を外す。
 // 隠す時間を短くするため、content.jsより先に動くここで辞書を読み込み始める（preloadDictionary）
 (() => {
-  const { DEFAULT_EXCLUSION_HOST, exclusionsFromItems, getDefaultLanguage, isGheHost, isPathExcluded, loadBundledDictionary } = globalThis.GitHubUITranslator;
+  const {
+    BUNDLED_LANGUAGES, DEFAULT_EXCLUSION_HOST, exclusionsFromItems, isGheHost, isPathExcluded, loadBundledDictionary, resolveDefaultLanguage
+  } = globalThis.GitHubUITranslator;
   // content.jsが翻訳しないホストでは何もしない（content.jsの先頭の判定と揃える）
   if (location.hostname !== DEFAULT_EXCLUSION_HOST &&
     (!isGheHost(location.hostname) || location.protocol !== 'https:' || location.port)) return;
@@ -39,6 +41,8 @@
 
   // content.jsが使う
   globalThis.GitHubUITranslatorCloak = {
+    // 言語が未設定のときに、表示言語から決めた初期言語。対応する辞書がなければnull、まだ決めていなければundefined
+    defaultLanguage: undefined,
     // 辞書を読み込むときに呼ぶ。先読みした辞書のPromiseを返す。先読みしていないか、言語が違えばnullを返す
     takeDictionary(language) {
       const ended = endPreload();
@@ -126,7 +130,11 @@
     });
     // 翻訳しないページは見えなくせず、辞書も読み込まない
     if (items.enabled === false || isPathExcluded(location.pathname, exclusionsFromItems(items, location.hostname))) return;
-    const language = items.language || await getDefaultLanguage();
+    let { language } = items;
+    if (!language) {
+      language = resolveDefaultLanguage(chrome.i18n.getUILanguage(), BUNDLED_LANGUAGES);
+      globalThis.GitHubUITranslatorCloak.defaultLanguage = language;
+    }
     if (!language) return;
     preloadDictionary(language);
     // ポップアップでオフにしているとき

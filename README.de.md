@@ -137,7 +137,7 @@ Die Einträge sind nach GitHub-Seiten gruppiert (Repository-Navigation, Reposito
 ### Neue Sprache hinzufügen
 
 1. Lege `dictionaries/<code>.json` (z. B. `dictionaries/en.json`) im gleichen Format an.
-2. Ergänze `{ "code": "<code>", "name": "<display name>" }` in `languages.json`. Das Pop-up und die Optionsseite laden beide diese gemeinsame Liste.
+2. Ergänze `{ "code": "<code>", "name": "<display name>" }` in `languages.json`. Das Pop-up und die Optionsseite laden beide diese gemeinsame Liste. Ergänze den Code in derselben Reihenfolge auch in `BUNDLED_LANGUAGES` in `shared.js`.
 3. Führe `node scripts/validate.mjs` aus, um Wörterbuchformat, doppelte Schlüssel, Variablen und Inline-Tags, Metadaten, die Schlüsselgleichheit aller enthaltenen Wörterbücher, Selbstzuordnungen, Übersetzungsketten und nicht konvergierende Zyklen zu prüfen.
 
 Pop-up, Optionsseite und Erweiterungsmetadaten verwenden unabhängig von den GitHub-Übersetzungswörterbüchern den `_locales`-Mechanismus für Browsererweiterungen. Um auch die Oberfläche der Erweiterung in einer neuen Sprache anzubieten, lege zusätzlich `_locales/<code>/messages.json` mit denselben Nachrichtenschlüsseln wie `_locales/en/messages.json` an.

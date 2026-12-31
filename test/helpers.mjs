@@ -319,8 +319,9 @@ export async function loadPopup({ settings = {}, uiLanguage = 'ja', pageInfo = n
  * @param {(message: object) => Promise<unknown>} [options.onRuntimeMessage] chrome.runtime.sendMessage（background.jsへの問い合わせ）への応答
  * @param {number} [options.failAllItemReads] 最初のこの回数だけ、全項目の読み込み（get(null)）を失敗させる
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
- * @param {{ painted?: boolean, beforeContent?: (page: { store: object, window: Window }) => void }} [options.cloak] content.jsの前にcloak.jsを実行する。
- *   paintedなら、すでに画面が描画されたことにする。beforeContentは、content.jsの直前に呼ぶ（保存済みの設定などを変えられる）
+ * @param {{ painted?: boolean, holdRead?: boolean, beforeContent?: (page: { store: object, window: Window }) => void }} [options.cloak] content.jsの前にcloak.jsを実行する。
+ *   paintedなら、すでに画面が描画されたことにする。holdReadなら、cloak.jsの設定の読み込みをanswerCloakRead()まで待たせる。
+ *   beforeContentは、content.jsの直前に呼ぶ（保存済みの設定などを変えられる）
  */
 export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl, uiLanguage = 'ja', failAllItemReads = 0, onRuntimeMessage, cloak } = {}) {
   // fetchされたURL。どの言語の辞書を読みに行ったかの確認に使う
@@ -363,6 +364,8 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
   let writeError = null;
   // holdAllItemReads()で止めている全項目の読み込み。nullなら止めずにすぐ返す
   let heldAllItemReads = null;
+  // 全項目の読み込み（get(null)）の回数
+  let allItemReads = 0;
   window.chrome = {
     runtime: {
       id: 'test',
@@ -381,6 +384,7 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
     storage: {
       local: {
         get: (defaults, callback) => {
+          if (defaults === null) allItemReads++;
           // 全項目の読み込み（get(null)。除外やユーザー辞書の読み込みに使う）を、最初のfailAllItemReads回だけ失敗させる
           if (defaults === null && failAllItemReads > 0) {
             failAllItemReads--;
@@ -438,6 +442,8 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
   const cloakListeners = {};
   // content.jsを実行する前に、cloak.jsがfetchしたURL
   let cloakFetchedUrls = [];
+  // holdReadで待たせている、cloak.jsの設定の読み込み
+  let heldCloakReads = [];
   if (cloak) {
     const html = window.document.documentElement;
     new window.MutationObserver(() => {
@@ -449,7 +455,9 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
       cloakListeners[type] = listener;
       addEventListener.call(window, type, listener, options);
     };
+    if (cloak.holdRead) heldAllItemReads = heldCloakReads;
     window.eval(cloakSource);
+    heldAllItemReads = null;
     window.addEventListener = addEventListener;
     await tick(window);
     cloakFetchedUrls = [...fetchedUrls];
@@ -474,6 +482,14 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
     store,
     get reloads() {
       return reloads;
+    },
+    get allItemReads() {
+      return allItemReads;
+    },
+    // cloak.holdReadで待たせた読み込みに答える
+    answerCloakRead() {
+      heldCloakReads.forEach((answer) => answer());
+      heldCloakReads = [];
     },
     // 以降のchrome.storage.localへの書き込みを失敗させる（容量超過など）
     failStorageWrites(message = 'QUOTA_BYTES quota exceeded') {

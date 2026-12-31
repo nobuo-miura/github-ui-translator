@@ -18,14 +18,51 @@
   function trimTrailingSlash(path) {
     return path.replace(/\/+$/, '') || '/';
   }
-  // 1回の走査（translateAll）の間だけ使い回す値。走査は同期的に終わり、その間にパスは変わらない。
-  // 走査していないときはnull
-  let translationPass = null; // { path, excluded: Map(要素 -> 除外した領域の中か), untranslated: Map(テキストノード -> 訳がなかった値) }
+  // 1回の走査（translateAndFlush）や、DOMの変更をまとめて受け取る1回の処理（handleMutations）の間だけ使い回す値。
+  // どちらも同期的に終わるので、その間にGitHubの処理が動くのは、カスタム要素の属性などを書き換えたときだけ
+  // （writePageAttributeで確かめる）。処理していないときはnull
+  // { pathname: 作ったときのlocation.pathname, path: currentPath()の値, excluded: Map(要素 -> 除外した領域の中か),
+  //   untranslated: Map(テキストノード -> 訳がなかった値), checkedParents: Set(残っているクローズの理由をもう探した親。queueListRowを参照) }
+  let translationPass = null;
+  // 使い回している間にDOMが変わったかを、属性を書き換えるたびにtakeRecords()で確かめる。通知は受け取らない
+  const passObserver = new MutationObserver(() => {});
+  function resetTranslationPass() {
+    // currentPathが、使い回している値ではなく、いまのパスを返すようにする
+    translationPass = null;
+    translationPass = {
+      pathname: location.pathname, path: currentPath(), excluded: new Map(), untranslated: new Map(), checkedParents: new Set()
+    };
+  }
+  function withTranslationPass(run) {
+    resetTranslationPass();
+    passObserver.observe(document, { subtree: true, childList: true, attributes: true });
+    try {
+      run();
+    } finally {
+      // 次の処理までに、クラスや親要素、パスが変わることがある
+      translationPass = null;
+      passObserver.disconnect();
+    }
+  }
   function currentPath() {
     if (translationPass) return translationPass.path;
     const path = trimTrailingSlash(location.pathname);
     // 個人設定のトップは、転送されずに公開プロフィールの設定（/settings/profile）と同じ画面を表示する
     return path === '/settings' ? '/settings/profile' : path;
+  }
+  // ページの要素の属性を書き換える。ボタンの文字（name: 'value'）は、valueプロパティに書き込む。
+  // カスタム要素では、GitHubの処理（attributeChangedCallbackなど）がその場で動き、クラスや親要素などを変える
+  // ことがある。それまでに調べた除外の判定が古くなるので、自分の書き込みのほかに変更があれば、使い回している
+  // 値を作り直す。カスタム要素かどうかは、要素名やis属性では見分けきれない（createElementで拡張した要素には
+  // is属性が付かない）ため、実際に変わったかで判定する
+  function writePageAttribute(el, name, value) {
+    if (name === 'value') el.value = value;
+    else el.setAttribute(name, value);
+    if (!translationPass) return;
+    const records = passObserver.takeRecords();
+    const isOnlyOwnWrite = records.length === 0 ||
+      (records.length === 1 && records[0].target === el && records[0].attributeName === name);
+    if (!isOnlyOwnWrite || location.pathname !== translationPass.pathname) resetTranslationPass();
   }
   // CSS Modulesのクラス名に一致するセレクター。GitHubのクラス名は「SidebarSection-module__sectionHeading__<hash>」
   // 「SidebarSection-module_<hash>_sectionHeading」「sectionHeading__<hash>」と変わってきていて、同じ画面でも
@@ -2796,7 +2833,7 @@
   }
 
   // 除外セレクターに一致する要素の中か（自分自身を含む）。除外セレクターは長く、要素ごとにclosestで祖先を
-  // たどり直すと時間がかかるので、走査の間は、最初に調べたときの結果を使い回す。
+  // たどり直すと時間がかかるので、1回の処理の間（withTranslationPass）は、最初に調べたときの結果を使い回す。
   // 英語のaria-labelで指定したセレクターは、拡張機能自身がそのaria-labelを訳すと一致しなくなる。外側の要素の処理で
   // 子孫のテキストを先に調べていれば、訳したあとも同じ走査の中では除外したままになるが、次の走査（あとから追加された
   // 要素など）では除外できない。そのため、除外セレクターは言語に依存しない属性で指定する
@@ -2883,9 +2920,9 @@
   function restoreAttributes(el) {
     for (const [name, { written, original }] of writtenAttributes.get(el) ?? []) {
       if (name === 'value') {
-        if (el.value === written) el.value = original;
+        if (el.value === written) writePageAttribute(el, name, original);
       } else if (el.getAttribute(name) === written) {
-        el.setAttribute(name, original);
+        writePageAttribute(el, name, original);
       }
     }
     writtenAttributes.delete(el);
@@ -3301,11 +3338,15 @@
     return preloaded ?? globalThis.GitHubUITranslator.loadBundledDictionary(language);
   }
 
+  // このページを開いたあとに、ほかのタブなどでユーザー辞書が変わったか。変わったら、先に読み込んだ全項目は使わない
+  let userDictionaryChanged = false;
+
   // 同梱辞書を読み込み、ユーザー辞書（オプションページやAlt+クリックで編集した訳）を
   // 重ねる。同梱辞書はプロトタイプなしオブジェクトで返る（理由はshared.jsを参照）。
-  // ユーザー辞書が読めなくても、同梱辞書だけで翻訳を続ける
-  async function loadDictionary(language) {
-    const { loadUserDictionary, mergeDictionaries } = globalThis.GitHubUITranslator;
+  // ユーザー辞書が読めなくても、同梱辞書だけで翻訳を続ける。
+  // storedは、ページを開いたときに除外と一緒に読み込んだ全項目。渡されたら、ユーザー辞書を読み込み直さずに取り出す
+  async function loadDictionary(language, stored) {
+    const { loadUserDictionary, mergeDictionaries, userEntriesFromItems } = globalThis.GitHubUITranslator;
     let bundled;
     try {
       bundled = await takeBundledDictionary(language);
@@ -3314,7 +3355,8 @@
       return { dict: {}, bundled: {} };
     }
     try {
-      const { dictionary, rejected } = mergeDictionaries(bundled, await loadUserDictionary(language));
+      const userEntries = stored && !userDictionaryChanged ? userEntriesFromItems(stored, language) : await loadUserDictionary(language);
+      const { dictionary, rejected } = mergeDictionaries(bundled, userEntries);
       if (rejected.length > 0) {
         console.warn('[GitHub UI Translator] 訳文が循環するため、ユーザー辞書の次の訳を無視しました', rejected);
       }
@@ -3327,9 +3369,10 @@
 
   // 言語が未設定（ポップアップで一度も選んでいない）場合は、ブラウザーの表示言語から
   // 初期言語を決める。storageには書き込まず、ユーザーが選ぶまで毎回判定する。
-  // 対応する辞書がなければlanguageはnullのままで、翻訳しない
+  // 対応する辞書がなければlanguageはnullのままで、翻訳しない。
+  // storedは、除外と一緒に読み込んだ全項目（loadInitialExclusionsを参照）
   async function getSettings() {
-    const [items] = await Promise.all([
+    const [settings, stored] = await Promise.all([
       new Promise((resolve) => {
         chrome.storage.local.get(
           { enabled: true, language: null, translateGlobalHeader: true, editOnAltClick: true },
@@ -3340,10 +3383,12 @@
     ]);
     // 除外はloadInitialExclusionsが読み込んだ時点で反映している（言語の判定や設定の読み込みを待ってから
     // 入れると、その間に受け取った変更を古い値で上書きするため）
-    if (items.enabled && !items.language) {
-      items.language = await globalThis.GitHubUITranslator.getDefaultLanguage();
+    if (settings.enabled && !settings.language) {
+      // cloak.jsが決めていれば使い、languages.jsonを読み込まない
+      const decided = globalThis.GitHubUITranslatorCloak?.defaultLanguage;
+      settings.language = decided === undefined ? await globalThis.GitHubUITranslator.getDefaultLanguage() : decided;
     }
-    return items;
+    return { settings, stored };
   }
 
   // 文中にリンク等が入るとテキストノードが「前半 / リンク文言 / 句点」に分割され、
@@ -4367,7 +4412,7 @@
       }
       return;
     }
-    el.setAttribute(name, replacement);
+    writePageAttribute(el, name, replacement);
     rememberAttribute(el, name, replacement, value);
     // placeholderは画面に表示されるため、テキストと同じくAlt+クリックで編集できるようにする
     if (name === 'placeholder') {
@@ -4389,8 +4434,8 @@
       // hydration前のReactパーシャル内は触らない（理由はEXCLUDE_SELECTOR_BASEの
       // react-partial:not(.loaded)を参照）。hydration完了時のtranslateAllで処理される
       if (el.closest('react-partial:not(.loaded)')) continue;
-      if (el.getAttribute('lang') !== relativeTimeLang) el.setAttribute('lang', relativeTimeLang);
-      if (!el.hasAttribute('prefix')) el.setAttribute('prefix', '');
+      if (el.getAttribute('lang') !== relativeTimeLang) writePageAttribute(el, 'lang', relativeTimeLang);
+      if (!el.hasAttribute('prefix')) writePageAttribute(el, 'prefix', '');
       fixNarrowRelativeTime(el);
     }
   }
@@ -4468,7 +4513,7 @@
     if (!name || label.childNodes.length !== 1) return;
     const original = singleOriginals.get(node);
     if (label.getAttribute(name) !== original || !isOwnText(node)) return;
-    label.setAttribute(name, node.nodeValue);
+    writePageAttribute(label, name, node.nodeValue);
     rememberAttribute(label, name, node.nodeValue, original);
   }
 
@@ -4506,7 +4551,7 @@
       const original = el.value;
       const replacement = isOwnAttribute(el, 'value', original) ? null : translateValue(original, el, dict);
       if (replacement !== null && replacement !== original) {
-        el.value = replacement;
+        writePageAttribute(el, 'value', replacement);
         rememberAttribute(el, 'value', replacement, original);
         trackSource(el, 'value', lookupKey(original, el, dict), () => el.value === replacement);
       } else if (replacement === original) {
@@ -4613,6 +4658,7 @@
     }
   }
 
+  // withTranslationPassの中で呼ぶ。走査の起点が何百個もあることがあるので、使い回す値は起点ごとに作り直さない
   function translateAll(root, dict) {
     localizeRelativeTimes(root);
     const allowlistSelector = getAllowlistSelector();
@@ -4624,14 +4670,8 @@
       if (el.tagName === 'SPAN' && isInlineElement(el)) responsiveSpans.add(el);
       if (responsiveSpanOf(el)) restoreExcludedTranslations(el);
     }
-    translationPass = { path: currentPath(), excluded: new Map(), untranslated: new Map() };
-    try {
-      if (root.matches?.(allowlistSelector)) visit(root);
-      root.querySelectorAll(allowlistSelector).forEach(visit);
-    } finally {
-      // 次の走査までに、クラスや親要素、パスが変わることがある
-      translationPass = null;
-    }
+    if (root.matches?.(allowlistSelector)) visit(root);
+    root.querySelectorAll(allowlistSelector).forEach(visit);
   }
 
   // ==== 翻訳しないページ・リポジトリ ====
@@ -4676,22 +4716,25 @@
   // ポップアップの通知で一覧を取得できたら、初回読み込みの再試行は不要。進行中の読み込みも結果を使わない
   let popupExclusionsApplied = false;
 
+  // 一緒に読み込んだ全項目を返す。読み込まなかったか、失敗したらnullを返す
   async function loadInitialExclusions(attempt = 0) {
-    if (stopped || popupExclusionsApplied) return;
-    let items;
+    if (stopped || popupExclusionsApplied) return null;
+    let loaded;
     try {
-      items = await exclusionLoader.loadItems();
+      loaded = await exclusionLoader.load();
     } catch (e) {
-      if (stopped || popupExclusionsApplied) return;
+      if (stopped || popupExclusionsApplied) return null;
       console.error('[GitHub UI Translator] 除外の設定を読み込めませんでした', e);
       if (attempt < EXCLUSION_RETRY_DELAYS.length) {
         setTimeout(() => loadInitialExclusions(attempt + 1), EXCLUSION_RETRY_DELAYS[attempt]);
       }
-      return;
+      return null;
     }
-    if (stopped || popupExclusionsApplied) return;
-    exclusions = exclusionsFromItems(items, exclusionHost);
-    applyExclusions({ reloadIfExcluded: false });
+    if (!stopped && !popupExclusionsApplied) {
+      exclusions = exclusionsFromItems(loaded.items, exclusionHost);
+      applyExclusions({ reloadIfExcluded: false });
+    }
+    return loaded.stored;
   }
 
   function isCurrentPageExcluded() {
@@ -4700,8 +4743,9 @@
 
   // 現在のページと除外設定に合わせて、翻訳を始めるかリロードする。
   // reloadIfExcluded: 翻訳済みのページが除外されていたらリロードするか。ほかのタブで設定を
-  // 変えたときは、書きかけのコメントなどを失わないようリロードせず、次にページを移ったときに反映する
-  function applyExclusions({ reloadIfExcluded }) {
+  // 変えたときは、書きかけのコメントなどを失わないようリロードせず、次にページを移ったときに反映する。
+  // stored: ページを開いたときに読み込んだ全項目。あとから始めるときは古くなっているので渡さない
+  function applyExclusions({ reloadIfExcluded, stored = null }) {
     if (!activeSettings || isPaused()) return;
     const excluded = isCurrentPageExcluded();
     if (!excluded) {
@@ -4711,7 +4755,7 @@
         retranslatePage?.();
       }
       if (!retranslatePage && !dictionaryLoading && !dictionaryUnavailable) {
-        startTranslation(activeSettings).finally(revealPage);
+        startTranslation(activeSettings, stored).finally(revealPage);
       }
     } else if (retranslatePage && reloadIfExcluded && reloadPendingPath !== location.pathname) {
       // 訳の保存でリロードを保留する場合も、除外が決まった時点で新しい要素の翻訳を止める
@@ -4844,7 +4888,7 @@
   }
 
   async function initialize() {
-    const settings = await getSettings();
+    const { settings, stored } = await getSettings();
     // 設定の読み込み（言語の自動判定など）を待つ間に停止したら、監視を始めない
     if (stopped || !settings.enabled || !settings.language) {
       revealPage();
@@ -4853,12 +4897,12 @@
     activeSettings = settings;
     // 翻訳用のMutationObserverより先に作り、ページ移動の判定を翻訳より先に行う
     watchNavigation();
-    applyExclusions({ reloadIfExcluded: false });
+    applyExclusions({ reloadIfExcluded: false, stored });
     // 除外したページなど、翻訳を始めなかったとき
     if (!dictionaryLoading) revealPage();
   }
 
-  async function startTranslation(settings) {
+  async function startTranslation(settings, stored) {
     dictionaryLoading = true;
     const {
       language,
@@ -4867,7 +4911,7 @@
     } = settings;
     translateGlobalHeader = globalHeaderEnabled;
 
-    const { dict, bundled } = await loadDictionary(language);
+    const { dict, bundled } = await loadDictionary(language, stored);
     dictionaryLoading = false;
     if (stopped) return;
     // 辞書を読み込む間に、ほかのタブでこのページが除外されたり、除外したページへ移ったりしていたら
@@ -4916,14 +4960,20 @@
       // 許可リスト要素の内側に追加された通常のspan等も拾うため、最も近い
       // 許可リスト祖先を走査起点にする。該当祖先がなければ追加された部分木だけを
       // 起点にし、内部にあるbutton等の許可リスト要素をtranslateAllで探索する。
-      const root = (!isExcluded && element.closest(getAllowlistSelector())) || element;
+      pendingRoots.add((!isExcluded && element.closest(getAllowlistSelector())) || element);
+    }
 
-      // 同じフレーム内で親子両方が変更された場合は、より外側の起点だけを残す。
-      for (const pending of pendingRoots) {
-        if (pending.contains(root)) return;
-        if (root.contains(pending)) pendingRoots.delete(pending);
-      }
-      pendingRoots.add(root);
+    // 記録した起点を取り出す。同じフレーム内で親子両方が変更された場合は、より外側の起点だけを残す。
+    // 記録するたびにほかの起点と比べると、要素が一度に何百個も追加されたときに時間がかかるので、取り出すときに祖先を調べる
+    function takePendingRoots() {
+      const roots = [...pendingRoots].filter((root) => {
+        for (let el = root.parentElement; el; el = el.parentElement) {
+          if (pendingRoots.has(el)) return false;
+        }
+        return true;
+      });
+      pendingRoots.clear();
+      return roots;
     }
 
     // hydration未完了のReactパーシャルは除外リストで翻訳を保留しているため、
@@ -4983,9 +5033,14 @@
         const isAuthorChanged = changed.some((node) => node.matches('[data-testid="author-filter-link"]'));
         if (isAuthorChanged) affected.add(target);
         // クローズの理由は作成者の段の外にあるので、段ごと変わったときも引き直す。消えた段は、処理する時点で作成者を
-        // 失っていることもあるため、段の中身では判定せず、並びが変わったら残っている理由を引き直す
-        for (const el of (isAuthorChanged ? target.parentElement : target).children) {
-          if (el.matches('[data-testid="state-reason"]')) affected.add(el);
+        // 失っていることもあるため、段の中身では判定せず、並びが変わったら残っている理由を引き直す。
+        // 行が1つずつ追加されると、変更の数だけ同じ親が来るので、親ごとに一度だけ探す
+        const parent = isAuthorChanged ? target.parentElement : target;
+        if (!translationPass.checkedParents.has(parent)) {
+          translationPass.checkedParents.add(parent);
+          for (const el of parent.children) {
+            if (el.matches('[data-testid="state-reason"]')) affected.add(el);
+          }
         }
       }
       // 作成者は、行の直下か、行の直下の<strong>の中にある
@@ -5005,6 +5060,19 @@
       // 日付はミューテーションの処理中にも書き換えるため、再走査を待たずに除外を確認する
       checkNavigation();
       if (isPaused() || reloadPendingPath !== null) return;
+      // 日付はユーザー作成コンテンツではないため、除外領域（Issueへのリンク内等）で
+      // 再走査の起点にならない場合も含め、追加された時点で必ず処理する。
+      // 日付用の属性はこのobserverの監視対象外なのでミューテーションのループは起きない。
+      // 属性の書き換えでGitHubの処理が動いても古い判定が残らないよう、除外を調べ始める前に済ませる
+      for (const { addedNodes } of mutations) {
+        for (const node of addedNodes) localizeRelativeTimes(node);
+      }
+      withTranslationPass(() => queueMutations(mutations));
+      schedulePending();
+    }
+
+    // 変更された箇所から、訳し直す起点と、原文に戻すものを記録する。withTranslationPassの中で呼ぶ
+    function queueMutations(mutations) {
       for (const mutation of mutations) {
         const element = mutation.type === 'characterData' ? mutation.target.parentElement : mutation.target;
         if (mutation.attributeName === 'data-content' || mutation.attributeName === 'data-text') {
@@ -5128,15 +5196,9 @@
             }
           }
           watchPendingPartials(node);
-          // 日付はユーザー作成コンテンツではないため、除外領域（Issueへのリンク内等）で
-          // 再走査の起点にならない場合も含め、追加された時点で必ず処理する。
-          // 日付用の属性はこのobserverの監視対象外なのでミューテーションのループは起きない
-          localizeRelativeTimes(node);
           addPendingRoot(node);
         });
       }
-
-      schedulePending();
     }
 
     // 記録した起点を、次のフレームでまとめて訳す
@@ -5146,9 +5208,7 @@
       scheduled = true;
       requestAnimationFrame(() => {
         scheduled = false;
-        const roots = [...pendingRoots];
-        pendingRoots.clear();
-        translateAndFlush(roots);
+        translateAndFlush(takePendingRoots());
       });
     }
 
@@ -5200,9 +5260,11 @@
           restoreExcludedTranslations(span);
         }
       }
-      for (const root of roots) {
-        if (root.isConnected) translateAll(root, dict);
-      }
+      withTranslationPass(() => {
+        for (const root of roots) {
+          if (root.isConnected) translateAll(root, dict);
+        }
+      });
       const records = observer.takeRecords().filter((record) => {
         if (record.type === 'characterData') return !selfWrittenNodes.has(record.target);
         if (record.attributeName === 'data-confirm') {
@@ -5312,6 +5374,7 @@
     if (area !== 'local' || stopped) return;
     // タブへの直接通知が失敗した場合の合図。合図の削除時には再確認しない
     if (isEnterprise && !inBFCache && changes[GHE_RECHECK_KEY]?.newValue !== undefined) checkGheAccess();
+    if (Object.keys(changes).some(globalThis.GitHubUITranslator.isUserDictKey)) userDictionaryChanged = true;
     const reloadKeys = ['enabled', 'language', 'translateGlobalHeader', 'editOnAltClick'];
     if (reloadKeys.some((key) => key in changes)) {
       reloadRequested = true;
