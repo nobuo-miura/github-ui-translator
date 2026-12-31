@@ -127,7 +127,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | Organizationの個人アクセストークンの画面のトークン名・ユーザー名と、絞り込みの候補のユーザー名・リポジトリ名 | `li.js-bulk-actions-item a`・`.confirm-removal-list-item`・`.Subhead-heading .css-truncate`・`.tmp-mb-4 a.text-bold` と、`name` が `owner`・`repository` の候補（先頭の「Clear」を除く）を除外 |
 | インストール済みのGitHub Appの設定画面のアプリ名・開発者名 | `/settings/installations/<id>`（個人・Organization）に限り、`h2.f2` と `.text-small > span.tmp-mr-3 > a` を除外 |
 | リポジトリのGitHub Appの一覧のアプリ名・開発者名 | `/<owner>/<repo>/settings/installations` に限り、`.Box-row > .flex-auto > strong` と `.Box-row > .flex-auto > .text-small.color-fg-subtle > a` を除外 |
-| 絞り込みの入力欄に色分けして表示される条件（`evaluate-status:active` など） | `.styled-input-container` を除外（入力欄に重ねて表示しているため、訳すと下の文字とずれる） |
+| 絞り込みの入力欄に色分けして表示される条件（`evaluate-status:active` など） | `.styled-input-container :not(input, :has(input))` を除外（入力欄に重ねて表示しているため、訳すと下の文字とずれる。入力欄の `placeholder` は訳す） |
 | Organization Settings > カスタムプロパティの「Set values」タブのリポジトリの行（名前・説明文・プロパティ値） | `[data-testid="targets-properties-list"] li` を除外（「No properties」等の固定文言も訳されない） |
 | Organization Settings > カスタムプロパティのプロパティ名・説明・選択肢（「Properties」タブの一覧、値を設定するフォーム、プロパティ詳細画面） | `[data-testid="repos-definitions-list"] li`、`[data-testid="property-row"]` を除外。詳細画面へのリンク（`/settings/custom-property/<名前>`）はURLパターンで、詳細画面の見出し（`h1[data-component="PH_Title"]`）とパンくず末尾はこの画面に限って除外 |
 | Organization Settings > カスタムプロパティの作成・編集フォームの選択肢と既定値 | 作成・編集画面に限り `[data-testid="property-definition-form"] li`（選択肢一覧）、`button[aria-labelledby="property-default-value-label"]`（既定値の選択ボタン）、`[data-testid="filtered-action-list"] [role="option"]`（既定値の候補）を除外。値設定画面（`/settings/custom-properties`。リポジトリ・Organization）でもPortalに描画される選択肢の候補（`[data-testid="filtered-action-list"] [role="option"]`）を除外 |
@@ -462,6 +462,10 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 - `[class*="UseActionBanner-module"]` / `[class*="prc-Flash-Flash"]:has(a[href^="/marketplace/actions/"])`（リポジトリトップ（`/<owner>/<repo>`、`/tree/…`）。Marketplaceに公開済みのActionの利用を案内するバナー。固定文言だけを表示する）
 - `[class*="miniHeaderInner__"] [class*="TooltipV2-Tooltip"]`（PR詳細画面のみ。上部のミニヘッダーのツールチップ。マージの状態の説明と、パネルを開くボタンの説明。ブランチ名などヘッダー外のツールチップは含めない）
 - `[class*="mergePartialContainer__"] p` / `[data-testid="mergebox-border-container"] > div > .d-flex > span.f6` / `[class*="mergePartialContainer__"] > [data-component="Stack"] > span`（PR詳細画面のマージの状態パネル。各セクションの説明（「Merging can be performed automatically.」等）、コマンドラインでのマージの案内、下部の「Still in progress?」「Not planning to merge?」。ベースブランチ名を含むマージ確認文の`<span>`は対象にしない）と、`[class*="ButtonGroup-Item"]` の直下のツールチップ（マージボタンの横の「▼」）
+- PRの差分のボタンのツールチップ（`[class*="toolbar__"]`、`#diff-file-tree-filter` と、ファイルの見出し（`[class*="diff-file-header__"]`）の両端）、上部の状態のラベル（`[data-component="StateLabel"]`）、大きな差分を省略したときの説明。PRのタイトル・ブランチ名（リンクの後のツールチップ）と、ファイルのパスが入るツールチップは含めない
+- `.member-list-item .text-left.color-fg-muted` / `.member-list-item .Stack.color-fg-muted`（Organizationのメンバー一覧（`/orgs/<org>/people`）。公開範囲、ロール、「Membership via:」。続く枠にはチーム名が入りうるうえ、固定の「direct assignment」と見分けられないので、枠の中は除外する）
+- `[class*="prc-ToggleSwitch-StatusTextItem"]`（全画面。切り替えスイッチの横の「On」「Off」）
+- `.TimelineItem-body .flex-auto > .f6.Details-content--shown`（以前の形のPR画面。マージの行の「4 checks passed」）
 - PRのアーティファクト。アーティファクト名（一覧、見出し、削除の確認の `strong`）と、追加した人のユーザー名（`[class*="Login__"]`）は除外する
   - 概要の一覧の状態（「Current commit」「Outdated」など）と、「Added by …, updated …」（`[class*="Attribution__"]`）、「View all artifacts」。名前と同じリンクに入っているため、固定の語の要素だけをリンクの保護から外す。日付は英語のまま残る
   - 「アーティファクト」タブの、生成元のコミットの説明（`[class*="FileHeaderActions__"]`）、HTMLのプレビューの注意書きと設定、絞り込みで見つからないときの表示、空のときの説明、削除の確認

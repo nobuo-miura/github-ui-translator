@@ -19,6 +19,7 @@ const WATCHING = 'users are watching this repository. Click to change subscripti
 const LAST_USED = 'Last used within the last';
 const MAXIMUM = 'Your enterprise has set a maximum limit of <strong>{count}</strong>';
 const tooltip = (id, text) => `<span id="${id}" class="prc-TooltipV2-Tooltip-tLeuB">${text}</span>`;
+const buttonTooltip = (id, text) => `<button></button>${tooltip(id, text)}`;
 // 各画面のHTMLは実際の画面の構造に合わせる。checksは [セレクター, 辞書のキー, 変数の値]、ariaは同じ形でaria-labelを、
 // keepsは [セレクター, 訳さずに残す文字列]。残す名前は、どれも辞書のキーと同じ文字にしている
 // GitHub Appの「権限とイベント」に並ぶ権限の名前と説明、イベントの名前
@@ -339,6 +340,60 @@ const checkRun = (id, name, state, description = '') => `<li id="${id}" data-tes
 const copilotMenu = (texts) => `<ul role="menu">${texts.map((text, i) => `<li role="menuitemradio" class="prc-ActionList-ActionListItem-So4vC"><div class="prc-ActionList-ActionListContent-KBb8-"><span class="prc-ActionList-ActionListSubContent-gKsFp"><span class="prc-ActionList-Description-Z-EZJ" id="menu${i}">${text}</span></span></div></li>`).join('')}</ul>`;
 
 export const PAGES = [
+  {
+    name: 'PRの差分', url: `${REPO}/pull/7/changes`,
+    body: `<div class="miniHeaderInner__PNUGO_"><div class="metadata__jEOHXh"><span data-component="StateLabel" class="prc-StateLabel-StateLabel-Iawzp" id="state"><svg></svg>Merged</span></div></div>
+      <section class="toolbar__UgdeAp"><div class="prc-Stack-Stack-UQ9k6"><div>${buttonTooltip('show', 'Show file tree')}${buttonTooltip('hide', 'Hide file tree')}</div><div>${buttonTooltip('expandTree', 'Expand file tree')}${buttonTooltip('collapseTree', 'Collapse file tree')}</div>
+          <div class="show-when-stuck__KRJelx"><div class="pr-title-details__HThJsz"><a href="/octo-org/demo/pull/7">Star</a>${tooltip('title', 'Star')}</div><div class="branches__3hqMzX"><a class="prc-BranchName-BranchName-CMTaU" href="/octo-org/demo/tree/Code">Code</a>${tooltip('branch', 'Code')}</div></div></div>
+        <div class="prc-Stack-Stack-UQ9k6"><div class="d-flex flex-items-center hide-sm hide-md">${buttonTooltip('comments', 'Open comments panel')}</div><div class="d-flex flex-items-center hide-sm hide-md">${buttonTooltip('copilot', 'Open Copilot panel')}</div>
+          <div class="container-show-on-sm__KdbhTY">${buttonTooltip('settings', 'Diff settings')}</div><div class="container-show-on-sm__KdbhTY">${buttonTooltip('view', 'Open diff view settings')}</div><div class="d-flex">${buttonTooltip('overview', 'Open overview panel')}</div><div class="show-more-menu-on-small__4l8RVM">${buttonTooltip('more', 'More options')}</div></div></section>
+      <div id="diff-file-tree-filter"><div class="position-relative">${buttonTooltip('filter', 'Filter options')}</div></div>
+      <div class="diff-file-header__CV6GPS"><div class="d-flex flex-shrink-0">${buttonTooltip('collapse', 'Collapse file')}</div><div class="d-flex flex-shrink-0">${buttonTooltip('expand', 'Expand file')}</div>
+        <div class="d-flex px-1 flex-items-center overflow-hidden file-path-section__ZYYNNI">${tooltip('path', 'Settings')}</div>
+        <div class="d-flex flex-row flex-justify-end"><span class="hideOnNarrowContainer__pY4d8E">${buttonTooltip('ask', 'Ask about this diff')}</span><div class="d-flex flex-items-center gap-2">${buttonTooltip('comment', 'Comment on this file')}${buttonTooltip('options', 'More options')}</div></div></div>
+      <div class="gridColumnTemplate__kXqy-c"><div class="d-flex flex-justify-center flex-column"><button><span id="load">Load Diff</span></button><span class="fgColor-muted mt-1" id="large">Large diffs are not rendered by default.</span></div></div>`,
+    checks: [['#state', 'Merged'], ['#show', 'Show file tree'], ['#hide', 'Hide file tree'], ['#expandTree', 'Expand file tree'], ['#collapseTree', 'Collapse file tree'], ['#view', 'Open diff view settings'], ['#overview', 'Open overview panel'], ['#comments', 'Open comments panel'], ['#copilot', 'Open Copilot panel'], ['#settings', 'Diff settings'], ['#more', 'More options'],
+      ['#filter', 'Filter options'], ['#collapse', 'Collapse file'], ['#expand', 'Expand file'], ['#ask', 'Ask about this diff'], ['#comment', 'Comment on this file'], ['#options', 'More options'],
+      ['#load', 'Load Diff'], ['#large', 'Large diffs are not rendered by default.']],
+    keeps: [['#path', 'Settings'], ['#title', 'Star'], ['#branch', 'Code']]
+  },
+  ...[1, 4].map((count) => ({
+    name: `マージ済みのPRの会話（チェックが${count}件）`, url: `${REPO}/pull/7`,
+    body: `<div class="TimelineItem"><div class="TimelineItem-body"><div class="d-flex"><div class="flex-auto"><div class="f6 Details-content--shown" id="passed"> ${count} ${count === 1 ? 'check' : 'checks'} passed </div></div></div></div></div>
+      <div data-testid="mergebox-partial"><div class="mergePartialContainer__aB1cD"><div data-testid="mergebox-border-container"><div class="wrapper__OsSk1Y"><div class="d-flex width-full"><div class="contentLayout__RWjzcl"><div class="flex-1">
+        <h3 class="MergeBoxSectionHeading__tjMMZz" id="merged">Pull request successfully merged and closed</h3><p class="fgColor-muted mb-0" id="done">You're all set — the branch has been merged.</p></div></div></div></div></div></div></div>`,
+    checks: [['#passed', ...(count === 1 ? ['1 check passed'] : ['{count} checks passed', { count }])], ['#merged', 'Pull request successfully merged and closed'], ['#done', "You're all set — the branch has been merged."]]
+  })),
+  {
+    name: 'Organizationのメンバー一覧', url: `${GH}/orgs/octo-org/people`,
+    body: `<ul><li class="d-flex member-list-item"><div class="flex-auto"><span class="d-flex"><div class="css-truncate flex-auto"><a class="f4 d-block" id="name" data-hovercard-type="user" href="/orgs/octo-org/people/Star">Star</a><span class="color-fg-default" id="login">Code</span></div>
+      <div class="text-left color-fg-muted f5" id="visibility"><svg></svg> Private </div>
+      <div class="text-left member-meta f5"><details><summary class="btn-link" role="button">Private</summary><details-menu role="menu"><div class="select-menu-header"><span class="select-menu-title" id="title">Organization visibility</span></div>
+        <button role="menuitemradio"><div class="select-menu-item-text"><span class="description" id="public">Your membership is visible to everyone and is displayed on your public profile.</span></div></button>
+        <button role="menuitemradio"><div class="select-menu-item-text"><span class="description" id="private">Your membership is only visible to other members of this organization.</span></div></button></details-menu></details></div>
+      <div class="text-left color-fg-muted f5" id="role"> Owner </div></span>
+      <div class="tmp-pb-3"><div class="Stack gap-1 color-fg-muted f6"><!-- -->Membership via:<div class="Stack gap-1 color-fg-default text-bold" id="direct"> direct assignment </div><div class="Stack gap-1 color-fg-default text-bold" id="team"> Settings </div><div class="Stack gap-1"><a id="teamLink" href="/orgs/octo-org/teams/star">Star</a></div></div></div></div></li></ul>`,
+    checks: [['#visibility', 'Private'], ['#role', 'Owner'], ['#title', 'Organization visibility'],
+      ['#public', 'Your membership is visible to everyone and is displayed on your public profile.'], ['#private', 'Your membership is only visible to other members of this organization.']],
+    keeps: [['#name', 'Star'], ['#login', 'Code'], ['#direct', 'direct assignment'], ['#team', 'Settings'], ['#teamLink', 'Star']],
+    extra: (dict) => assert.equal(page.document.querySelector('.Stack').firstChild.nextSibling.nodeValue.trim(), dict['Membership via:'])
+  },
+  {
+    name: 'Organizationのリポジトリ一覧の検索欄', url: `${GH}/orgs/octo-org/repositories`,
+    body: `<div role="form"><div class="styled-input-container Box_0__HkKqOF"><div class="styled-input-content Box_1__kjXarr"><span class="text-block" id="colored">Star</span></div>
+      <div class="Box_2__oyay5f"><div class="Box_3__EZ1k1_"><span id="measured">Star</span></div><input id="search" role="combobox" placeholder="Search repositories" value="Star"></div></div></div>`,
+    keeps: [['#colored', 'Star'], ['#measured', 'Star']],
+    extra: (dict) => {
+      const input = page.document.querySelector('#search');
+      assert.equal(input.placeholder, dict['Search repositories']);
+      assert.equal(input.value, 'Star');
+    }
+  },
+  {
+    name: '設定画面の切り替えスイッチ', url: `${GH}/settings/notifications`,
+    body: `<div class="prc-ToggleSwitch-ToggleSwitch-rQz-0"><span class="prc-ToggleSwitch-StatusText-7fNOA" aria-hidden="true"><span class="prc-ToggleSwitch-StatusTextItem-VE86e" id="on">On</span><span class="prc-ToggleSwitch-StatusTextItem-VE86e" id="off">Off</span></span></div>`,
+    checks: [['#on', 'On'], ['#off', 'Off']]
+  },
   {
     name: 'Actionsの使用状況メトリクス', url: 'https://github.com/octocat/Star/actions/metrics/usage',
     body: `<div class="ContentBody__x"><span class="prc-TooltipV2-Tooltip-tLeuB" id="sidebar">Open sidebar</span></div><button><span class="prc-Button-Label-FWkx3"><span class="f5" id="period">Period: Current week (Mon-Sun)</span></span></button>
