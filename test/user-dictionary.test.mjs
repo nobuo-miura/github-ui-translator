@@ -52,6 +52,20 @@ describe('ユーザー辞書のマージ（shared.js）', () => {
     assert.deepEqual(plain(rejected), []);
   });
 
+  it('ユーザー辞書が空なら、写さずに同梱辞書をそのまま使う', () => {
+    for (const entries of [{}, undefined]) {
+      const { dictionary, rejected } = shared.mergeDictionaries(DICT, entries);
+      assert.equal(dictionary, DICT);
+      assert.deepEqual(plain(rejected), []);
+    }
+  });
+
+  it('上書きしても、同梱辞書は変えない', () => {
+    const before = plain(DICT);
+    shared.mergeDictionaries(DICT, { Code: { t: 'ソース' }, Star: { t: null } });
+    assert.deepEqual(plain(DICT), before);
+  });
+
   it('同梱辞書にないキーは追加しない', () => {
     const { dictionary } = shared.mergeDictionaries(DICT, { Fork: { t: 'フォーク' } });
     assert.equal('Fork' in dictionary, false);

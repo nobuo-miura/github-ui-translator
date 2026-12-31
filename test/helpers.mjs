@@ -319,7 +319,8 @@ export async function loadPopup({ settings = {}, uiLanguage = 'ja', pageInfo = n
  * @param {(message: object) => Promise<unknown>} [options.onRuntimeMessage] chrome.runtime.sendMessage（background.jsへの問い合わせ）への応答
  * @param {number} [options.failAllItemReads] 最初のこの回数だけ、全項目の読み込み（get(null)）を失敗させる
  * @param {string} [options.uiLanguage] chrome.i18n.getUILanguage()の戻り値
- * @param {{ painted?: boolean }} [options.cloak] content.jsの前にcloak.jsを実行する。paintedなら、すでに画面が描画されたことにする
+ * @param {{ painted?: boolean, beforeContent?: (page: { store: object, window: Window }) => void }} [options.cloak] content.jsの前にcloak.jsを実行する。
+ *   paintedなら、すでに画面が描画されたことにする。beforeContentは、content.jsの直前に呼ぶ（保存済みの設定などを変えられる）
  */
 export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl, uiLanguage = 'ja', failAllItemReads = 0, onRuntimeMessage, cloak } = {}) {
   // fetchされたURL。どの言語の辞書を読みに行ったかの確認に使う
@@ -435,6 +436,8 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
   const cloakChanges = [];
   // cloak.jsがwindowに登録したリスナー（種類ごと）
   const cloakListeners = {};
+  // content.jsを実行する前に、cloak.jsがfetchしたURL
+  let cloakFetchedUrls = [];
   if (cloak) {
     const html = window.document.documentElement;
     new window.MutationObserver(() => {
@@ -449,6 +452,8 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
     window.eval(cloakSource);
     window.addEventListener = addEventListener;
     await tick(window);
+    cloakFetchedUrls = [...fetchedUrls];
+    cloak.beforeContent?.({ store, window });
   }
   window.eval(contentSource);
   await tick(window);
@@ -461,6 +466,7 @@ export async function loadPage({ url, body, dict = {}, settings = {}, fetchImpl,
     exceptions,
     cloakChanges,
     cloakListeners,
+    cloakFetchedUrls,
     fetchedUrls,
     runtimeMessages,
     storageCalls,
