@@ -114,7 +114,7 @@ GitHub が `<relative-time>` で表示する日付や相対時刻は、選択し
 | リポジトリSettings > Pagesの公開元ブランチ選択（候補行・選択中のブランチ名） | `#pages_select_branch-list [role="option"]` と `#pages_select_branch-button` を除外 |
 | Actions一覧（`/actions`、`/actions/workflows/<ファイル>`）の絞り込みパネルの候補行（ワークフロー名・ブランチ名・実行者名） | `[data-testid="filtered-action-list"] [role="option"]` をこのパスに限って除外（Status・Eventの固定値も英語のまま） |
 | Discussionのカスタムカテゴリ名（一覧・カテゴリ別ページの見出し・詳細画面の「カテゴリ」変更メニュー等） | GitHub標準の6カテゴリ（Announcements / General / Ideas / Polls / Q&A / Show and tell）以外を `isCustomDiscussionCategory` で除外。リンクはURLのスラッグ、変更メニューはボタン内のカテゴリ名で判定する |
-| サイドバーのマイルストーン／プロジェクト選択メニューの候補行 | `#milestone-select-menu .select-menu-item:not(.select-menu-new-item-form)`、`#projects-select-menu [role="menuitemcheckbox"]` を除外 |
+| PRのサイドバーのレビュアー／担当者／マイルストーン／プロジェクト選択メニューの候補行 | `#reviewers-select-menu .select-menu-item`、`#assignees-select-menu label.select-menu-item`、`#milestone-select-menu .select-menu-item:not(.select-menu-new-item-form)`、`#projects-select-menu [role="menuitemcheckbox"]` を除外（フォームの `aria-label` は拡張自身が翻訳し、PR作成画面には付いていないため使わない）。新しいPR画面のレビュアーの候補は `reviewerOptionLogin`・`reviewerOptionName` のクラスを除外 |
 | リポジトリの設定のアクセス権の一覧（`/settings/access`）に並ぶユーザー・チームの表示名と、削除の確認文の中の名前 | `#repository-access-table .col-6 a:not([id^="mixed-role"])` を除外。確認文の中の名前（`.remove-button-container details-dialog p > span.text-bold`）は、文全体を訳すときも原文のまま残し、単独では訳さない |
 | アバターの付いた候補の名前（リポジトリの設定の「Add teams」のチーム名、「Add people」のユーザー名など） | `[role="option"]:has(img.avatar) .ActionListItem-label` を除外。アバターが後から付いたときも、原文に戻す |
 | Organizationのチーム作成・編集画面の親チーム選択メニュー（候補のチーム名、選択後のボタン表示） | `#team-search-results [role="menuitemradio"]` と、候補が選択済み（`aria-checked="true"`）のときの `#team-search-button-text` を除外 |

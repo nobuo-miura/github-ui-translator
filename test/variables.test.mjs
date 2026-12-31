@@ -64,6 +64,39 @@ describe('変数入りのキーの翻訳', () => {
   });
 });
 
+// 変数入りのキーは、文が固定の語で始まり、固定の語で終わるときだけ正規表現で照合する（shared.jsのfixedEdgesOf）
+describe('変数入りのキーの絞り込み', () => {
+  const VALUES = {
+    user: 'octocat', owner: 'octo-org', repo: 'demo', email: 'octocat@example.com', phone: '+1 555-0100', key: 'Enter',
+    category: 'Q&A', app: 'Demo App', team: 'Core Team', token: 'deploy token', branch: 'feature/x', date: 'Jan 23, 2027', count: '1,234'
+  };
+  const sample = (key) => fill(key, new Proxy(VALUES, { get: (values, name) => values[String(name).replace(/[2-9]$/, '')] }));
+
+  it('同梱辞書の変数入りのキーは、どれも値を入れた文に一致する', async () => {
+    page = await loadPage({ url: ADMIN_URL, body: '' });
+    const { findTranslation } = page.window.GitHubUITranslator;
+    const keys = Object.keys(bundled('ja')).filter((key) => /\{\w+\}/.test(key));
+    assert.ok(keys.length > 300);
+    const missed = keys.filter((key) => {
+      const text = sample(key);
+      // 固定の部分に、ページ側の改行やインデントが入っていても一致する
+      return [text, sample(key.replaceAll(' ', '\n  '))].some((raw) => findTranslation({ [key]: '訳' }, text, raw)?.dictKey !== key);
+    });
+    assert.deepEqual(missed, []);
+  });
+
+  it('固定の語がないキーや、記号だけのキーにも一致する', async () => {
+    page = await loadPage({ url: ADMIN_URL, body: '' });
+    const { findTranslation } = page.window.GitHubUITranslator;
+    assert.equal(findTranslation({ '{count}': '{count} 件' }, '12').translation, '12 件');
+    assert.equal(findTranslation({ '{owner}/{repo}': '{repo}（{owner}）' }, 'octo-org/demo').translation, 'demo（octo-org）');
+    assert.equal(findTranslation({ '{count} comments': '{count} 件のコメント' }, '12 commits'), null);
+    // 先頭と末尾の固定の部分が、変数と空白で区切られていないとき
+    assert.equal(findTranslation({ '@{user} (you)!': '@{user}（自分）' }, '@octocat (you)!').translation, '@octocat（自分）');
+    assert.equal(findTranslation({ '@{user} (you)!': '@{user}（自分）' }, 'octocat (you)!'), null);
+  });
+});
+
 describe('アカウント設定（/settings/admin）の名前を含む文', () => {
   // 実際のページと同じ改行・要素の並び
   const BODY = `<main><p id="patreon">

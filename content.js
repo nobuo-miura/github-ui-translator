@@ -18,7 +18,11 @@
   function trimTrailingSlash(path) {
     return path.replace(/\/+$/, '') || '/';
   }
+  // 1回の走査（translateAll）の間だけ使い回す値。走査は同期的に終わり、その間にパスは変わらない。
+  // 走査していないときはnull
+  let translationPass = null; // { path, excluded: Map(要素 -> 除外した領域の中か), untranslated: Map(テキストノード -> 訳がなかった値) }
   function currentPath() {
+    if (translationPass) return translationPass.path;
     const path = trimTrailingSlash(location.pathname);
     // 個人設定のトップは、転送されずに公開プロフィールの設定（/settings/profile）と同じ画面を表示する
     return path === '/settings' ? '/settings/profile' : path;
@@ -468,6 +472,10 @@
     // aria-labelを翻訳するため英語のaria-labelに依存せず、言語非依存のdata-testidで
     // ItemPicker全体の候補行を保護する
     '[data-testid="item-picker-root"] [role="option"]',
+    // 新しいPR画面のレビュアーの候補のユーザー名と表示名。担当者などと違ってItemPickerではなく、listboxに
+    // data-testidも用途の分かるaria-labelもないため、名前の部分のクラスで指定する
+    localClass('reviewerOptionLogin'),
+    localClass('reviewerOptionName'),
     // アバターの付いた候補の名前（リポジトリの設定の「Add teams」のチーム名など）。アバターが付くのは
     // ユーザー・チーム・Organization等の候補だけなので、画面を限らずに名前の部分を除外する
     '[role="option"]:has(img.avatar) .ActionListItem-label',
@@ -496,8 +504,8 @@
     'button[aria-label^="Selected repository:"] [data-component="text"]',
     'button[aria-label="Select a branch"] [data-component="text"]',
     // PRとDiscussionの右サイドバーでは、上のReact製listboxではなく旧式の
-    // details-menuが使われている。各フォーム・候補行にGitHubが付けている用途別の
-    // クラス／aria-labelに限定し、「No milestone」等の固定UIや新規作成フォームは
+    // details-menuが使われている。候補行にGitHubが付けている用途別の
+    // クラスに限定し、「No milestone」等の固定UIや新規作成フォームは
     // 除外せず、ユーザーが設定した候補名と付随する説明だけを保護する
     '.js-discussion-sidebar-menu .js-filterable-label',
     // Issue/PR一覧の絞り込みメニュー。ラベル名・説明、マイルストーン名、
@@ -526,15 +534,15 @@
     'details:has(#team-search-results [role="menuitemradio"][aria-checked="true"]) #team-search-button-text',
     '#author-select-menu [role="menuitemradio"][href*="author%3A"]',
     '#assignees-select-menu [role="menuitemradio"][href*="assignee%3A"]',
-    'form[aria-label="Select milestones"] .select-menu-item:not(.select-menu-new-item-form)',
-    'form[aria-label="Select projects"] [role="menuitemcheckbox"]',
-    'form[aria-label="Select assignees"] .select-menu-item',
-    'form[aria-label="Select reviewers"] .select-menu-item',
-    // PR作成（/compare）・Issue/PR詳細のサイドバーで開くマイルストーン／プロジェクト
-    // 選択メニュー。直上の form[aria-label="Select …"] は拡張自身がその aria-label を
-    // 翻訳すると一致しなくなるため、言語非依存な details の id で候補行を特定する。
-    // マイルストーン名・プロジェクト名はユーザーが付ける名前。タブ（オープン/クローズ等）と
-    // 「新しいマイルストーンを作成」フォーム行は固定UIとして翻訳対象に残す
+    // PR作成（/compare）・PR詳細のサイドバーで開く、レビュアー・担当者・マイルストーン・プロジェクトの
+    // 選択メニュー。PR詳細のフォームには「Select assignees」のような aria-label が付くが、拡張自身が
+    // 翻訳すると一致しなくなり、PR作成のフォームには付いていない。どちらの画面にもある details の id で
+    // 候補行を特定する。候補はユーザー名・チーム名と、ユーザーが付けるマイルストーン名・プロジェクト名。
+    // 見出し、タブ（オープン/クローズ等）、「新しいマイルストーンを作成」フォーム行は固定UIとして翻訳対象に残す
+    // 担当者のidは、Issue・PR一覧の絞り込みメニューと同じ。一覧の候補はリンクで、「Assigned to nobody」のような
+    // 固定の選択肢も並ぶので、サイドバーの候補の<label>だけを指定する（一覧のユーザー名は上の指定で除外する）
+    '#reviewers-select-menu .select-menu-item',
+    '#assignees-select-menu label.select-menu-item',
     '#milestone-select-menu .select-menu-item:not(.select-menu-new-item-form)',
     '#projects-select-menu [role="menuitemcheckbox"]',
     // リポジトリ画面で現在選択されているブランチ。aria-labelは「<ブランチ名> branch」
@@ -2763,8 +2771,34 @@
     return Boolean(item) && !PROJECT_COPY_LIST_TEXT.has(normalizeText(item.textContent));
   }
 
+  // 除外セレクターに一致する要素の中か（自分自身を含む）。除外セレクターは長く、要素ごとにclosestで祖先を
+  // たどり直すと時間がかかるので、走査の間は、最初に調べたときの結果を使い回す。
+  // 英語のaria-labelで指定したセレクターは、拡張機能自身がそのaria-labelを訳すと一致しなくなる。外側の要素の処理で
+  // 子孫のテキストを先に調べていれば、訳したあとも同じ走査の中では除外したままになるが、次の走査（あとから追加された
+  // 要素など）では除外できない。そのため、除外セレクターは言語に依存しない属性で指定する
+  function isInExcludedArea(el) {
+    const selector = getExcludeSelector();
+    if (!translationPass) return Boolean(el.closest(selector));
+    const { excluded } = translationPass;
+    const checked = [];
+    let result = false;
+    for (let node = el; node; node = node.parentElement) {
+      if (excluded.has(node)) {
+        result = excluded.get(node);
+        break;
+      }
+      checked.push(node);
+      if (node.matches(selector)) {
+        result = true;
+        break;
+      }
+    }
+    for (const node of checked) excluded.set(node, result);
+    return result;
+  }
+
   function isExcludedElement(el) {
-    return !el || Boolean(el.closest(getExcludeSelector())) ||
+    return !el || isInExcludedArea(el) ||
       isUnlistedProjectCopyItem(el) ||
       isUserContentLink(el) || isSavedViewsLink(el) || isWorkflowUserStep(el) || isRepositorySwitcherOption(el) ||
       isSelectedDiscussionSourceRepository(el) || isCustomDiscussionCategory(el) ||
@@ -3413,7 +3447,7 @@
 
   // 書き換えるインライン要素のテキストが除外対象か、初回と再走査で同じ条件で判定する
   function hasExcludedInlineText(inlineParents) {
-    return inlineParents.some((parent) => parent.closest(getExcludeSelector()));
+    return inlineParents.some(isInExcludedArea);
   }
 
   // 文の外端にある空白は元の位置に残す。文中では独立した空白ノードも含めて
@@ -4006,7 +4040,14 @@
     return dictKeys.includes(dictKey) ? { dictKey, translation: isKept ? key : dict[dictKey], exact: true } : null;
   }
 
+  // PRの説明欄で、「Created」と「by」が別々の要素になっているときの語
+  const PULL_DESCRIPTION_AUTHOR_WORDS = new Set(['Created', 'Last edited', 'by']);
+  // 場所によって、別のキーの訳を使う語（findEntryのsameLabel）
+  const SHARED_LABEL_WORDS = new Set(['Dismiss alert', 'Dismiss', 'in']);
+
   function findEntry(key, raw, el, dict) {
+    // 空白だけのテキスト。要素の間のインデントなどで数が多いので、場所を調べる前に終える
+    if (!key) return null;
     if (PERMISSION_ROW_PATH.test(currentPath())) {
       if (el.matches(PERMISSION_ROW_SELECTOR)) return lookupPermissionRow(key, dict);
       // 想定と違う形の行でも、太字の権限の種類だけを単語として訳さない（「読み取り access to …」になる）
@@ -4065,7 +4106,7 @@
       const found = globalThis.GitHubUITranslator.findTranslation(entries, key, raw);
       if (found) return found;
     }
-    if (isPullRequest && el.closest(PULL_DESCRIPTION_AUTHOR_SELECTOR)) {
+    if (isPullRequest && PULL_DESCRIPTION_AUTHOR_WORDS.has(key) && el.closest(PULL_DESCRIPTION_AUTHOR_SELECTOR)) {
       // 「Created」「by」が別々の要素になっている。「作成日時」「作成者:」と訳すと「Last edited by」と合わないので、
       // 前の語を「Created by」全体の訳にして、「by」は空白にする
       const label = { Created: 'Created by', 'Last edited': 'Last edited by' }[key];
@@ -4076,6 +4117,11 @@
         return { dictKey, translation: dict[dictKey] === dictKey ? key : ' ', exact: true };
       }
     }
+    // ここから先は、訳さない場所かどうかの判定がほとんど。大半の文字は辞書に載らないので、場所を調べる前に辞書を引き、
+    // 候補がなければ終える。別のキーの訳を使う語は、その語自身が辞書になくても訳せるので続ける。
+    // この下に、辞書にない文字を訳す分岐を足すときは、SHARED_LABEL_WORDSにも加える
+    const found = globalThis.GitHubUITranslator.findTranslation(dict, key, raw, canUseVariableKey);
+    if (!found && !SHARED_LABEL_WORDS.has(key)) return null;
     // ブランチ名の横のツールチップには、ブランチ名も入る。Gitのブランチ名には半角スペースを使えないので、半角スペースを
     // 含む文言（「Update branch」）だけを訳す。全角スペースなどは使えるので、空白をそろえる前の文字で判定する
     if (isPullRequest && !raw.trim().includes(' ') && el.closest(localClass('branchWithButton'))) return null;
@@ -4124,7 +4170,7 @@
     if (isRenamedNotificationFilter(key, el)) return null;
     // イシューの履歴の行の外では、「added」「to」のような履歴用のキーを使わない
     if (ISSUE_TIMELINE_KEYS.has(key)) return null;
-    return globalThis.GitHubUITranslator.findTranslation(dict, key, raw, canUseVariableKey);
+    return found;
   }
 
   // イシューの履歴の1行の中の語。同じ語でも、ほかの画面や行の種類によって意味が違うものは、別のキーの訳を使う
@@ -4248,8 +4294,8 @@
     const counts = lookupStatusCounts(key, el, dict);
     if (counts) return counts;
     // ファイル表示の「122 lines (77 loc) · 6.15 KB」。サイズは小数と単位を含むので、行数の部分だけを訳す
-    const size = el.closest(BLOB_SIZE_SELECTOR) && key.match(/^(.+ loc\)) · (.+)$/);
-    const lines = size && findEntry(size[1], size[1], el, dict);
+    const size = key.match(/^(.+ loc\)) · (.+)$/);
+    const lines = size && el.closest(BLOB_SIZE_SELECTOR) && findEntry(size[1], size[1], el, dict);
     if (lines) return { ...lines, translation: `${lines.translation} · ${size[2]}`, exact: true };
     // リリース作成画面のTargetボタンは固定ラベルとユーザーが選択したブランチ名を
     // 1つの文字列（例: "Target: main"）に結合する。完全一致の原則を保ちつつ、
@@ -4500,7 +4546,10 @@
       }
       // 書き込んだ訳文のままなら引き直さない（理由はwrittenTextsを参照）
       if (isOwnText(textNode)) continue;
+      // 許可リストの要素が入れ子になっていると、同じテキストに何度も来る。この走査で訳がなかった文字は引き直さない
+      if (translationPass.untranslated.get(textNode) === textNode.nodeValue) continue;
       const replacement = isAddedCommitsGap(textNode, dict) ? '' : translateValue(textNode.nodeValue, textNode.parentElement, dict);
+      if (replacement === null) translationPass.untranslated.set(textNode, textNode.nodeValue);
       // 大半のテキストノードは辞書に載らないため、重い除外判定は辞書ヒット時だけ行う
       if (replacement === null || isSlashSeparatedName(textNode) || isUserNameText(textNode.nodeValue, textNode.parentElement) ||
         isCheckDescription([textNode], normalizeText(textNode.nodeValue)) || isExcludedElement(textNode.parentElement)) continue;
@@ -4545,8 +4594,14 @@
       if (el.tagName === 'SPAN' && isInlineElement(el)) responsiveSpans.add(el);
       if (responsiveSpanOf(el)) restoreExcludedTranslations(el);
     }
-    if (root.matches?.(allowlistSelector)) visit(root);
-    root.querySelectorAll(allowlistSelector).forEach(visit);
+    translationPass = { path: currentPath(), excluded: new Map(), untranslated: new Map() };
+    try {
+      if (root.matches?.(allowlistSelector)) visit(root);
+      root.querySelectorAll(allowlistSelector).forEach(visit);
+    } finally {
+      // 次の走査までに、クラスや親要素、パスが変わることがある
+      translationPass = null;
+    }
   }
 
   // ==== 翻訳しないページ・リポジトリ ====

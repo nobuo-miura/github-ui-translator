@@ -1,7 +1,8 @@
 // ユーザー作成コンテンツ（リポジトリ名・ファイル名・タイトル等）を誤訳しないためのテスト
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadPage } from './helpers.mjs';
+import { bundled } from './bundled-pages.mjs';
+import { loadPage, readRepoFile } from './helpers.mjs';
 
 const DICT = {
   Code: 'コード',
@@ -14,6 +15,166 @@ const DICT = {
 
 let page;
 afterEach(() => page?.close());
+
+// 除外の判定は、1回の走査の間だけ祖先の結果を使い回す（isInExcludedArea）
+describe('除外の判定結果の使い回し', () => {
+  const URL = 'https://github.com/octo/repo';
+
+  it('除外した領域と同じ親を持つ要素は訳し、除外した領域の中は深さによらず訳さない', async () => {
+    page = await loadPage({
+      url: URL,
+      dict: DICT,
+      body: `<div><button id="before">Code</button>
+        <div class="markdown-body"><button id="in">Code</button><div><div><button id="deep">Code</button></div></div></div>
+        <div><button id="after">Code</button></div></div>`
+    });
+    assert.equal(page.text('#before'), 'コード');
+    assert.equal(page.text('#in'), 'Code');
+    assert.equal(page.text('#deep'), 'Code');
+    assert.equal(page.text('#after'), 'コード');
+  });
+
+  it('前の走査の結果は残さず、除外した領域への出入りを次の走査で判定し直す', async () => {
+    page = await loadPage({
+      url: URL,
+      dict: DICT,
+      body: `<div id="area" class="markdown-body"><button id="moved">Code</button></div>
+        <div id="plain"><button id="first">Code</button></div>`
+    });
+    const { document } = page;
+    assert.equal(page.text('#moved'), 'Code');
+    assert.equal(page.text('#first'), 'コード');
+
+    // 除外した領域の外へ移したら訳す
+    document.querySelector('#plain').append(document.querySelector('#moved'));
+    await page.settle();
+    assert.equal(page.text('#moved'), 'コード');
+
+    // 前の走査では除外していなかった領域でも、あとから除外した領域になったら、追加した要素を訳さない
+    document.querySelector('#plain').className = 'markdown-body';
+    document.querySelector('#plain').insertAdjacentHTML('beforeend', '<button id="added">Code</button>');
+    await page.settle();
+    assert.equal(page.text('#added'), 'Code');
+  });
+});
+
+describe('PRのサイドバーの選択メニューの候補', () => {
+  const dict = {
+    ...DICT, Assignees: '担当者', Suggestions: '候補', 'Select assignees': '担当者を選択', 'Select projects': 'プロジェクトを選択'
+  };
+  const row = (id) => `<label class="select-menu-item text-normal" role="menuitemcheckbox"><span class="js-username" id="${id}">Code</span>
+    <span class="description" id="${id}-name">Inbox</span></label>`;
+  // PR詳細はメニューごとにフォームがありaria-labelが付く。PR作成は全体で1つのフォームで、aria-labelはない
+  const PAGES = [['PR詳細', 'pull/1', (label) => ` class="js-issue-sidebar-form" aria-label="${label}"`], ['PR作成', 'compare/main...topic', () => ' id="new_pull_request"']];
+  const MENUS = [['reviewers-select-menu', 'Select reviewers'], ['assignees-select-menu', 'Select assignees'], ['projects-select-menu', 'Select projects'], ['milestone-select-menu', 'Select milestones']];
+
+  for (const [name, path, attributes] of PAGES) {
+    for (const [id, label] of MENUS) {
+      it(`${name}の#${id}: 最初からある候補も、あとから追加された候補も訳さない`, async () => {
+        page = await loadPage({
+          url: `https://github.com/octo/repo/${path}`,
+          dict,
+          body: `<form${attributes(label)}><details id="${id}" open><summary role="button" id="heading">Assignees</summary>
+            <details-menu role="menu"><div class="select-menu-header"><span class="select-menu-title" id="title">Suggestions</span></div>
+            <div id="list">${row('first')}</div></details-menu></details></form>`
+        });
+        page.document.querySelector('#list').insertAdjacentHTML('beforeend', row('added'));
+        await page.settle();
+        for (const user of ['first', 'added']) {
+          assert.equal(page.text(`#${user}`), 'Code');
+          assert.equal(page.text(`#${user}-name`), 'Inbox');
+        }
+        // 固定の見出しは訳す
+        assert.equal(page.text('#heading'), '担当者');
+        assert.equal(page.text('#title'), '候補');
+      });
+    }
+  }
+
+  // 一覧の担当者の絞り込みメニューは、サイドバーの担当者のメニューとidが同じ
+  for (const path of ['issues', 'pulls']) {
+    it(`一覧（/${path}）の担当者の絞り込みでは、ユーザー名だけを残して固定の選択肢を訳す`, async () => {
+      const options = (id) => `<a class="select-menu-item" role="menuitemradio" id="${id}-nobody" href="/octo/repo/${path}?q=no%3Aassignee">Assigned to nobody</a>
+        <a class="select-menu-item" role="menuitemradio" id="${id}-user" href="/octo/repo/${path}?q=assignee%3ACode">Code</a>`;
+      page = await loadPage({
+        url: `https://github.com/octo/repo/${path}`,
+        dict: { ...dict, 'Assigned to nobody': '担当者なし' },
+        body: `<details id="assignees-select-menu" open><summary role="button">Assignees</summary><details-menu role="menu" id="list">${options('first')}</details-menu></details>`
+      });
+      page.document.querySelector('#list').insertAdjacentHTML('beforeend', options('added'));
+      await page.settle();
+      for (const id of ['first', 'added']) {
+        assert.equal(page.text(`#${id}-nobody`), '担当者なし');
+        assert.equal(page.text(`#${id}-user`), 'Code');
+      }
+    });
+  }
+
+  // 新しいPR画面のレビュアーの候補。クラス名は、直接開いたときと、画面を移ったときで形式が変わる
+  for (const className of [(name) => `${name}__bLvEK9`, (name) => `ReviewerPicker-module_bLvEK9_${name}`]) {
+    it(`新しいPR画面のレビュアー（${className('reviewerOptionLogin')}）: 候補の名前を訳さない`, async () => {
+      const option = (id) => `<li role="option"><span class="prc-ActionList-ItemLabel-81ohH"><span class="${className('reviewerOption')}">
+        <span class="${className('reviewerOptionLogin')}" id="${id}">Code</span><span class="${className('reviewerOptionName')}" id="${id}-name">Inbox</span></span></span></li>`;
+      page = await loadPage({
+        url: 'https://github.com/octo/repo/pull/1',
+        dict,
+        body: `<div role="dialog" aria-labelledby="title" class="prc-SelectPanel-Overlay-tEbxh"><h1 id="title">Assignees</h1>
+          <ul role="listbox" aria-labelledby="title" id="list"><li role="presentation"><h3 id="group">Suggestions</h3></li>${option('first')}</ul></div>`
+      });
+      page.document.querySelector('#list').insertAdjacentHTML('beforeend', option('added'));
+      await page.settle();
+      for (const user of ['first', 'added']) {
+        assert.equal(page.text(`#${user}`), 'Code');
+        assert.equal(page.text(`#${user}-name`), 'Inbox');
+      }
+      assert.equal(page.text('#title'), '担当者');
+      assert.equal(page.text('#group'), '候補');
+    });
+  }
+});
+
+// 辞書がaria-labelを訳すと、そのaria-labelで指定した除外は一致しなくなり、中の名前が誤訳される
+it('除外セレクターに使う英語のaria-labelは、辞書で訳さない', () => {
+  const source = readRepoFile('content.js');
+  const start = source.indexOf('const EXCLUDE_SELECTOR_BASE');
+  const selectors = source.slice(start, source.indexOf('\n  ];', start));
+  // 対象の要素の子孫を除外しているものだけを調べる。要素自身を除外していれば、aria-labelも訳さない
+  const labels = [...selectors.matchAll(/\[aria-label="([^"]+)"\] /g)].map(([, label]) => label);
+  assert.ok(labels.includes('User results'));
+  // ボタンごと除外している（button[aria-label$=" branch"]）ので、aria-labelは訳されない
+  const kept = new Set(['Select a branch']);
+  const translations = bundled('ja');
+  assert.deepEqual(labels.filter((label) => !kept.has(label) && Object.hasOwn(translations, label)), []);
+});
+
+// 辞書に載らない文字は、場所を調べる前に終える（findEntry）
+describe('辞書に載らない文字の扱い', () => {
+  it('その語自身が辞書になくても、別のキーの訳を使う語は訳す', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo',
+      dict: { Dismiss: '閉じる' },
+      body: '<div class="flash"><button id="flash">Dismiss alert</button></div><button id="other">Dismiss alert</button>'
+    });
+    assert.equal(page.text('#flash'), '閉じる');
+    assert.equal(page.text('#other'), 'Dismiss alert');
+  });
+
+  it('入れ子の要素の中で訳がなかった文字も、あとから辞書の語に変わったら訳す', async () => {
+    page = await loadPage({
+      url: 'https://github.com/octo/repo',
+      dict: DICT,
+      body: '<nav><h2><button id="b">octocat</button></h2></nav>'
+    });
+    const text = page.document.querySelector('#b').firstChild;
+    assert.equal(page.text('#b'), 'octocat');
+    text.nodeValue = 'Code';
+    await page.settle();
+    assert.equal(page.text('#b'), 'コード');
+    text.nodeValue = 'hubot';
+    await page.settle();
+    assert.equal(page.text('#b'), 'hubot');
+  });
+});
 
 describe('共通の除外セレクター', () => {
   it('.markdown-body・code・ユーザーのホバーカード内は翻訳しない', async () => {
