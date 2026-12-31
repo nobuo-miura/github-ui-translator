@@ -5,6 +5,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # 既定で付く言語別のラベル（javascript・github_actions）を使わず、dependencies だけにする
+    labels:
+      - dependencies
     # 公開直後に乗っ取られたリリースを取り込まないよう、公開から7日待つ
     cooldown:
       default-days: 7
@@ -17,6 +20,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    labels:
+      - dependencies
     cooldown:
       default-days: 7
     groups:
