@@ -200,6 +200,18 @@
     return new RegExp(`^${pattern}${escape(source.slice(last))}$`, 'u');
   }
 
+  // 変数入りのキーの、文の先頭と末尾にある固定の語（最初の変数より前の最初の語と、最後の変数より後ろの最後の語）。
+  // 一致する文は必ずこの語で始まり、この語で終わるので、時間のかかる正規表現の前に、一致しないキーを除くために使う。
+  // 文の途中の語をincludesで探すと、長い文では全体を調べることになり、かえって遅くなる。固定の語がない側は空文字
+  function fixedEdgesOf(source) {
+    const variables = [...source.matchAll(VARIABLE_PATTERN)];
+    const last = variables.at(-1);
+    return {
+      start: source.slice(0, variables[0].index).split(' ')[0],
+      end: source.slice(last.index + last[0].length).split(' ').at(-1)
+    };
+  }
+
   // 文字列を [前の空白, 本体, 後ろの空白] に分ける。固定の文言だけなら（exact）、すべての空白を外側とみなす。
   // 名前が入るときは、全角スペースで始まる・終わる名前を変えないよう、文の区切りの空白だけを外側とみなす
   function splitEdgeSpaces(text, exact) {
@@ -221,11 +233,12 @@
     let variableKeys = variableKeyCache.get(dict);
     if (!variableKeys) {
       variableKeys = Object.keys(dict).filter((source) => source.search(VARIABLE_PATTERN) >= 0)
-        .map((source) => ({ source, regex: compileVariableKey(source) }));
+        .map((source) => ({ source, regex: compileVariableKey(source), ...fixedEdgesOf(source) }));
       variableKeyCache.set(dict, variableKeys);
     }
     const [, original] = splitEdgeSpaces(raw, false);
-    for (const { source, regex } of variableKeys) {
+    for (const { source, regex, start, end } of variableKeys) {
+      if (!original.startsWith(start) || !original.endsWith(end)) continue;
       const names = regex.exec(original)?.groups;
       if (!names || !canUseKey(source)) continue;
       const translation = dict[source].replace(VARIABLE_PATTERN, (variable) => names[variable.slice(1, -1)] ?? variable);
