@@ -1032,6 +1032,47 @@ export const PAGES = [
       ['#effect2', 'Advanced Security will be disabled.']],
     aria: [['#body', 'Effects of making this repository private']]
   },
+  // アーカイブ済みのリポジトリの案内は、どの画面にも出る。新しい画面と以前の形の画面で、作りと文が違う
+  ...[['', '<div class="prc-Flash-Flash-q6HW0 ArchivedRepoBanner-module_x_Banner"><div><strong id="banner">This repo was archived by the owner on Apr 25, 2026. It is now read-only.</strong></div></div>', 'repo'],
+    ['/issues', '<div class="prc-Flash-Flash-q6HW0 ArchivedRepoBanner-module_x_Banner"><div><strong id="banner">This repo was archived by the owner on Apr 25, 2026. It is now read-only.</strong></div></div>', 'repo'],
+    ['/pulls', '<div class="flash flash-warn flash-full border-top-0" id="banner"> This repository was archived by the owner on Apr 25, 2026. It is now read-only. </div>', 'repository']
+  ].map(([path, html, word]) => ({
+    name: `アーカイブ済みのリポジトリの案内（${path || '/'}）`, url: REPO + path,
+    body: `<main>${html}${path ? '' : `<div id="repo-title-component"><div data-testid="repo-name-wrapper"><strong><a id="name" data-testid="repo-name-link" href="/octo-org/Private">Private</a></strong></div>
+      <span class="mr-1 v-align-middle prc-Label-Label-qG-Zu" id="label">Private archive</span></div>`}</main>`,
+    checks: [['#banner', `This ${word} was archived by the owner on {date}. It is now read-only.`, { date: 'Apr 25, 2026' }], ...(path ? [] : [['#label', 'Private archive']])], keeps: path ? [] : [['#name', 'Private']]
+  })),
+  {
+    name: 'アーカイブ済みのリポジトリの設定', url: `${REPO}/settings`,
+    body: `<main><div class="flash flash-warn flash-full border-top-0" id="banner"> This repository was archived by the owner on Apr 25, 2026. It is now read-only. </div>
+      <div id="options_bucket"><p id="hidden"> Most repository settings are hidden for archived repositories. This repository must be unarchived to change them. </p>
+      <div class="Box Box--danger"><ul><li class="Box-row"><div class="flex-1"><strong id="unarchive">Unarchive this repository</strong><p class="mb-0" id="mark"> Mark this repository as unarchived and read-write. </p></div>
+        <button class="Button--danger Button"><span class="Button-content"><span class="Button-label" id="open">Unarchive this repository</span></span></button></li></ul></div></div>
+      <dialog class="Overlay"><h1 class="Overlay-title" id="title"> Unarchive repository </h1><scrollable-region><div class="Overlay-body"><div class="d-flex flex-nowrap"><div class="tmp-pl-3 flex-1"><p class="overflow-hidden" id="make">This will make <strong>octocat/Releases</strong> read-write.</p>
+        <p class="overflow-hidden mb-1" id="once">Once unarchived, the following can be modified and commented on:</p><ul class="tmp-ml-3"><li id="issues">Issues</li></ul></div></div>
+        <button class="Button--danger Button"><span class="Button-content"><span class="Button-label"><span class="d-md-inline-block d-none" id="long">I understand the consequences, unarchive this repository</span> <span class="d-inline-block d-md-none" id="short">Unarchive this repository</span></span></span></button></div></scrollable-region></dialog></main>`,
+    checks: [['#banner', 'This repository was archived by the owner on {date}. It is now read-only.', { date: 'Apr 25, 2026' }],
+      ['#hidden', 'Most repository settings are hidden for archived repositories. This repository must be unarchived to change them.'],
+      ['#unarchive', 'Unarchive this repository'], ['#mark', 'Mark this repository as unarchived and read-write.'], ['#open', 'Unarchive this repository'], ['#title', 'Unarchive repository'],
+      ['#make', 'This will make <strong>{owner}/{repo}</strong> read-write.', { owner: 'octocat', repo: 'Releases' }], ['#once', 'Once unarchived, the following can be modified and commented on:'], ['#issues', 'Issues'],
+      ['#long', 'I understand the consequences, unarchive this repository'], ['#short', 'Unarchive this repository']]
+  },
+  // ボタンを押すたびに、次の段階の中身が差し込まれる。件数は、数字と語の間に空白がない
+  ...[[0, 'stars', 1, 'watcher'], [1, 'star', '1,234', 'watchers']].map(([stars, star, watchers, watcher]) => {
+    const counts = (step) => `<div class="TimelineItem repository-visibility-change-warning"><div class="TimelineItem-badge"></div><div class="TimelineItem-body text-bold" id="erase${step}"> Making this repository private could erase these counts by removing stars and watchers associated to users that will no longer have access to this repository: </div></div>
+      <div class="tmp-mb-3 text-center"><span class="btn color-fg-danger cursor-default" id="stars${step}"><svg></svg>${stars}<span class="ml-1">${star}</span></span><span class="btn color-fg-danger cursor-default" id="watchers${step}"><svg></svg>${watchers}<span class="ml-1">${watcher}</span></span></div>`;
+    const key = (count, word) => `${count === 1 ? 1 : '{count}'}<span>${word}</span>`;
+    return {
+      name: `プライベートへの変更で消えるスターとウォッチの数（${stars}・${watchers}）`, url: `${REPO}/settings`,
+      body: `<dialog class="Overlay" id="visibility-menu-dialog-private"><div class="Overlay-body"><div class="text-center"><p class="text-bold f3 mt-2" id="target">Star</p></div><div id="repo-visibility-warning-private-container"><hr><div class="mt-2">${counts(2)}</div></div></div></dialog>`,
+      prepare: (document) => document.querySelector('.Overlay-body').insertAdjacentHTML('beforeend', `<div id="repo-visibility-warning-private-container"><div class="flash tmp-mt-3 flash-warn" id="warning"> <svg></svg> Warning: this is a destructive action </div>${counts(3)}</div>`),
+      checks: [['#warning', 'Warning: this is a destructive action'], ...[2, 3].flatMap((step) => [
+        [`#erase${step}`, 'Making this repository private could erase these counts by removing stars and watchers associated to users that will no longer have access to this repository:'],
+        [`#stars${step}`, key(stars, star), { count: stars }], [`#watchers${step}`, key(watchers, watcher), { count: watchers }]
+      ])],
+      keeps: [['#target', 'Star']]
+    };
+  }),
   {
     name: '公開範囲の変更と削除の確認ダイアログ', url: `${REPO}/settings`,
     body: `<dialog class="Overlay" id="visibility-menu-dialog-public"><div class="Overlay-body"><div id="repo-visibility-warning-public-container"><div class="mt-2">

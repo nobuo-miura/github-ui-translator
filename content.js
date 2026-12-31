@@ -91,6 +91,9 @@
   let translateGlobalHeader = false;
 
   const BASE_SELECTOR = [
+    // アーカイブ済みのリポジトリの、どの画面にも出る案内。新しい画面と以前の形の画面で作りが違う
+    `main > ${moduleClass('ArchivedRepoBanner', 'Banner')} > div > strong`,
+    'main > .flash.flash-full',
     'nav',
     'header',
     'button',
@@ -194,6 +197,9 @@
   // リポジトリのデプロイキーを、Organizationが無効にしているときの表示
   const DEPLOY_KEYS_PATH = /^\/[^/]+\/[^/]+\/settings\/keys$/;
   const DEPLOY_KEYS_DISABLED_SELECTOR = '.Subhead-actions > .color-fg-muted';
+  // リポジトリSettings > Generalの、公開範囲の変更の確認で、消えるスターとウォッチの数（「0<span>stars</span>」）
+  const REPOSITORY_SETTINGS_PATH = /^\/[^/]+\/[^/]+\/settings$/;
+  const VISIBILITY_COUNT_SELECTOR = '[id^="repo-visibility-warning-"] .text-center > span.btn';
   // リポジトリのGitHub Appの一覧の、アプリ名と「Developed by <開発者>」。隣の要素が後から描画されても変わらないように、
   // 行の中の位置だけで指定する
   const REPOSITORY_APP_NAME_SELECTOR = '.Box-row > .flex-auto > strong';
@@ -1035,6 +1041,8 @@
     {
       pattern: /^\/[^/]+\/[^/]+(\/tree\/.+)?$/,
       selectors: [
+        // リポジトリ名の横の、公開範囲とアーカイブのラベル（「Public」「Private archive」）
+        '#repo-title-component > span[class*="prc-Label-Label"]',
         // ブランチ数・タグ数のリンク（数字は<strong>に分かれている）
         '[class*="OverviewContent-module"] > a[href$="/branches"]',
         '[class*="OverviewContent-module"] > a[href$="/tags"]',
@@ -1373,6 +1381,9 @@
         'dialog ul[class*="ml-"]:not([role]) > li', 'dialog ul[class*="ml-"]:not([role]) > li > span', '.js-select-one-warning', '.js-no-merge-commit-warning', '#options_bucket tool-tip',
         // 公開範囲の変更と削除の確認ダイアログで、次の段階に出る影響の一覧と警告
         ':is(.repository-visibility-change-warning, .repository-delete-warning) > .TimelineItem-body', '#repo-delete-warning-container > .flash',
+        '[id^="repo-visibility-warning-"] > .flash', VISIBILITY_COUNT_SELECTOR,
+        // アーカイブ済みのリポジトリの、設定の大半が隠れているという案内
+        '#options_bucket > p',
         // ソーシャルプレビューの画像をアップロードしているときの表示とエラー
         '.avatar-upload > .upload-state'
       ]
@@ -3316,6 +3327,7 @@
       // トークンの詳細の権限の行（「<span>Read</span> access to code」）
       (PERMISSION_ROW_PATH.test(currentPath()) && el.matches(`${PERMISSION_ROW_SELECTOR} > span.text-bold`)) ||
       (COPILOT_RUNNER_TYPE_PATH.test(currentPath()) && el.matches('p > span')) ||
+      (REPOSITORY_SETTINGS_PATH.test(currentPath()) && el.matches(`${VISIBILITY_COUNT_SELECTOR} > span`)) ||
       (COPILOT_AGENT_PATH.test(currentPath()) && el.matches(`${COPILOT_AGENT_TITLE_SELECTOR} > span, ${COPILOT_AGENT_STATUS_SELECTOR} > span`))));
   }
 
